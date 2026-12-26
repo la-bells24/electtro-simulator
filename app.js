@@ -22,7 +22,7 @@ const missions = [
   {id:'sound',title:'Make electricity sing',hint:'Add a speaker and set the supply to 9V. Listen for its tiny tone.',reward:'+15 sparks',check:s=>s.power&&s.voltage===9&&s.loads.some(x=>(x.kind==='speaker'||x.kind==='buzzer')&&x.enabled)},
   {id:'bike',title:'Design a climbing bike',hint:'In Bike Boost, choose the Climb gear and test a ride.',reward:'+20 sparks',check:s=>s.bikeRidden&&s.bikeGear==='climb'}
 ];
-const state = {voltage:12,power:false,wiring:'parallel',loads:[],nextId:1,missions:{},xp:0,lesson:0,sound:true,bike:{battery:24,motor:250,gear:'balanced',ridden:false}};
+const state = {voltage:12,power:true,wiring:'parallel',loads:[],nextId:1,missions:{},xp:0,lesson:0,sound:true,bike:{battery:24,motor:250,gear:'balanced',ridden:false}};
 let audioCtx = null;
 let oscillator = null;
 const $ = sel => document.querySelector(sel);
