@@ -1,7 +1,7 @@
 @font-face{font-family:Fredoka;src:url(assets/fonts/fredoka.woff2) format('woff2');font-weight:400 700;font-display:swap}
 @font-face{font-family:Nunito;src:url(assets/fonts/nunito.woff2) format('woff2');font-weight:600 1000;font-display:swap}
 :root{
- --ink:#193459;--text:#304c71;--soft:#557194;--line:#c9ddf5;--blue:#1374ea;
+ --ink:#193459;--text:#304c71;--soft:#506c90;--line:#c9ddf5;--blue:#1374ea;
  --sky:#eaf4ff;--pale:#f0f7ff;--green:#058659;--red:#d73e31;--shade:#173e7412;
  --round:Fredoka,ui-rounded,system-ui,sans-serif;--font:Nunito,system-ui,sans-serif;
  --gap:clamp(14px,1.65vw,30px);--pad:clamp(18px,2.6vw,46px);--bar:clamp(76px,9.6dvh,94px);
@@ -141,7 +141,8 @@ main{padding-block:var(--space)}
 .manual .pin b{outline:3px solid white;box-shadow:0 0 0 5px #3792ff77}
 .manual .pin.selected b{outline:3px solid #ffd341;box-shadow:0 0 0 6px #fd8e1e}
 .manual .pin:not(.source):not(.connected) b:before{background:#112c4b}
-.working .rotor{animation:rotate var(--spin,1s) linear infinite;animation-direction:var(--dir)}
+.device .rotor{animation:rotate 1s linear infinite paused;animation-direction:var(--dir,normal)}
+.device.working .rotor,.device.coasting .rotor{animation-play-state:running}
 .working .wind{animation:breeze 1s ease-in-out infinite alternate}
 .working .cone{transform-origin:95.5px 96px;animation:pump .23s ease-in-out infinite alternate}
 .working .soundwaves{animation:breeze .5s ease-in-out infinite alternate;transform-origin:100px 80px}
@@ -388,7 +389,6 @@ tr:last-child td{font-weight:950}
   padding:clamp(12px,1.15vw,19px);min-height:clamp(120px,calc(22dvh - 39px),180px);
   background:white;border:2px solid var(--line);border-radius:21px;box-shadow:0 4px 0 #d5e5f9;position:relative}
 .challenge.won{border-color:#92d8ba;box-shadow:0 4px 0 #c5e4dc}
-.challenge[data-id=bulb-rescue]{grid-column:1/-1}
 .mission-art{position:relative;width:clamp(84px,7.1vw,124px);aspect-ratio:1;flex:none;background:#ebf5ff;border-radius:23%;display:grid;place-items:center;--moving:0;--led-halo:0;overflow:hidden}
 .challenge:nth-child(4n+1) .mission-art,.challenge:nth-child(4n+4) .mission-art{background:#fff6d8}
 .challenge:nth-child(5n+2) .mission-art{background:#daf8f8}

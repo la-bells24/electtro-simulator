@@ -1,6 +1,7 @@
-import {icon} from './icons.js?v=burnout-20261226';
-import {illustration,burstArt} from './art.js?v=burnout-20261226';
-import {connections, PARTS, plus, minus, clamp} from './circuit.js?v=burnout-20261226';
+import {icon} from './icons.js?v=wires-20261226';
+import {illustration,burstArt} from './art.js?v=wires-20261226';
+import {connections, PARTS, plus, minus, clamp} from './circuit.js?v=wires-20261226';
+import {POS_RAIL,NEG_RAIL} from './leads.js?v=wires-20261226';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.
@@ -71,6 +72,35 @@ export function drawDevices(circuit){
   $('#empty').hidden=!!circuit.loads.length;
   $('#empty').innerHTML=`<div>${icon('plus',34)}</div><strong>Add a part</strong><span>Pick one from the parts box.</span>`;
 }
+// Adjust speed on the existing rotation. Restarting a CSS animation on every
+// contact change would snap the fan back to its initial angle.
+const rotors=new WeakMap();
+function updateRotor(device,rpm){
+  if(rpm)device.style.setProperty('--dir',rpm>0?'normal':'reverse');
+  const spin=device.querySelector('.rotor')?.getAnimations?.()[0];
+  if(!spin?.updatePlaybackRate)return;
+  const target=rpm?Math.max(.125,Math.abs(rpm)/1380):0;
+  const state=rotors.get(spin);
+  if(!state){
+    spin.playbackRate=target;
+    rotors.set(spin,{target,speed:target});
+    return;
+  }
+  if(state.target===target)return;
+  cancelAnimationFrame(state.frame);
+  state.target=target;
+  device.classList.toggle('coasting',!target);
+  const start=performance.now(),from=state.speed,duration=target>from?230:430;
+  function coast(now){
+    if(!device.isConnected||spin.playState==='idle')return;
+    const remaining=clamp(1-(now-start)/duration,0,1);
+    state.speed=target+(from-target)*remaining**2;
+    spin.updatePlaybackRate(state.speed);
+    if(remaining)state.frame=requestAnimationFrame(coast);
+    else device.classList.remove('coasting');
+  }
+  state.frame=requestAnimationFrame(coast);
+}
 export function updateDevices(circuit,result){
   result.parts.forEach((reading,i)=>{
     const dev=$('.device[data-index="'+i+'"]'), load=circuit.loads[i],spec=PARTS[load.kind];
@@ -80,14 +110,18 @@ export function updateDevices(circuit,result){
     dev.style.setProperty('--moving',running?1:0);
     dev.style.setProperty('--glow',Math.pow(strength,1.42));
     dev.style.setProperty('--led-halo',strength*.19);
-    dev.style.setProperty('--spin',Math.min(8,1380/Math.max(1,Math.abs(rpm)))+'s');
-    dev.style.setProperty('--dir',rpm>=0?'normal':'reverse');
+    if(spec.rpm)updateRotor(dev,rpm);
     dev.style.setProperty('--lift-time',Math.min(10,2/Math.max(.05,strength))+'s');
     const name=spec.name;
     const button=dev.querySelector('.item');
     if(load.burntAt){
       dev.querySelector('.caption').title='Replace the burned-out '+(load.kind==='led'?'LED':name.toLowerCase());
       return;
+    }
+    // Keep the meter probes and other moving parts in place while flipping
+    // a switch. Only the rocker needs a new drawing.
+    if(load.kind==='toggle'&&button.getAttribute('aria-pressed')!==String(load.on)){
+      button.querySelector('.drawing').outerHTML=illustration(load.kind,'device-'+i,false,load.on);
     }
     button.setAttribute('aria-pressed',load.on);
     button.setAttribute('title','Turn '+name+(load.on?' off':' on'));
@@ -130,8 +164,9 @@ function layout(circuit){
 }
 function partSizes(W,H,n,upright){
   if(upright){
-    const s=clamp(Math.min(H*.42,W*.61),152,225);
-    return {s,d:Math.min((W-12)/Math.max(n,1)*.83,(H-1.18*s-84),212)};
+    const compact=H<345;
+    const s=clamp(Math.min(H*.42,W*.61),compact?130:152,225);
+    return {s,d:Math.min((W-12)/Math.max(n,1)*.83,H-1.18*s-(compact?77:84),212)};
   }
   const s=clamp(Math.min(H*.6,W*(n>=3?.225:.246)),157,296);
   const d=Math.min(H*.54,(W*.848-s)/Math.max(1,n)*.755,W*.25,282);
@@ -153,16 +188,44 @@ function rounded(points,r=19){
   }
   return d+' L'+points.at(-1).join(' ');
 }
-function cable(d,color,width,amps=0,tag=''){
+function cable(d,color,width,index=null,branches=[],reverse=false){
   const [dark,body,shine]=colors[color];
   const stroke=(c,w,extra='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" ${extra}/>`;
-  return `<g class="cable">
+  const route=index==null?'':`data-lead="${index}" data-branches="${branches.join(',')}" data-sign="${reverse?-1:1}"`;
+  return `<g class="cable" ${route}>
    ${stroke('#15396020',width+2,'transform="translate(0 3)"')}
+   ${index==null?'':stroke('#58bbfe',width+10,'class="wire-halo"')}
    ${stroke(dark,width+2)}${stroke(body,width-1.2)}
    ${stroke(shine,1.8,'transform="translate(0 -1.9)" opacity=".6"')}
-   ${Math.abs(amps)>1e-6?stroke('white',width*.46,`class="flow ${amps<0?'reverse':''}"`):''}
-   ${tag?stroke('transparent',Math.max(15,width+10),`class="wire-hit" ${tag}`):''}
+   ${index==null?'':stroke('white',width*.46,'class="flow"')}
+   ${index==null?'':stroke('transparent',Math.max(20,width+13),`class="wire-hit" data-action="inspectWire" data-wire="${index}"`)}
    </g>`;
+}
+
+export function updateWireReadings(result,selectedWire=null,conceal=false){
+  document.querySelectorAll('#wires .cable[data-lead]').forEach(el=>{
+    const i=Number(el.dataset.lead),lead=result.leads[i];
+    const branches=el.dataset.branches;
+    const amps=branches?branches.split(',').reduce((a,j)=>a+result.parts[j].amps,0):lead.amps;
+    const flow=el.querySelector('.flow');
+    flow.style.visibility=Math.abs(amps)>1e-6?'visible':'hidden';
+    flow.classList.toggle('reverse',amps*Number(el.dataset.sign)<0);
+    const pace=clamp(Math.sqrt(Math.abs(amps)/.45),.3,2.5);
+    if(flow.getAnimations)for(const animation of flow.getAnimations()){
+      if(animation.playbackRate!==pace)animation.updatePlaybackRate(pace);
+    }
+    el.classList.toggle('inspected',selectedWire===i);
+    const joint=!branches||lead.a===0||lead.b===1;
+    el.classList.toggle('fault',!conceal&&joint&&(lead.config.broken||lead.contact!=='tight'));
+    el.classList.toggle('gap',!conceal&&joint&&lead.open);
+  });
+  document.querySelectorAll('#pins [data-lead]').forEach(el=>{
+    const lead=result.leads[el.dataset.lead];
+    if(!lead)return;
+    el.classList.toggle('gap',!conceal&&lead.open);
+    el.classList.toggle('touching',!conceal&&lead.contact==='loose'&&!lead.open);
+    el.classList.toggle('inspected',lead.index===selectedWire);
+  });
 }
 
 // Parallel paths share a rail until their junction. Draw the common line
@@ -183,8 +246,8 @@ function automatic(geo,circuit,result,width){
     const nodes=[];
     for(let k=0;k<seq.length;k++){
       const i=seq[k],end=pins[positive?plus(i):minus(i)];
-      const amps=result.parts[i].amps*(positive?1:-1);
-      const remaining=series?amps:seq.slice(k).reduce((a,j)=>a+result.parts[j].amps,0)*(positive?1:-1);
+      const index=series?(positive?0:n):2*i+(positive?0:1);
+      const commonIndex=2*n+(positive?0:1);
       const edge=positive?end[0]-Math.min(slot*.113,d*.177):end[0]+Math.min(slot*.078,d*.121);
       const bend=positive?Math.max(14,edge):Math.min(W-15,edge);
       const junction=[bend,routeY];
@@ -196,20 +259,21 @@ function automatic(geo,circuit,result,width){
       common.push(junction);
       const tail=[junction,[bend,end[1]],end];
       if(k===seq.length-1){
-        output+=cable(rounded([...common,...tail.slice(1)],22),color,width,remaining);
+        output+=cable(rounded([...common,...tail.slice(1)],22),color,width,index,[],!positive);
       }else{
-        output+=cable(rounded(common,22),color,width,remaining);
-        output+=cable(rounded(tail,15),color,width,amps);
+        output+=cable(rounded(common,22),color,width,commonIndex,seq.slice(k),!positive);
+        output+=cable(rounded(tail,15),color,width,index,[],!positive);
         nodes.push(junction);
       }
       last=junction;
     }
+    if(nodes.length)geo.rails.push({pin:positive?POS_RAIL:NEG_RAIL,point:nodes[0]});
     for(const [x,y] of nodes)output+=`<circle cx="${x}" cy="${y}" r="${width*.8}" fill="${colors[color][1]}" stroke="${colors[color][0]}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${width*.29}" fill="white"/>`;
   };
   rail(true);
   if(series)for(let i=0;i<n-1;i++){
     const a=pins[minus(i)],b=pins[plus(i+1)],gap=(b[0]-a[0])*.3;
-    output+=cable(`M${a} C${a[0]+gap} ${a[1]+8} ${b[0]-gap} ${b[1]+8} ${b}`,'green',width,result.current);
+    output+=cable(`M${a} C${a[0]+gap} ${a[1]+8} ${b[0]-gap} ${b[1]+8} ${b}`,'green',width,i+1);
   }
   rail(false);
   return output;
@@ -232,27 +296,57 @@ function manual(geo,circuit,result,width){
       const dip=(Math.abs(x1-x2)<d*.6?.06:.31)*d;
       path=`M${x1} ${y1} C${x1} ${y1+dip} ${x2} ${y2+dip} ${x2} ${y2}`;
     }
-    return cable(path,color,width,result.flow[i],`data-action="unwire" data-wire="${i}"`);
+    return cable(path,color,width,i);
   }).join('');
 }
 export const pinName=(circuit,i)=>(i<=1?'Supply':PARTS[circuit.loads[Math.floor(i/2)-1].kind].name+' '+Math.floor(i/2))+(i%2?' negative':' positive');
-export function drawCircuit(circuit,result,selected=null){
+export function drawCircuit(circuit,result,selected=null,selectedWire=null,conceal=false){
   if(!$('#stage').clientWidth)return;
   const geo=layout(circuit);
   const {pins,W,d,s,n}=geo;
   const width=clamp(W/110,5.5,10);
   const hand=circuit.wiring==='wire';
+  const probing=$('#stage').classList.contains('probing');
   $('#stage').classList.toggle('manual',hand);
   $('#stage').dataset.count=n;
+  geo.rails=[];
   $('#wires').innerHTML=hand?manual(geo,circuit,result,width):automatic(geo,circuit,result,width);
   const links=connections(circuit).flat();
+  const flags=[];
   $('#pins').innerHTML=pins.map(([x,y],i)=>{
     const source=i<=1, size=source?clamp(s*.125,22,34):clamp(d*.121,hand?17:13,32);
     const hit=Math.min(48,source?51:d*.49);
-    return `<${hand?'button':'span'} class="pin ${i%2?'neg':'pos'} ${source?'source':''} ${links.includes(i)?'connected':''} ${selected===i?'selected':''}"
+    const lead=result.leads.find(w=>w.a===i||w.b===i);
+    const clickable=probing||hand||lead;
+    const action=probing?'testPin':hand?'pin':'inspectWire';
+    const attr=probing?`data-test-pin="${i}"`:hand?`data-pin="${i}" aria-pressed="${selected===i}"`:lead?`data-lead="${lead.index}" data-wire="${lead.index}"`:'';
+    const label=(probing?'Test ':hand?'':'Inspect wire at ')+pinName(circuit,i);
+    return `<${clickable?'button':'span'} class="pin ${i%2?'neg':'pos'} ${source?'source':''} ${links.includes(i)?'connected':''} ${selected===i?'selected':''}"
       style="left:${x}px;top:${y}px;width:${hit}px;height:${hit}px;--diameter:${size}px"
-      ${hand?`data-action="pin" data-pin="${i}" aria-label="${pinName(circuit,i)}" aria-pressed="${i===selected}"`:'aria-hidden="true"'}><b>${source?icon(i%2?'minus':'plus',20):''}</b></${hand?'button':'span'}>`;
+      ${clickable?`data-action="${action}" ${attr} aria-label="${label}" title="${label}"`:'aria-hidden="true"'}><b>${source?icon(i%2?'minus':'plus',20):''}</b></${clickable?'button':'span'}>`;
   }).join('');
+  if(probing){
+    for(const {pin,point:[x,y]} of geo.rails){
+      const positive=pin===POS_RAIL;
+      const label='Test shared '+(positive?'positive':'negative')+' rail';
+      $('#pins').insertAdjacentHTML('beforeend',`<button class="pin rail ${positive?'pos':'neg'}"
+        style="left:${x}px;top:${y}px;width:28px;height:28px;--diameter:${Math.max(12,width*1.5)}px"
+        data-action="testPin" data-test-pin="${pin}" aria-label="${label}" title="${label}"><b></b></button>`);
+    }
+  }
+  for(const w of result.leads){
+    if(conceal||w.contact==='tight'&&!w.config.broken)continue;
+    const end=w.b>=pins.length||(w.b<2&&w.a<pins.length)?w.a:w.b;
+    const [x,y]=pins[end];
+    const lift=end<2?Math.max(28,s*.14):clamp(d*.15,19,36);
+    const issue=w.config.broken?'Broken wire':w.contact==='open'?'Unplugged wire':'Loose wire';
+    const count=flags.filter(f=>f.end===end).length;
+    const fx=clamp(x+(count%2?1:-1)*Math.ceil(count/2)*25,13,W-13);
+    flags.push({end,html:`<button class="wire-flag ${w.contact==='loose'&&!w.config.broken?'wobbly':'cut'}" style="left:${fx}px;top:${y-lift}px"
+      data-action="inspectWire" data-lead="${w.index}" data-wire="${w.index}" aria-label="${issue} ${w.index+1}" title="${issue}">${w.contact==='loose'&&!w.config.broken?'<span>!</span>':icon('close',15)}</button>`});
+  }
+  $('#pins').insertAdjacentHTML('beforeend',flags.map(f=>f.html).join(''));
+  updateWireReadings(result,selectedWire,conceal);
 }
 export function previewWire(from,x,y){
   const rect=$('#stage').getBoundingClientRect(),pin=$('[data-pin="'+from+'"]').getBoundingClientRect();

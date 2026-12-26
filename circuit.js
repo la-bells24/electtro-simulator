@@ -1,3 +1,6 @@
+import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=wires-20261226';
+export {plus,minus,connections,removePart} from './leads.js?v=wires-20261226';
+
 // Steady-state DC equivalents. Each part's resistance is chosen to match its
 // nameplate current. See README for the model's limits.
 export const PARTS = {
@@ -41,39 +44,27 @@ export const part = kind => ({ kind, on: kind !== 'toggle' });
 export const canBurn = kind => ['bulb','lamp','led'].includes(kind);
 const conducts = p => p.on && !p.burntAt;
 export function bench(kinds = ['lamp','fan'], voltage = 12, wiring = 'parallel', power = true) {
-  return {voltage, power, wiring, loads:kinds.map(part), wires:[]};
+  return {voltage, power, wiring, loads:kinds.map(part), wires:[], leads:{}};
 }
 export const resistance = load => load.ohms || PARTS[load.kind].ohms;
 
-// Terminal 0 is supply positive, 1 is the return, then two for each load.
-export const plus = index => 2*index+2;
-export const minus = index => 2*index+3;
-export function connections({wiring,loads,wires}) {
-  if (wiring === 'wire') return wires;
-  if (!loads.length) return [];
-  if (wiring === 'parallel') return loads.flatMap((_,i) => [[0,plus(i)],[minus(i),1]]);
-  return [[0,2], ...loads.slice(1).map((_,i)=>[minus(i),plus(i+1)]), [minus(loads.length-1),1]];
-}
-export function removePart(circuit, index) {
-  circuit.loads.splice(index,1);
-  circuit.wires = circuit.wires.filter(pair=>pair.every(n=>n!==plus(index)&&n!==minus(index)))
-    .map(pair=>pair.map(n=>n>minus(index)?n-2:n));
-}
-
-// Collapse ideal wires and closed switches into equipotential nodes.
-function network(circuit) {
-  const nodes = Array.from({length:2+circuit.loads.length*2},(_,i)=>i);
+// Collapse ideal wires and closed switches into equipotential nodes. For
+// connectivity checks, also trace all intact cables or the entire circuit.
+function network(circuit,leads,mode='ideal') {
+  const nodes = Array.from({length:Math.max(2+circuit.loads.length*2,...leads.map(w=>Math.max(w.a,w.b)+1))},(_,i)=>i);
   const join = (a,b) => {
     const left = nodes[a], right = nodes[b];
     for(let i=0;i<nodes.length;i++) if(nodes[i]===right) nodes[i]=left;
   };
-  for(const pair of connections(circuit)) join(...pair);
-  circuit.loads.forEach((p,i)=>{if(p.kind==='toggle'&&p.on)join(plus(i),minus(i))});
+  for(const {a,b,ohms,open} of leads)if(!open&&(mode!=='ideal'||!ohms))join(a,b);
+  circuit.loads.forEach((p,i)=>{
+    if(conducts(p)&&(mode==='all'||p.kind==='toggle'))join(plus(i),minus(i));
+  });
   return nodes;
 }
 
 // Solve Kirchhoff's current law at each unknown node by elimination.
-// With four parts these systems have at most eight unknowns.
+// The two extra nodes represent common rails in a parallel circuit.
 function linear(a) {
   const n=a.length;
   for(let k=0;k<n;k++) {
@@ -91,16 +82,25 @@ function linear(a) {
 }
 
 const EPS = 1e-7;
-function potentials(circuit,nodes,voltage) {
-  const fixed = new Map([[nodes[0],voltage],[nodes[1],0]]);
+function potentials(circuit,nodes,voltage,leads,positive=0,negative=1) {
+  const fixed = new Map([[nodes[positive],voltage],[nodes[negative],0]]);
+  // A disconnected island has no source. Use zero as its reference. An
+  // island touching only one probe sits at that probe's potential. This
+  // avoids inventing a voltage across the legs of an unplugged LED.
+  const islands=network(circuit,leads,'all');
+  if(islands[positive]!==islands[negative])
+    return islands.map(n=>n===islands[positive]?voltage:0);
+  nodes.forEach((n,i)=>{if(islands[i]!==islands[positive])fixed.set(n,0)});
   const unknown = [...new Set(nodes)].filter(n=>!fixed.has(n));
   const size = unknown.length;
   const diode = [];
   circuit.loads.forEach((p,i)=>{if(conducts(p)&&PARTS[p.kind].polar) diode.push(i)});
-  // Enumerate the conducting and blocking states of each protected part.
-  // A tiny leakage sets a reference on otherwise floating nodes.
-  for(let mask=(1<<diode.length)-1;mask>=0;mask--){
-    const matrix = unknown.map((_,i)=>Array.from({length:size+1},(_,j)=>i===j?1e-13:0));
+  // Resolve the one-way, zero-drop devices before trying a lit LED.
+  diode.sort((a,b)=>(PARTS[circuit.loads[a].kind].drop||0)-(PARTS[circuit.loads[b].kind].drop||0));
+  // Try blocking states first. The forward drop only applies where a
+  // diode actually conducts. Tiny reverse leakage stabilizes diode chains.
+  for(let mask=0;mask<(1<<diode.length);mask++){
+    const matrix = unknown.map(()=>Array(size+1).fill(0));
     const active = i => !diode.includes(i) || !!(mask & (1<<diode.indexOf(i)));
     const row = (a,b,g,drop) => {
       const k = unknown.indexOf(a);
@@ -119,8 +119,17 @@ function potentials(circuit,nodes,voltage) {
       row(a,b,g,drop);
       row(b,a,g,-drop);
     });
+    for(const {a,b,ohms,open} of leads){
+      if(!ohms||open||nodes[a]===nodes[b])continue;
+      row(nodes[a],nodes[b],1/ohms,0);
+      row(nodes[b],nodes[a],1/ohms,0);
+    }
     const answer = linear(matrix);
-    const v = nodes.map(n=>fixed.get(n)??answer[unknown.indexOf(n)]);
+    // A passive network cannot raise a pin above the source or below the
+    // return. Round small numerical errors on nearly isolated nodes back
+    // to the rails before testing the proposed diode states.
+    if(answer.some(pin=>!Number.isFinite(pin)||pin < -.001||pin > voltage+.001))continue;
+    const v = nodes.map(n=>fixed.get(n)??clamp(answer[unknown.indexOf(n)],0,voltage));
     if(diode.every(i=>{
       const delta=v[plus(i)]-v[minus(i)]-(PARTS[circuit.loads[i].kind].drop||0);
       return active(i)?delta>=-EPS:delta<=EPS;
@@ -129,14 +138,42 @@ function potentials(circuit,nodes,voltage) {
   return nodes.map(()=>0);
 }
 
+// A resistance test disconnects the DC supply, then applies a tiny test
+// voltage between the two selected probes. Return null for a powered circuit.
+// The meter sees all parallel paths, including resistors and closed switches.
+export function resistanceBetween(circuit,positive,negative,instant){
+  if(circuit.power)return null;
+  const leads=leadsAt(circuit,instant);
+  const nodes=network(circuit,leads);
+  if(nodes[positive]===nodes[negative])return 0;
+  const test=.2;
+  const v=potentials(circuit,nodes,test,leads,positive,negative);
+  let watts=0;
+  for(const {a,b,ohms,open} of leads){
+    if(ohms&&!open)watts+=(v[a]-v[b])**2/ohms;
+  }
+  circuit.loads.forEach((p,i)=>{
+    watts+=describe(p,v[plus(i)]-v[minus(i)]).watts;
+  });
+  return watts<1e-10?Infinity:test*test/watts;
+}
+
 // Currents in individual jumpers follow from charge conservation. Parallel
 // ideal wires have no unique split, so use one spanning tree per node.
-function wireFlow(circuit, readings, current){
-  const links = connections(circuit).slice();
+function wireFlow(circuit, readings, current, leads, pins){
+  const links=leads.map(({a,b})=>[a,b]);
   const wireCount=links.length;
-  const injected = [current,-current];
+  const injected=pins.map(()=>0);
+  injected[0]=current;injected[1]=-current;
+  for(const lead of leads){
+    // A resistive wire has a known current. Account for it before solving
+    // conservation of charge in each group of ideal jumpers and switches.
+    injected[lead.a]-=lead.amps;
+    injected[lead.b]+=lead.amps;
+  }
   readings.forEach(({amps},i)=>{
-    injected.push(-amps,amps);
+    injected[plus(i)]-=amps;
+    injected[minus(i)]+=amps;
     if(circuit.loads[i].kind==='toggle'&&circuit.loads[i].on)links.push([plus(i),minus(i)]);
   });
   const visited=new Set(), flow=links.map(()=>0);
@@ -144,7 +181,7 @@ function wireFlow(circuit, readings, current){
     visited.add(pin);
     let sum=injected[pin];
     links.forEach(([a,b],i)=>{
-      if(a!==pin && b!==pin)return;
+      if(leads[i]?.ohms || (a!==pin && b!==pin))return;
       const other=a===pin?b:a;
       if(visited.has(other))return;
       const branch=visit(other);
@@ -159,7 +196,10 @@ function wireFlow(circuit, readings, current){
     readings[index].amps=amps;
     readings[index].running=Math.abs(amps)>EPS;
   });
-  return flow.slice(0,wireCount);
+  return leads.map((lead,i)=>{
+    if(!lead.ohms)lead.amps=Math.abs(flow[i])<EPS?0:flow[i];
+    return lead.amps;
+  });
 }
 function describe(load, delta) {
   const spec=PARTS[load.kind];
@@ -175,11 +215,14 @@ function describe(load, delta) {
     rpm:Math.round(speed*spec.rpm||0)*Math.sign(amps)};
 }
 
-export function solve(circuit) {
-  const nodes=network(circuit);
-  const short=nodes[0]===nodes[1];
+export function solve(circuit,instant) {
+  const leads=leadsAt(circuit,instant);
+  const nodes=network(circuit,leads);
+  // The supply also protects a direct connection through non-ideal wires.
+  const paths=leads.some(w=>w.ohms&&!w.open)?network(circuit,leads,'cables'):nodes;
+  const short=paths[0]===paths[1];
   let voltage=circuit.power&&!short?circuit.voltage:0;
-  const pins=voltage?potentials(circuit,nodes,voltage):nodes.map(()=>0);
+  const pins=voltage?potentials(circuit,nodes,voltage,leads):nodes.map(()=>0);
   const parts=circuit.loads.map((load,i)=>describe(load,pins[plus(i)]-pins[minus(i)]));
   // Capture terminal voltages before the protective cutoff changes the readings.
   const failures=parts.flatMap((p,index)=>p.over&&canBurn(circuit.loads[index].kind)
@@ -191,25 +234,36 @@ export function solve(circuit) {
     voltage=0;
     parts.forEach((p,i)=>Object.assign(p,describe(circuit.loads[i],0),{over:p.over}));
   }
-  const power=parts.reduce((total,p)=>total+p.watts,0);
+  const outputPins=trip?pins.map(()=>0):pins;
+  let loss=0;
+  for(const w of leads){
+    const drop=outputPins[w.a]-outputPins[w.b];
+    const amps=w.ohms&&!w.open?drop/w.ohms:0;
+    w.volts=Math.abs(drop)<EPS?0:Math.abs(drop);
+    w.amps=Math.abs(amps)<EPS?0:amps;
+    w.watts=w.open?0:w.amps*w.amps*w.ohms;
+    loss+=w.watts;
+  }
+  const power=parts.reduce((total,p)=>total+p.watts,loss);
   const current=voltage?power/voltage:0;
-  const flow=wireFlow(circuit,parts,current);
-  return {voltage,current,power,parts,flow,short,overload,trip,failures,pins:trip?pins.map(()=>0):pins};
+  const currents=wireFlow(circuit,parts,current,leads,outputPins);
+  const flow=currents.slice(0,connections(circuit).length);
+  return {voltage,current,power,parts,flow,leads,loss,short,overload,trip,failures,pins:outputPins};
 }
 
 // Only an actual change on the workbench can damage a part. Previews, the
 // voltage picker and safety checks use the pure solver above. A burnt lamp
 // is an open circuit. Re-solve because the remaining paths may share power
 // differently. Every pass opens at least one previously intact branch.
-export function applyPower(circuit) {
+export function applyPower(circuit,instant) {
   const burnt = [];
-  let result = solve(circuit);
+  let result = solve(circuit,instant);
   while (result.failures.length) {
     for (const {index,volts} of result.failures) {
       circuit.loads[index].burntAt = volts;
       burnt.push(index);
     }
-    result = solve(circuit);
+    result = solve(circuit,instant);
   }
   return {result,burnt};
 }
@@ -225,8 +279,12 @@ export function repairLimit(circuit,index) {
 }
 
 export function safeVoltage(circuit) {
+  // A loose connection may touch fully on the next tick. Never recommend
+  // raising the dial to compensate for a bad contact.
+  const configured=Object.keys(circuit.leads||{}).length>0;
   for(let voltage=48;voltage>0;voltage--){
-    if(!solve({...circuit,power:true,voltage}).trip)return voltage;
+    const test={...circuit,power:true,voltage};
+    if(!solve(test).trip&&(!configured||!solve({...test,leads:{}}).trip))return voltage;
   }
   return 0;
 }
@@ -251,5 +309,6 @@ export function readBench(record) {
     if(Array.isArray(pair)&&pair.length===2&&pair[0]!==pair[1]&&
       pair.every(p=>Number.isInteger(p)&&p>=0&&p<2+circuit.loads.length*2))circuit.wires.push([...pair]);
   }
+  readLeads(circuit,record.leads);
   return circuit;
 }

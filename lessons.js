@@ -1,8 +1,22 @@
-import {bench} from './circuit.js?v=burnout-20261226';
-import {attached} from './bike-model.js?v=burnout-20261226';
+import {bench} from './circuit.js?v=wires-20261226';
+import {attached} from './bike-model.js?v=wires-20261226';
+import {setLead} from './leads.js?v=wires-20261226';
 
 const count=(c,r,kind,target)=>c.loads.filter((p,i)=>p.kind===kind&&r.parts[i].running&&
   (target===undefined||Math.abs(r.parts[i].volts-target)<.01)).length;
+const wired=(c,i,config)=>{setLead(c,i,config);return c};
+const steady=r=>r.leads.every(w=>w.contact==='tight'&&!w.config.broken);
+const starterFixed=(c,r)=>c.wiring==='parallel'&&c.voltage===12&&c.loads.length===2&&steady(r)&&
+  count(c,r,'lamp',12)===1&&count(c,r,'fan',12)===1;
+const pair=()=>bench(['bulb','bulb'],12,'series');
+const pairFixed=(c,r)=>c.wiring==='series'&&c.voltage===12&&c.loads.length===2&&steady(r)&&count(c,r,'bulb',6)===2;
+let previousBreak=-1;
+function mysteryCircuit(){
+  const c=pair();c.power=false;
+  const choices=[0,1,2].filter(i=>i!==previousBreak);
+  previousBreak=choices[Math.floor(Math.random()*choices.length)];
+  return wired(c,previousBreak,{broken:true});
+}
 export const lessons=[
   {id:'first',picture:'bulb',title:'First light',goal:'Switch on the supply to light the small bulb.',
     hint:'Tap the power button next to the glowing number. It should say ON.',
@@ -58,5 +72,27 @@ export const lessons=[
     hint:'The small bulb can take 6 V. At 12 V it pops! Set the supply to 6 V, then tap Replace on any burned-out bulbs.',
     learned:'Both get 6 V. The small bulb shines brighter than the big one!',
     start:()=>bench(['bulb','lamp'],12,'parallel',false),
-    won:(c,r)=>c.wiring==='parallel'&&c.voltage===6&&count(c,r,'bulb',6)>0&&count(c,r,'lamp',6)>0}
+    won:(c,r)=>c.wiring==='parallel'&&c.voltage===6&&count(c,r,'bulb',6)>0&&count(c,r,'lamp',6)>0},
+  {id:'loose-wire',picture:'joint',title:'The flickering bulb',goal:'Wiggle the wire. Make the bulb shine steadily.',
+    hint:'Watch the green line jump. Drag the wire to the right or tap Tighten to hold it in place. Keep the supply at 12 V.',
+    learned:'A loose end can lose contact. The fan kept spinning because it has its own path.',
+    inspect:0,start:()=>wired(bench(),0,{contact:'loose'}),won:starterFixed},
+  {id:'broken-wire',picture:'fan',title:'Two parts go dark',goal:'The light and fan both stopped. Find and replace the wire they share.',
+    hint:'Follow the blue wire back to the supply. Tap its orange marker, then tap Replace under the broken wire.',
+    learned:'All the current comes back through the same blue wire. One break stopped both parts.',
+    start:()=>wired(bench(),5,{broken:true}),won:starterFixed},
+  {id:'long-cable',picture:'engine',title:'The slow motor',goal:'Reach 1,500 rpm with 50 m of wire at 24 V.',
+    hint:'Tap Cable and try a thicker wire. Keep the length at 50 m. Copper lets more current through than aluminum of the same size.',
+    learned:'A thicker cable has less resistance. More of the 24 V reaches the motor, so it spins faster.',
+    inspect:0,start:()=>wired(bench(['engine'],24),0,{metal:'copper',length:50,area:.05}),
+    won:(c,r)=>c.voltage===24&&c.loads.length===1&&c.loads[0].kind==='engine'&&r.leads[0]?.config.length===50&&
+      steady(r)&&r.parts[0].rpm>=1500},
+  {id:'voltmeter',picture:'meter',title:'Measure a bulb',goal:'Read +6 V with the probes across either small bulb.',
+    hint:'Leave the supply on at 12 V. In DC V, tap the red dot and then the blue dot on the same bulb. If you get −6 V, tap Swap.',
+    learned:'The probes measure the difference between two points. Each bulb gets half the 12 V.',
+    meter:'volts',start:pair,won:(c,r,p)=>pairFixed(c,r)&&p?.mode==='volts'&&[2,4].includes(p.pins[0])&&p.pins[1]===p.pins[0]+1},
+  {id:'detective',picture:'meter',title:'Wire detective',goal:'One wire is broken inside. Use the meter to find it, then light both bulbs.',
+    hint:'With power off, choose Ω and tap each wire to test it. A good wire reads 0 Ω. OL means a gap. Inspect that wire, replace it, then turn on the power.',
+    learned:'A wire can look fine outside and still be broken inside. A continuity test finds the gap.',
+    meter:'ohms',mystery:true,start:mysteryCircuit,won:(c,r,p,found)=>!!found&&pairFixed(c,r)}
 ];

@@ -1,6 +1,6 @@
 // The same parts are drawn at two scales. The workbench version adds a
 // plug-in base and animates the moving pieces independently of the housing.
-import { PARTS } from './circuit.js?v=burnout-20261226';
+import { PARTS } from './circuit.js?v=wires-20261226';
 
 const ink='#173457';
 const metal='url(#~chrome)';

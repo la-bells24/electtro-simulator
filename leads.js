@@ -1,0 +1,112 @@
+// Terminal numbers 0 and 1 are the supply. Each device uses two more.
+// The shared rail junctions are separate nodes. Loosening the supply lead
+// affects every branch. Loosening the lead to one lamp affects just that lamp.
+export const POS_RAIL=10, NEG_RAIL=11;
+export const plus=index=>2*index+2;
+export const minus=index=>2*index+3;
+export const lengths=[1,10,50,100];
+export const areas=[0.05,0.2,1];
+export const metals={copper:0.0175,aluminum:0.0282}; // Ω·mm²/m near room temperature
+export const contacts=['tight','loose','open'];
+export const STEP_MS=660;
+const bounce=[12,3,Infinity,24,0,6,Infinity,30,8,1,18,Infinity];
+export const contactAt=pull=>pull<=.13?'tight':pull>=.87?'open':'loose';
+
+// Preserve the original terminal pairs and their order for hand wiring,
+// display and saved projects. The two bus links, if present, follow them.
+export function connections({wiring,loads,wires}) {
+  if(wiring==='wire')return wires;
+  if(!loads.length)return [];
+  if(wiring==='parallel')return loads.flatMap((_,i)=>[[0,plus(i)],[minus(i),1]]);
+  return [[0,2],...loads.slice(1).map((_,i)=>[minus(i),plus(i+1)]),[minus(loads.length-1),1]];
+}
+const keyFor=(mode,a,b)=>mode+'-'+Math.min(a,b)+'-'+Math.max(a,b);
+export function leadPairs(circuit) {
+  const {wiring,loads}=circuit;
+  const bus=wiring==='parallel'&&loads.length>1;
+  const pairs=connections(circuit).map(([from,to])=>({
+    key:keyFor(wiring,from,to),from,to,
+    a:bus&&from===0?POS_RAIL:from,b:bus&&to===1?NEG_RAIL:to
+  }));
+  if(bus){
+    pairs.push({key:keyFor(wiring,0,POS_RAIL),from:0,to:POS_RAIL,a:0,b:POS_RAIL},
+      {key:keyFor(wiring,NEG_RAIL,1),from:NEG_RAIL,to:1,a:NEG_RAIL,b:1});
+  }
+  return pairs;
+}
+
+// Settings are attached to the two ends, never to a position in a list.
+// Ordinary short lab leads have negligible resistance in the teaching model.
+function settings(value) {
+  const config={};
+  if(value?.contact==='open'||value?.contact==='loose')config.contact=value.contact;
+  if(Object.hasOwn(metals,value?.metal)&&typeof value.metal==='string'&&
+     lengths.includes(value.length)&&areas.includes(value.area)){
+    config.metal=value.metal;config.length=value.length;config.area=value.area;
+  }
+  if(value?.broken===true)config.broken=true;
+  return config;
+}
+export function setLead(circuit,index,changes) {
+  const pair=leadPairs(circuit)[index];
+  if(!pair)return;
+  const key=pair.key;
+  const next=settings({...circuit.leads?.[key],...changes});
+  if(Object.keys(next).length)(circuit.leads??={})[key]=next;
+  else if(circuit.leads)delete circuit.leads[key];
+}
+export function readLeads(circuit,record){
+  circuit.leads={};
+  if(!record||typeof record!=='object')return;
+  for(const wiring of ['parallel','series','wire']){
+    for(const {key} of leadPairs({...circuit,wiring})){
+      const saved=settings(record[key]);
+      if(Object.keys(saved).length)circuit.leads[key]=saved;
+    }
+  }
+}
+export function removeLead(circuit,index){
+  const pair=circuit.wires[index];
+  if(!pair)return;
+  if(circuit.leads)delete circuit.leads[keyFor('wire',...pair)];
+  circuit.wires.splice(index,1);
+}
+export function removePart(circuit,index){
+  const first=plus(index),last=minus(index);
+  const keep=n=>n!==first&&n!==last;
+  const shift=n=>n>last&&n<POS_RAIL?n-2:n;
+  circuit.loads.splice(index,1);
+  circuit.wires=circuit.wires.filter(pair=>pair.every(keep)).map(pair=>pair.map(shift));
+  const remapped={};
+  for(const [key,data] of Object.entries(circuit.leads||{})){
+    const [mode,a,b]=key.split('-');
+    if(keep(+a)&&keep(+b))remapped[keyFor(mode,shift(+a),shift(+b))]=data;
+  }
+  readLeads(circuit,remapped);
+}
+export function cableOhms(config){
+  return config.metal?metals[config.metal]*config.length/config.area:0;
+}
+
+// A loose clamp alternates between good contact, weak contact, and a gap.
+// Time is supplied by the workbench so solving and testing stay deterministic.
+// A "wiggle" temporarily presses the selected loose end in or pulls it away.
+export function leadsAt(circuit,{step=0,wiggle=null}={}){
+  return leadPairs(circuit).map((pair,index)=>{
+    const config=circuit.leads?.[pair.key]||{};
+    const held=wiggle?.key===pair.key&&Number.isFinite(wiggle.pull)&&!config.broken;
+    const pull=held?Math.max(0,Math.min(1,wiggle.pull)):null;
+    const contact=held?contactAt(pull):config.contact||'tight';
+    let joint=0;
+    if(contact==='loose'){
+      joint=bounce[(step+index*3)%bounce.length];
+      // In the cutaway, progressively lift the contact as it is pulled.
+      // On release a partially seated wire goes back to intermittent contact.
+      if(held)joint=Math.max(.1,Math.round(900*(pull-.13)**2)/10);
+      else if(wiggle?.key===pair.key)joint=wiggle.open?Infinity:0;
+    }
+    if(contact==='open'||config.broken)joint=Infinity;
+    const cable=cableOhms(config);
+    return {...pair,index,config,contact,pull,joint,cable,ohms:joint+cable,open:!Number.isFinite(joint)};
+  });
+}

@@ -1,0 +1,312 @@
+/* Contact markers on the existing illustrated workbench */
+/* The device SVG has clear space at its edges. Let taps in that space
+   reach the wires behind it, while the center still toggles the part. */
+.device{pointer-events:none}
+.device .caption,.device .remove{pointer-events:auto}
+.device .item:before{content:"";position:absolute;inset:0 10% 0;border-radius:32%;pointer-events:auto}
+#wire-tools{padding-inline:13px;color:#075bb8;background:#edf6ff;border-color:#bcd8f4}
+#wire-tools[aria-expanded=true]{color:white;background:#1374ea;border-color:#0560cc;box-shadow:0 3px #084ba6}
+#wire-tools.has-fault{color:#974105;background:#fff3d5;border-color:#f7b848;box-shadow:0 2px #f4ba5b}
+#wire-tools svg{stroke-width:2.55}
+.wire-halo{opacity:0;transition:opacity .2s}
+.cable:has(.wire-hit:hover) .wire-halo,.cable.inspected .wire-halo{opacity:.45}
+.cable.fault .wire-halo{stroke:#ffb11f;opacity:.58}
+.cable.fault.inspected .wire-halo{stroke:#ff9716;opacity:.67}
+.cable.gap path:not(.wire-hit):not(.wire-halo){opacity:.52;stroke-dasharray:8 10}
+#pins button.pin{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.manual #pins button.pin{cursor:crosshair;touch-action:none}
+#pins .pin.inspected b{outline:3px solid white;box-shadow:0 0 0 6px #1985ff}
+#pins .pin.touching b{outline:2px solid white;box-shadow:0 0 0 5px #ffae23}
+#pins .pin.gap b:before{background:#2d3e58}
+#pins .pin.gap b{box-shadow:0 0 0 4px #ffa22e}
+.wire-flag{
+ position:absolute;z-index:2;transform:translate(-50%,-50%)!important;width:26px;height:26px;
+ color:#673300;border-radius:50%;border:2px solid #934400;background:#ffcc43;box-shadow:0 2px 0 #ac5a0c,0 0 0 3px #ffffffea;
+ font:700 19px/1 var(--round);isolation:isolate;
+}
+.wire-flag:after{content:'';position:absolute;inset:-5px}
+.wire-flag.wobbly span{animation:flagWave 2s ease-in-out infinite}
+.wire-flag.cut{background:#ffecdc;border-color:#c04b18;color:#a83100}
+.wire-flag.cut .icon{stroke-width:4}
+@keyframes flagWave{0%,80%,100%{rotate:0deg}85%{rotate:-7deg}92%{rotate:6deg}}
+.device .drawing g[style*="--glow"]{transition:opacity .11s linear}
+[data-color=red]{--jacket:#f84f45;--rim:#b32722}
+[data-color=blue]{--jacket:#2683fa;--rim:#074dbe}
+[data-color=green]{--jacket:#1bc496;--rim:#027863}
+[data-color=gold]{--jacket:#ffb72f;--rim:#a45a0d}
+
+/* Wire controls live on the board so the parts stay visible during a test. */
+#wire-panel{
+  margin:0 var(--inset) var(--inset);background:#fff;padding:12px 14px;
+  border:2px solid #b6d7f9;box-shadow:0 3px #caddf5;border-radius:19px;
+  display:grid;flex:none;align-items:stretch;column-gap:13px;row-gap:8px;
+  grid-template-columns:minmax(112px,.66fr) minmax(190px,1.42fr) minmax(210px,1.36fr);
+  grid-template-areas:"art select select" "art controls scope";position:relative;
+}
+.wire-select,.wire-name,.scope-line,.scope-more,.joint-status,.wire-bottom,.lead-preview,.wire-choices,.joint-settings{
+ display:flex;align-items:center;justify-content:space-between;gap:7px
+}
+.wire-select{grid-area:select;min-width:0;justify-content:flex-start;gap:6px}
+.wire-select button,.wire-bottom button{background:#edf5ff;color:#155da9;border-radius:11px;height:34px;font:600 15px var(--round)}
+.wire-select button:not(.wire-name){flex:none}
+.wire-select .wire-prev,.wire-select .wire-next,.wire-select .wire-close{width:34px}
+.wire-select .wire-close{border-radius:50%}
+.wire-select .cable-pick{padding:0 12px;margin-left:auto;gap:5px}
+.wire-select .wire-name{background:#f7faff;color:var(--ink);font-size:clamp(15px,1.3vw,19px);min-width:0;max-width:65%;padding:0 10px;border:1.6px solid #d3e4f7}
+.wire-name span{display:block;white-space:nowrap;max-width:100%;text-overflow:ellipsis;overflow:hidden}
+.wire-name i,.scope-line i{display:inline-block;border-radius:50%;width:13px;height:13px;flex:none;background:var(--jacket);box-shadow:inset 0 2px #fff7,0 1.5px var(--rim);border:1.5px solid var(--rim)}
+.wire-name .icon{color:#5785bb}
+.wire-cutaway{
+  grid-area:art;position:relative;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:5px 8px 7px;
+  background:#f1f7ff;border:1.6px solid #d3e4f7;border-radius:14px;min-height:0;
+}
+.wire-cutaway strong{font:600 15px var(--round);color:#0759b2;display:inline-flex;align-items:center;padding:4px 14px;background:#fff;border:1.4px solid #c1dbfa;border-radius:11px;box-shadow:0 2px #b9d7f8}
+.terminal-art{width:100%;max-width:180px;height:auto}
+.clamp-tip,.clamp-head{transition:transform .16s ease-in-out}
+.clamp-tip{transform-origin:4px 46px}
+.clamp-zap,.clamp-break{display:none}
+[data-state=loose] .clamp-head,[data-state=open] .clamp-head{transform:translateY(-10px)}
+[data-state=loose] .clamp-tip{transform:translate(-16px,2px) rotate(-2deg)}
+[data-state=loose].gap .clamp-tip,[data-state=open] .clamp-tip{transform:translate(-62px,3px) rotate(3deg)}
+[data-state=loose] .clamp-zap,[data-state=broken] .clamp-break{display:block}
+[data-state=loose] .wire-cutaway,[data-state=broken] .wire-cutaway{background:#fff8e4;border-color:#ffcf75}
+[data-state=loose] .wire-cutaway strong,[data-state=broken] .wire-cutaway strong{color:#893d00;background:#ffdf8d;border-color:#efac41;box-shadow:0 2px #eaa447}
+.joint-controls{grid-area:controls;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:7px}
+.joint-status{color:#08765d;font:600 clamp(14px,1.25vw,19px)/1.1 var(--round);padding:3px 3px 0}
+.joint-status strong{font:900 14px var(--font);color:#3e6085;white-space:nowrap}
+#wire-panel:not([data-state=tight]) .joint-status span{color:#a64900}
+.joint-settings{align-items:stretch;gap:6px}
+.joint-settings button{flex:1;flex-direction:column;gap:3px;padding:7px 2px;font:600 clamp(13px,1.14vw,17px) var(--round);color:#415d81;background:#f6faff;border:1.6px solid #c7dbf2;box-shadow:0 2px #c9dbed}
+.joint-settings button[aria-pressed=true]{color:#00705a;background:#ddfaec;border-color:#3db98c;box-shadow:0 2px #17a076}
+.joint-settings [data-contact=loose][aria-pressed=true]{background:#ffefc3;border-color:#ffa826;color:#8e4300;box-shadow:0 2px #ee9716}
+.joint-settings [data-contact=open][aria-pressed=true]{background:#ffe5df;border-color:#fa714d;color:#a02b12;box-shadow:0 2px #e96436}
+.joint-settings button:disabled{filter:grayscale(.95);opacity:.62}
+.wire-scope{
+ grid-area:scope;display:flex;flex-direction:column;justify-content:space-between;gap:3px;color:white;background:#153452;
+ border:2px solid #0b2747;box-shadow:inset 0 2px #2d5376,0 2px #c0d8ee;
+ padding:5px 11px 6px;min-width:0;border-radius:13px;font-variant-numeric:tabular-nums;
+}
+.scope-line b{display:flex;align-items:center;color:#e1f3ff;font:750 13.5px var(--font);gap:6px}
+.scope-line i{background:#64f4d5;border:none;box-shadow:0 0 7px #59f7d6;width:7px;height:7px}
+.scope-line strong{font:600 19px/1 var(--round);color:#79fadb}
+.scope-plot{width:100%;height:39px;flex:1;max-height:53px}
+.scope-more{font:700 clamp(11px,1vw,14px)/1.15 var(--font);color:#c3e0fe}
+.scope-more span{white-space:nowrap}
+.scope-more b{font-weight:900;color:#fff}
+.wire-bottom{justify-content:center;margin-top:14px}
+.wire-bottom button{color:#a43612;background:#fff1e7;padding:0 13px}
+.lead-preview{border-radius:14px;background:#eff6ff;padding:12px;gap:12px}
+.lead-preview>.icon,.all-wires [data-color]>.icon:first-child{color:var(--jacket)}
+.lead-preview div{flex:1;min-width:0}
+.lead-preview span,.wire-choices small,.cable-options h3 small{font:800 13px var(--font);color:#536f93;display:block}
+.lead-preview strong{color:#1264c2;font:600 21px var(--round);white-space:nowrap}
+.cable-options h3{font-size:18px;margin:17px 0 8px;display:flex;gap:10px;align-items:center}
+.wire-choices{align-items:stretch}
+.wire-choices button{padding:9px 2px;height:auto;min-height:43px;border:1.7px solid #d1e1f5;background:#f6faff;font:600 15px var(--round);color:#315373;flex:1;flex-direction:column;gap:4px}
+.wire-choices button[aria-pressed=true]{background:#e4f2ff;color:#0856b3;border-color:#5ba8ff;box-shadow:0 2px #9acafd}
+#cable-tip{font-size:15px;line-height:1.35;margin-top:15px}
+.all-wires>div button:first-child{flex:1}
+.all-wires [data-action=unwire]{color:#b22b0c;background:#fff2ed;border-color:#ffd6cd}
+.all-wires small{display:block;color:#547297}
+.all-wires b{font:600 16px var(--round);white-space:nowrap}
+@media(hover:hover){
+ .wire-select button:hover,.wire-cutaway:hover,.joint-settings button:hover:not(:disabled),.wire-choices button:hover{border-color:#84bbff;filter:brightness(.965)}
+ #pins .pin[title]:hover b{outline:3px solid #65adfb;outline-offset:2px}
+}
+@media(max-width:1230px){
+ #wire-tools{padding:0;width:45px}
+ #wire-tools span{display:none}
+}
+@media(max-width:1120px){
+ #wire-tools{width:41px}
+ #wire-panel{padding:10px;column-gap:9px;grid-template-columns:.59fr minmax(190px,1.2fr) minmax(186px,1.17fr)}
+ .wire-cutaway{padding:4px 5px 6px}
+ .scope-more{font-size:12px}
+}
+@media(min-width:881px) and (max-width:1020px){
+ .edits button:last-child span{display:none}
+ .edits button:last-child{padding:0}
+ .modes button{padding-inline:8px;gap:5px}
+}
+@media(max-height:735px) and (min-width:881px){
+ #wire-panel{padding-block:8px;row-gap:5px}
+ .wire-select button{height:30px}
+ .terminal-art{max-width:129px}
+ .scope-plot{height:28px}
+ .joint-settings button{padding-block:5px}
+}
+@media(max-width:880px){
+ .board.inspecting{min-height:449px}
+}
+@media(max-width:730px){
+ #wire-tools{min-width:36px;width:36px}
+ .wire-flag{height:22px;width:22px;box-shadow:0 1px 0 #a85800,0 0 0 2px white;font-size:16px}
+ .wire-select .cable-pick{font-size:14px;padding:0 8px}
+ #wire-panel{border-radius:15px;padding:8px;gap:7px}
+}
+@media(max-width:590px){
+ .board.inspecting{min-height:616px}
+ #wire-panel{
+   grid-template-areas:"select select" "art scope" "controls controls";
+   grid-template-columns:minmax(83px,.52fr) minmax(164px,1fr);padding:8px 9px 9px;row-gap:6px;
+ }
+ .wire-select{gap:4px}
+ .wire-select button,.wire-select .wire-name{font-size:14px;gap:4px;height:31px}
+ .wire-select .wire-prev,.wire-select .wire-next,.wire-select .wire-close{width:28px}
+ .wire-select .wire-name{flex:1;padding:0 5px;justify-content:center}
+ .wire-name i{width:10px;height:10px}
+ .wire-name .icon{width:14px}
+ .wire-select .cable-pick{padding:0 7px;gap:3px}
+ .wire-select .cable-pick svg{width:15px}
+ .wire-cutaway{gap:1px;border-radius:12px}
+ .wire-cutaway strong{font-size:13px;padding:2px 8px;border-radius:9px}
+ .terminal-art{height:48px;width:100%}
+ .joint-status{font-size:14px;line-height:1;padding:0 3px}
+ .joint-status strong{font-size:12px}
+ .joint-controls{gap:4px}
+ .joint-settings{gap:5px}
+ .joint-settings button{flex-direction:row;gap:3px;height:34px;font-size:14px;border-radius:10px}
+ .joint-settings button svg{width:18px}
+ .wire-scope{gap:2px;padding:5px 8px 6px}
+ .scope-line strong{font-size:17px}
+ .scope-line b{font-size:12px}
+ .scope-more{font-size:11.5px}
+ .scope-plot{height:33px}
+}
+@media(max-width:500px){
+ #wire-tools{width:33px;min-width:33px}
+ .edits{gap:3px}
+}
+@media(max-width:399px){
+ .edits button,.edits button:last-child,#wire-tools{min-width:29px;width:29px;height:33px}
+ .modes button{padding-inline:4px}
+ .wire-select .wire-name{font-size:13px}
+ .lead-preview{gap:7px;padding:10px}
+ .lead-preview strong{font-size:17px}
+ .wire-choices button{font-size:14px}
+ .wire-bottom button{font-size:13px}
+}
+@media(max-width:365px){
+ .modes button{padding-inline:3px;font-size:11.2px}
+ .edits{gap:2px}
+ .edits button,.edits button:last-child,#wire-tools{width:26px;min-width:26px;height:31px}
+ .edits svg{width:16px}
+ #wire-panel{padding:7px;gap:5px}
+ .wire-select .cable-pick svg{display:none}
+ .scope-more{font-size:10.5px}
+ .wire-scope{padding-inline:6px}
+ .joint-settings button{font-size:13px}
+ .joint-settings button svg{width:16px}
+}
+.wire-cutaway{overflow:hidden;touch-action:pan-y}
+#wire-panel:not([data-state=broken]) .wire-cutaway{cursor:grab}
+#wire-panel:not([data-state=broken]) .wire-cutaway:active{cursor:grabbing;transform:none}
+#wire-panel.pulling .clamp-tip{transform:translateX(var(--shift));transition:none}
+.clamp-tip+ellipse{transition:opacity .12s linear}
+.mission-art .meter-art{width:78%;height:auto}
+.mission-art .terminal-art{width:135%;max-width:none;height:auto;margin-left:-29%;--jacket:#f84f45}
+.wire-scope{align-items:stretch;text-align:left}
+.wire-scope:hover{border-color:#379efa}
+@media(max-width:480px){
+  dialog:has(#meter-data){padding-inline:13px}
+  dialog:has(#meter-data) table{font-size:13px}
+  #meter-data td:not(:first-child){white-space:nowrap;padding-inline:3px}
+  .all-wires button{padding-inline:8px}
+}
+
+/* A pair of probes can read between any two terminals without changing a wire. */
+#test-leads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#stage.probing .pin b{outline:2px solid white;box-shadow:0 0 0 4px #4fa6ff;cursor:crosshair}
+#stage.probing .pin{cursor:crosshair}
+#stage.probing .wire-flag{display:none}
+#stage.probing .wire-hit{cursor:crosshair}
+#stage.probing .rail b{box-shadow:0 0 0 3px #4fa6ff}
+#meters .open-meter{border:1.5px solid #eac669;border-radius:13px;background:#fff6d8;padding:4px 10px;gap:5px;margin-right:5px;color:#744300;font:600 16px var(--round);box-shadow:0 2px #f7d287}
+#meters .open-meter:hover{background:#ffeeb0}
+#probe-panel{
+ margin:0 var(--inset) var(--inset);background:white;padding:10px 14px;
+ border:2px solid #b6d7f9;box-shadow:0 3px #caddf5;border-radius:20px;
+ display:grid;flex:none;align-items:stretch;gap:16px;grid-template-columns:minmax(142px,.75fr) 2fr
+}
+.test-case{background:linear-gradient(135deg,#ffdb49,#ffb62f);border-radius:18px;border:3px solid var(--ink);
+ box-shadow:0 3px #bb6f0d, inset 0 3px #fff19b,inset 0 -4px #f2a01a;padding:10px 12px;min-width:0;display:flex;flex-direction:column;gap:7px;justify-content:center}
+.test-screen{position:relative;background:#dafce3;border:3px solid #193652;padding:4px 10px 5px;border-radius:11px;box-shadow:inset 0 3px #b2d5b7,0 2px #ffec7d}
+.test-screen div{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#234d42}
+.test-screen i{height:9px;width:9px;background:#a5beaf;border-radius:50%}
+.test-screen.beep{background:#acffce}
+.test-screen.beep i{background:#0aaf72;box-shadow:0 0 4px #29e680}
+.test-screen.blocked{background:#ffead0;box-shadow:inset 0 3px #efcb95}
+.test-screen.blocked strong{color:#93330c}
+.test-screen.blocked i{background:#ea5909}
+.test-screen strong{display:block;text-align:right;font:600 clamp(24px,2.18vw,34px)/1.04 var(--round);white-space:nowrap;font-variant-numeric:tabular-nums;color:#173f3c}
+.test-screen strong.compact{font-size:clamp(19px,1.84vw,28px)}
+.test-modes{display:flex;gap:6px}
+.test-modes button{flex:1;font:600 14px var(--round);border:1.7px solid #20374d;border-radius:9px;height:31px;gap:3px;background:#eff6fd;box-shadow:0 2px #1e3750}
+.test-modes button[aria-pressed=true]{background:#234768;color:#fff;box-shadow:0 2px #17304d,inset 0 2px #365b78}
+.probe-control{display:flex;flex-direction:column;justify-content:space-between;gap:5px;min-width:0}
+.probe-header,.probe-pair,.probe-pair span{display:flex;align-items:center;gap:7px}
+.probe-header b{margin-right:auto;font:600 18px var(--round)}
+.probe-header button{padding:0 10px;height:30px;background:#eff6ff;color:#135fab;font:600 14px var(--round);gap:4px}
+.probe-header button:last-child{width:30px;padding:0;border-radius:50%}
+.probe-pair button{display:flex;flex-direction:column;gap:2px;border-radius:12px;border:2px solid #cfe0f4;background:#f6faff;padding:6px;flex:1;min-width:0}
+.probe-pair span{font-size:12.5px;font-weight:900;color:var(--soft)}
+.probe-pair i{width:13px;height:13px;background:#ff493c;border:1.5px solid #a4352b;border-radius:50%}
+.probe-pair button+button i{background:#2b3c55;border-color:#102237}
+.probe-pair button[aria-pressed=true]{background:#e5f2ff;border-color:#4d9eff;box-shadow:0 2px #a4cdf9}
+.probe-pair b{font:600 clamp(14px,1.13vw,17px) var(--round)}
+#probe-hint{font-weight:850;color:#355377;font-size:14px}
+@media(max-width:1100px){
+ #meters .open-meter span{display:none}
+ #meters .open-meter{padding:2px 6px}
+}
+@media(max-width:730px){
+  #meters .meter-art{width:29px;height:34px}
+  #meters .open-meter{padding:0 4px}
+  #probe-panel{gap:9px;padding:8px;grid-template-columns:minmax(120px,.78fr) 1.4fr;min-height:129px}
+  .board:has(#probe-panel:not([hidden])){min-height:555px}
+  .test-case{padding:7px 6px;border-radius:13px;gap:6px;border-width:2px}
+  .test-screen{padding:4px 6px 6px;border-width:2px}
+  .test-screen div{font-size:11px}
+  .test-screen strong{font-size:22px}
+  .test-modes button{font-size:12px;height:29px}
+  .probe-header b{font-size:15px}
+  .probe-header button{padding:0 7px;font-size:13px}
+  .probe-header button .icon{width:14px}
+  .probe-header,.probe-pair{gap:4px}
+  .probe-pair b{font-size:12.5px}
+  .probe-pair button{padding:4px 2px;gap:0;border-radius:10px}
+  .probe-pair span{font-size:11px;gap:4px}
+  .probe-pair i{height:10px;width:10px}
+  #probe-hint{font-size:12px;line-height:1.2}
+}
+@media(max-width:440px){
+  .meter i{width:23px;height:23px}
+  .meter{gap:3px}
+  #meters .meter-art{width:25px;height:30px}
+  #probe-panel{grid-template-columns:117px minmax(0,1fr)}
+  .test-screen strong.compact{font-size:17px}
+}
+@media(max-width:365px){
+ .probe-header button:first-of-type .icon{display:none}
+ .probe-header b{font-size:13.5px}
+ .probe-header button{font-size:12px;height:26px;padding:0 4px}
+ .probe-header button:last-child{width:24px}
+ #probe-panel{gap:6px;padding:7px;grid-template-columns:109px minmax(0,1fr)}
+ .test-screen strong{font-size:19px}
+}
+@media(max-width:590px) and (max-height:680px){
+  .board.inspecting{min-height:576px}
+  .board:has(#probe-panel:not([hidden])){min-height:530px}
+  #guide:has(.task) .buddy{width:32px}
+  #guide .task{padding:5px 6px 6px 10px}
+  #guide .task p{font-size:12px}
+  #probe-hint{font-size:11.5px}
+  .probe-pair b{font-size:11.5px}
+}
+@media(max-width:590px) and (max-height:610px){
+  .board.inspecting{min-height:554px}
+  .board.inspecting #wire-panel{padding-block:5px 6px;row-gap:4px}
+  .wire-cutaway .terminal-art{height:39px}
+  .wire-scope .scope-plot{height:26px}
+  .bench-main{gap:7px}
+}

@@ -1,6 +1,6 @@
 // The speakers have built-in signal generators. These are continuous physical
 // sound effects. Start on a user gesture and ramp gains to avoid clicks.
-import {PARTS} from './circuit.js?v=burnout-20261226';
+import {PARTS} from './circuit.js?v=wires-20261226';
 
 let context=null, master=null;
 const active=new Map();
@@ -111,4 +111,18 @@ export function popSound(){
   tone.start(now);tone.stop(now+.18);source.start(now);
   tone.onended=()=>hit.disconnect();
   source.onended=()=>shush.disconnect();
+}
+
+// A short tester chirp only when a low-resistance path is first detected.
+export function continuityBeep(){
+  if(!context||document.hidden)return;
+  const t=context.currentTime,tone=context.createOscillator(),gain=context.createGain();
+  tone.frequency.value=1120;
+  gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(.26,t+.009);
+  gain.gain.setValueAtTime(.26,t+.105);
+  gain.gain.linearRampToValueAtTime(0,t+.13);
+  tone.connect(gain).connect(master);
+  tone.start(t);tone.stop(t+.14);
+  tone.onended=()=>gain.disconnect();
 }

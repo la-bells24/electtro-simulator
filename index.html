@@ -17,9 +17,10 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles.css?v=burnout-20261226b">
-  <link rel="stylesheet" href="./bike.css?v=burnout-20261226">
-  <script type="module" src="./app.js?v=burnout-20261226b"></script>
+  <link rel="stylesheet" href="./styles.css?v=wires-20261226">
+  <link rel="stylesheet" href="./wires.css?v=wires-20261226">
+  <link rel="stylesheet" href="./bike.css?v=wires-20261226">
+  <script type="module" src="./app.js?v=wires-20261226"></script>
 </head>
 <body>
 <header>
@@ -58,6 +59,7 @@
             <button data-action="mode" data-mode="wire" data-icon="wire">Wire it</button>
           </div>
           <div class="edits">
+            <button id="wire-tools" data-action="wireTools" data-icon="wire" aria-label="Wires" aria-controls="wire-panel" aria-expanded="false" title="Inspect wires"><span>Wires</span></button>
             <button data-action="undo" data-icon="undo" aria-label="Undo" title="Undo"></button>
             <button data-action="redo" data-icon="redo" aria-label="Redo" title="Redo"></button>
             <button data-action="save" data-icon="save" aria-label="My builds" title="My builds"></button>
@@ -69,8 +71,11 @@
           <div id="supply"></div>
           <div id="loads"></div>
           <div id="pins"></div>
+          <svg id="test-leads" aria-hidden="true" hidden></svg>
           <div id="empty" hidden></div>
         </div>
+        <section id="wire-panel" aria-label="Wire inspector" hidden></section>
+        <section id="probe-panel" aria-label="Multimeter" hidden></section>
         <div id="meters"></div>
       </section>
       <div id="guide" aria-live="polite" aria-atomic="true"></div>

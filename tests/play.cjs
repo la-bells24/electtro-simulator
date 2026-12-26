@@ -107,7 +107,7 @@ async function check(browser,size){
     await act('ride');await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>0);
     await go('bench');await starter();
     console.log(size,'supply, circuit, manual wiring, saves, profiles and bike passed');
-    await go('challenges');assert.equal(await page.locator('.challenge').count(),13);
+    await go('challenges');assert.equal(await page.locator('.challenge').count(),18);
     await act('mission','[data-id=first]');await act('hint');await act('dismiss');
     await act('leaveMission');await go('bench');await starter();await starCount(0);
     await go('challenges');await act('mission','[data-id=first]');
@@ -140,14 +140,36 @@ async function check(browser,size){
     await page.waitForFunction(()=>document.querySelectorAll('.device.working').length===2&&
       document.querySelector('.device .item').getBoundingClientRect().width>=80);
     await next(13);
-    await go('bench');await starter();await starCount(13);
-    await page.reload();await starter();await starCount(13);
-    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),13);
-    await act('mission','[data-id=first]');await click('#power');await starCount(13);await act('leaveMission');
+    assert.equal(await el('#wire-panel').getAttribute('data-state'),'loose');
+    await click('.wire-cutaway');await starCount(13);
+    await click('[data-contact="tight"]');await next(14);
+    assert.equal(await page.locator('.device.working').count(),0);
+    await click('.wire-flag.cut');await click('.wire-cutaway');await next(15);
+    assert.match(await text('#guide'),/364 rpm/);
+    await act('cableOptions');await click('[data-field="area"][data-value="1"]');await act('applyCable');await next(16);
+    assert.equal(await text('#test-value'),'12.00 V');
+    for(const n of [2,3])await click('[data-test-pin="'+n+'"]');
+    assert.equal(await text('#test-value'),'6.00 V');await next(17);
+    assert.equal(await text('#test-value'),'30.00 Ω');
+    assert.equal(await page.locator('.wire-flag,.cable.fault').count(),0);
+    for(const [a,b] of [[0,2],[3,4],[5,1]]){
+      for(const n of [a,b])await click('[data-test-pin="'+n+'"]');
+      if(await text('#test-value')==='OL')break;
+      assert.equal(await text('#test-value'),'0.00 Ω');
+    }
+    assert.match(await text('#guide'),/found the break/);
+    await click('#guide [data-action=inspectWire]');
+    assert.equal(await text('#wire-state'),'Broken wire');
+    await click('.wire-cutaway');await starCount(17);
+    await click('#power');await next(18);
+    await go('bench');await starter();await starCount(18);
+    await page.reload();await starter();await starCount(18);
+    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),18);
+    await act('mission','[data-id=first]');await click('#power');await starCount(18);await act('leaveMission');
     await go('bike');assert.equal(await text('#drive-label'),'Electric');
     await go('bench');await starter();
     assert.deepEqual(errors,[]);
-    console.log(size,'all 13 challenges and saved progress passed');
+    console.log(size,'all 18 challenges and saved progress passed');
   }catch(e){
     if(process.env.QA)await page.screenshot({path:process.env.QA+'/fail-'+size+'.png',fullPage:true});
     console.error(size,errors);throw e;

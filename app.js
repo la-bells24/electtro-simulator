@@ -1,6 +1,9 @@
-import { PARTS, bench, solve, applyPower, canBurn, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=burnout-20261226';
-import { illustration } from './art.js?v=burnout-20261226';
-import { icon, star, boxIcon, buddy } from './icons.js?v=burnout-20261226';
+import { PARTS, bench, solve, applyPower, canBurn, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=wires-20261226';
+import { illustration } from './art.js?v=wires-20261226';
+import { icon, star, boxIcon, buddy } from './icons.js?v=wires-20261226';
+import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=wires-20261226';
+import { setLead, removeLead, contactAt, STEP_MS } from './leads.js?v=wires-20261226';
+import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=wires-20261226';
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -38,12 +41,42 @@ function setup(){
   $('#sound').innerHTML=icon('audio');
   partsBox();
 }
-import { powerStation, updateSupply, drawDevices, updateDevices, drawCircuit, pinName, previewWire, showBurst, showReplacement } from './bench-view.js?v=burnout-20261226';
+import { powerStation, updateSupply, drawDevices, updateDevices, drawCircuit, updateWireReadings, pinName, previewWire, showBurst, showReplacement } from './bench-view.js?v=wires-20261226';
 
-let selectedPin=null;
-function render(full=true){
-  const applied=applyPower(circuit);
+let selectedPin=null, selectedWire=null, cableDraft=null, probes=null;
+let simulationStep=0, simulationTimer=null, scopeTimer=null, wiggleTimer=null, wireWiggle=null;
+const unstable=w=>w.contact==='loose'&&!w.config.broken;
+const fault=w=>w.contact!=='tight'||w.config.broken;
+const findingBreak=()=>activeMission?.mystery&&!activeMission.found;
+
+function scheduleSimulation(){
+  const active=scene==='bench'&&!document.hidden;
+  if(active&&((circuit.power&&circuit.voltage)||probes?.mode==='ohms')&&result.leads.some(unstable)){
+    simulationTimer??=setInterval(()=>{
+      simulationStep++;
+      render(false,true);
+      audio();
+    },STEP_MS);
+  }else{
+    clearInterval(simulationTimer);simulationTimer=null;
+  }
+  if(active&&selectedWire!==null){
+    scopeTimer??=setInterval(()=>sampleScope(result.leads[selectedWire]),120);
+  }else{
+    clearInterval(scopeTimer);scopeTimer=null;
+  }
+}
+
+function resetInspector(){
+  clearTimeout(wiggleTimer);wireWiggle=null;
+  selectedWire=null;probes=null;
+}
+
+function render(full=true,tick=false){
+  const before=result;
+  const applied=applyPower(circuit,{step:simulationStep,wiggle:wireWiggle});
   result=applied.result;
+  if(selectedWire!==null&&!result.leads[selectedWire])resetInspector();
   if(full||applied.burnt.length)drawDevices(circuit);
   if(applied.burnt.length){
     // Older snapshots must not restore a broken filament.
@@ -53,29 +86,49 @@ function render(full=true){
   }
   updateDevices(circuit,result);
   updateSupply(circuit,result);
-  drawCircuit(circuit,result,selectedPin);
-  $$('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===circuit.wiring));
-  $('[data-action=undo]').disabled=!history.length;
-  $('[data-action=redo]').disabled=!future.length;
-  $('[data-action=clear]').disabled=!circuit.loads.length;
-  $('#meters').innerHTML=[
-    ['bolt','Voltage',voltage(result.voltage)],
-    ['current','Current',decimal(result.current,3)+' A'],
-    ['energy','Power',decimal(result.power,2)+' W']
-  ].map(([ic,name,value],i)=>`<button class="meter" data-action="meter" data-i="${i}"><i>${icon(ic,32)}</i><span>${name}<strong>${value}</strong></span></button>`).join('');
-  guide();
+  if(!tick||applied.burnt.length){
+    showInspector(circuit,result.leads[selectedWire]);
+    showProbes(circuit,probes);
+    redrawCircuit();
+    $$('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===circuit.wiring));
+    $('[data-action=undo]').disabled=!history.length;
+    $('[data-action=redo]').disabled=!future.length;
+    $('[data-action=clear]').disabled=!circuit.loads.length;
+    $('#wire-tools').classList.toggle('has-fault',!findingBreak()&&result.leads.some(fault));
+  }else{
+    // Keep focus, wire dragging, traces and the dial intact as contact changes.
+    updateWireReadings(result,selectedWire,findingBreak());
+    updateInspector(result.leads[selectedWire]);
+  }
+  if(probes){
+    probes.reading=readProbes(circuit,result,probes,{step:simulationStep,wiggle:wireWiggle},()=>{if(sound)continuityBeep()});
+  }
+  if(!$('#meters').children.length){
+    $('#meters').innerHTML=[['bolt','Voltage'],['current','Current'],['energy','Power']]
+      .map(([ic,name],i)=>`<button class="meter" data-action="meter" data-i="${i}"><i>${icon(ic,32)}</i><span>${name}<strong></strong></span></button>`).join('')+
+      `<button class="open-meter" data-action="probes" aria-label="Test probes" title="Use multimeter probes">${meterIcon}<span>Probes</span></button>`;
+  }
+  const values=[voltage(result.voltage),decimal(result.current,3)+' A',decimal(result.power,2)+' W'];
+  $$('#meters strong').forEach((el,i)=>el.textContent=values[i]);
+  if(!tick||applied.burnt.length||before.trip!==result.trip||before.short!==result.short)guide();
+  if(dialog.open){
+    updateList(result);
+    if($('#meter-data'))updateMeterTable();
+    if($('#live-part'))updatePartDetails();
+  }
   if(applied.burnt.length){
     for(const index of applied.burnt)showBurst(index);
     if(sound)popSound();
   }
+  scheduleSimulation();
 }
-import {enableAudio,playCircuit,silence,clickSound,popSound} from './audio.js?v=burnout-20261226';
+import {enableAudio,playCircuit,silence,clickSound,popSound,continuityBeep} from './audio.js?v=wires-20261226';
 const dialog=$('dialog');
 const clone=value=>JSON.parse(JSON.stringify(value));
 let tipIndex=0, timer, activeMission=null;
 
 const hints=[
-  'Turn the orange dial to change the voltage. Watch the bulb and fan!',
+  'Turn the dial or tap a wire. Try a loose connection and watch the bulb!',
   'Tap a part to switch it off. Tap its name to see how it works.',
   'Find the voltage on each bulb in the parts box. Too much will burn it out!',
   'Try two bulbs in series. They share the push from the supply.',
@@ -90,8 +143,20 @@ function guide(){
   let title='Sparky’s tip', copy=hints[tipIndex], tone='',action='tip', label='';
   const {loads,voltage:volts,wiring}=circuit;
   const off=loads.findIndex(p=>!p.on);
+  const wire=result.leads[selectedWire];
+  const problem=result.leads.find(fault);
   const broken=loads.findIndex(p=>p.burntAt);
-  if(broken>=0&&!result.short&&selectedPin===null){
+  if(probes&&!result.trip&&broken<0){
+    if(probes.mode==='ohms'){
+      title='Continuity test';
+      copy=circuit.power?'Turn off the supply first. The meter has its own tiny test battery.':
+        'Test both ends of a wire. A beep means the path has 2 Ω or less.';
+      action=circuit.power?'power':'closeProbes';label=circuit.power?'Power off':'Done';
+    }else{
+      title='Measure the voltage';copy='Tap two metal dots, or tap a wire to test both ends. The meter shows red minus black.';
+      action='closeProbes';label='Done';
+    }
+  }else if(broken>=0&&!result.short&&selectedPin===null){
     const load=loads[broken],spec=PARTS[load.kind];
     const limit=repairLimit(circuit,broken);
     const high=volts>limit;
@@ -107,7 +172,7 @@ function guide(){
     tone='warning';
     if(result.short){
       title='Short circuit! Power paused.';
-      copy=wiring==='wire'?'The wires join + to − without a load. Tap a wire to take it out.':'An empty path joins + to −. Put a part in series with the switch.';
+      copy=wiring==='wire'?'The wires join + to − without a load. Check the last wire.':'An empty path joins + to −. Put a part in series with the switch.';
       action=wiring==='wire'?'removeLast':'seriesFix';
       label=wiring==='wire'?'Undo wire':loads.every(p=>p.kind==='toggle')?'Open switch':'Use series';
     }else{
@@ -130,9 +195,30 @@ function guide(){
   }else if(!volts){
     title='No push at zero volts';copy='Turn the dial up to get current moving.';
     action='raise';label='+1 V';
+  }else if(wire){
+    if(wire.config.broken){
+      title='The wire is broken';copy='There’s a gap inside. Tap Replace to fit a new wire.';
+      tone='warning';action='newLead';label='Replace';
+    }else if(wire.contact==='loose'){
+      title='A loose connection';copy='Drag the wire in the picture. Let go and watch the current jump. Tap Tighten to fix it.';
+      tone='warning';action='clamp';label='Wiggle';
+    }else if(wire.contact==='open'){
+      title='This wire is unplugged';copy='A gap stops current in this path. Plug it back in to close the gap.';
+      action='clamp';label='Plug in';
+    }else if(wire.cable){
+      title='Resistance in the wire';copy='Some energy turns into heat. Try a shorter or thicker wire.';
+      action='cableOptions';label='Cable';
+    }else{
+      title='Check the connection';copy='Drag the wire left in the picture to loosen it. Watch the green line change.';
+      action='meter';label='Readings';
+    }
+  }else if(problem){
+    title=problem.config.broken?'Broken wire':problem.contact==='open'?'Wire unplugged':'A loose connection';
+    copy=problem.config.broken?'Tap the marked wire to replace it.':problem.contact==='open'?'One path has a gap. Tap the marker to reconnect it.':'Current can cut in and out. Tap the orange marker to check the wire.';
+    action='wireTools';label='Inspect';tone='warning';
   }else if(wiring==='wire'&&result.current<1e-6){
     title='Build a loop';
-    copy='Tap + and a red dot. Then join the blue dot to −. Tap a wire to remove it.';
+    copy='Tap + and a red dot. Then join the blue dot to −. Tap a wire to inspect it.';
     if(result.parts.some(p=>p.reversed))copy='This part only works one way. Swap the wires on its red and blue dots.';
     if(circuit.wires.length){action='wireList';label='Wires'}
     else{action='wireHelp';label='Show me'}
@@ -142,7 +228,7 @@ function guide(){
   }else if(!sound&&result.parts.some((r,i)=>r.running&&PARTS[loads[i].kind].type==='sound')){
     title='The sound is muted';copy='Your circuit is working. Turn sound on to hear it.';action='sound';label='Sound on';
   }else if(wiring==='wire'){
-    title='You made a circuit!';copy='White dots show the direction of current. Tap a wire to unplug it.';action='wireList';label='Wires';
+    title='You made a circuit!';copy='White dots show the direction of current. Tap a wire to check its connection.';action='wireList';label='Wires';
   }else if(wiring==='series'&&loads.length>1){
     title='One path in series';
     copy='The same current flows through every part. They share '+voltage(volts)+' between them.';
@@ -150,7 +236,9 @@ function guide(){
   }else if(result.current<1e-6){
     title='No current is flowing';copy=off>=0?'Tap a part to turn it back on.':'Try raising the voltage. An LED needs enough push to light up.';
     if(off>=0){action='closeLoop';label='Switch on'}
-  }else if(tipIndex===0&&!(loads.some(p=>p.kind==='lamp')&&loads.some(p=>p.kind==='fan'))){
+  }else if(tipIndex===0&&loads.some(p=>p.kind==='lamp')&&loads.some(p=>p.kind==='fan')){
+    action='looseDemo';label='Try it';
+  }else if(tipIndex===0){
     copy='Tap any part to switch it off and on. Tap its name for more controls.';
   }
   if(activeMission&&selectedPin===null&&(!activeMission.complete||!tone||broken>=0)){
@@ -209,6 +297,7 @@ function checkpoint(){
 }
 function changed(full=true){
   selectedPin=null;
+  if(full)resetInspector();
   render(full);persist();audio();
   if(activeMission)checkMission();
 }
@@ -316,19 +405,19 @@ function insert(kind,slot){
 }
 function changeMode(mode){
   if(mode===circuit.wiring)return;
-  edit(()=>{circuit.wiring=mode},false);
+  resetInspector();edit(()=>{circuit.wiring=mode},false);
   if(mode==='wire'&&!circuit.wires.length)notify('Connect two dots to make a wire.');
 }
 function togglePart(i){
   const p=circuit.loads[i];
   if(p.burntAt){replaceLight(i);return}
-  edit(()=>{p.on=!p.on},p.kind==='toggle');
+  edit(()=>{p.on=!p.on},false);
   if(sound)clickSound(p.on);
 }
 function connect(pin){
   if(selectedPin==null||selectedPin===pin){
     selectedPin=selectedPin===pin?null:pin;
-    drawCircuit(circuit,result,selectedPin);
+    redrawCircuit();
     guide();return;
   }
   const start=selectedPin;
@@ -342,54 +431,139 @@ function focusPin(i){$('[data-pin="'+i+'"]')?.focus({preventScroll:true})}
 
 const numberAmps=n=>Math.abs(n)<1e-7?'0 A':Math.abs(n)<.1?decimal(Math.abs(n)*1000,1)+' mA':decimal(Math.abs(n),3)+' A';
 function details(i){
-  const p=circuit.loads[i], spec=PARTS[p.kind], r=result.parts[i];
-  const rotor=spec.rpm?`<div class="reading">${icon('reset')} ${r.rpm?Math.abs(r.rpm)+' rpm · '+(r.rpm<0?'Reverse':'Forward'):'Stopped'}</div>`:'';
+  const p=circuit.loads[i], spec=PARTS[p.kind];
   const speaker=p.kind==='speaker'?`<div class="adjust"><label for="pitch">Pitch <output id="hz">${p.pitch||440} Hz</output></label>
     <input type="range" id="pitch" class="range" min="110" max="880" step="5" data-i="${i}" value="${p.pitch||440}">
     <div class="choices">${['sine','triangle','square'].map((wave,j)=>`<button data-action="wave" data-i="${i}" data-wave="${wave}" aria-pressed="${(p.wave||'sine')===wave}">${['Soft','Bright','Buzz'][j]}</button>`).join('')}</div></div>`:'';
   const ohms=p.kind==='resistor'?`<div class="adjust">Resistance<div class="choices">${[6,12,24,48,96,192].map(v=>`<button data-action="ohms" data-i="${i}" data-r="${v}" aria-pressed="${resistance(p)===v}">${v} Ω</button>`).join('')}</div></div>`:'';
-  const note=r.over?'Too much voltage. The supply cut the power.':r.reversed?'Swap the wires. This part only works one way.':
-    !p.on?'This switch is open.':r.running?'Working':r.amps?'Needs more voltage to start.':'No current';
   dialogBox(spec.name,`
     <div class="explain">
       ${illustration(p.kind,'about',true,p.on)}
       <div><b class="tag">${spec.type==='switch'?'Switch':voltage(spec.volts)+' rating'}</b><p>${spec.fact}</p></div>
     </div>
-    <div class="part-readings"><span>Voltage<b>${voltage(r.volts)}</b></span><span>Current<b>${numberAmps(r.amps)}</b></span><span>Power<b>${decimal(r.watts,3)} W</b></span></div>
-    <div class="reading-row"><span>${note}</span>${rotor}</div>
+    <div id="live-part" data-index="${i}"></div>
     ${speaker}${ohms}
     <div class="button-row">
       <button class="danger" data-action="remove" data-i="${i}">${icon('trash',18)} Remove</button>
       <button class="primary" data-action="toggle" data-i="${i}">${icon('power',19)} ${p.on?'Turn off':'Turn on'}</button>
     </div>`);
+  updatePartDetails();
+}
+function updatePartDetails(){
+  const live=$('#live-part');
+  const i=Number(live.dataset.index),p=circuit.loads[i],r=result.parts[i],spec=PARTS[p.kind];
+  const rotor=spec.rpm?`<div class="reading">${icon('reset')} ${r.rpm?Math.abs(r.rpm)+' rpm · '+(r.rpm<0?'Reverse':'Forward'):'Stopped'}</div>`:'';
+  const note=r.over?'Too much voltage. The supply cut the power.':r.reversed?'Swap the wires. This part only works one way.':
+    !p.on?'This switch is open.':r.running?'Working':r.amps?'Needs more voltage to start.':'No current';
+  live.innerHTML=`<div class="part-readings"><span>Voltage<b>${voltage(r.volts)}</b></span><span>Current<b>${numberAmps(r.amps)}</b></span><span>Power<b>${decimal(r.watts,3)} W</b></span></div>
+    <div class="reading-row"><span>${note}</span>${rotor}</div>`;
 }
 function meterInfo(i=0){
   const info=[
-    ['Voltage','Volts (V) tell us how hard the supply pushes charge. In parallel, every connected branch gets the same voltage. In series, parts share it.'],
-    ['Current','Amps (A) tell us how much charge flows each second. All parts in a series loop have the same current. Parallel branch currents add up.'],
-    ['Power','Watts (W) tell us how fast a part uses energy. Multiply volts by amps to get watts. Each part turns some energy into heat.']
+    ['Voltage','Volts (V) tell us how hard the supply pushes charge. A poor connection can use up some of the voltage before it reaches a part.'],
+    ['Current','Amps (A) tell us how much charge flows each second. Try a loose connection. When the two ends lose contact, the current through that wire falls to zero.'],
+    ['Power','Watts (W) tell us how fast a part uses energy. A bad contact can turn some of the supply’s power into heat.']
   ];
-  const values=p=>[voltage(p.volts),numberAmps(p.amps),decimal(p.watts,3)+' W'];
-  const rows=circuit.loads.map((p,j)=>[PARTS[p.kind].name, ...values(result.parts[j])]);
-  rows.push(['Supply',...values({volts:result.voltage,amps:result.current,watts:result.power})]);
   dialogBox(info[i][0],`<p>${info[i][1]}</p><table>
     <thead><tr><th>Part</th><th>Volts</th><th>Amps</th><th>Watts</th></tr></thead>
-    <tbody>${rows.map(row=>'<tr>'+row.map((x,j)=>`<td class="${i+1===j?'highlight':''}">${x}</td>`).join('')+'</tr>').join('')}</tbody></table>
-    <p class="small">Readings are rounded. Parts here use a simple model, so a real motor or lamp can behave differently.</p>
+    <tbody id="meter-data" data-meter="${i}"></tbody></table>
+    <p class="small">Readings are rounded. A wire can have voltage across a gap even when no current flows.</p>
+    <button class="secondary wide" data-action="probes">${icon('energy')} Use test probes</button>
     <button class="primary wide" data-action="dismiss">Back to my circuit</button>`);
+  updateMeterTable();
+}
+function updateMeterTable(){
+  const table=$('#meter-data');
+  const i=Number(table.dataset.meter);
+  const values=p=>[decimal(p.volts)+' V',numberAmps(p.amps),decimal(p.watts,3)+' W'];
+  const rows=circuit.loads.map((p,j)=>[PARTS[p.kind].name,...values(result.parts[j])]);
+  for(const w of result.leads)if(w.cable||fault(w)&&!findingBreak())rows.push(['Wire '+(w.index+1)+' · '+wireTitle(circuit,w),...values(w)]);
+  rows.push(['Supply',...values({volts:result.voltage,amps:result.current,watts:result.power})]);
+  table.innerHTML=rows.map(row=>'<tr>'+row.map((x,j)=>`<td class="${i+1===j?'highlight':''}">${x}</td>`).join('')+'</tr>').join('');
 }
 
+function redrawCircuit(){
+  drawCircuit(circuit,result,selectedPin,selectedWire,findingBreak());
+  drawProbes(probes);
+}
+function useProbes(){
+  closeDialog();resetInspector();
+  selectedPin=null;
+  probes=newMeter(activeMission?.meter);
+  render(false);
+  $('#probe-panel').scrollIntoView({block:'nearest',behavior:'instant'});
+}
+function probeAction(pin){
+  if(!probes)return;
+  probes.pins[probes.next]=pin;probes.next=1-probes.next;
+  render(false);
+  if(activeMission)checkMission();
+}
+function testWire(index){
+  const wire=result.leads[index];
+  if(!wire)return;
+  if(!probes)useProbes();
+  probes.pins=[wire.a,wire.b];probes.next=0;
+  render(false);
+  if(activeMission)checkMission();
+}
+function inspectWire(index){
+  if(!result.leads[index]){
+    if(!circuit.loads.length)notify('Pick a part to start your circuit.');
+    else wireHelp();
+    return;
+  }
+  closeDialog();
+  probes=null;selectedPin=null;selectedWire=index;
+  render(false);
+  keepExperimentVisible();
+}
+// On short phones keep the parts, tool, and challenge goal together.
+function keepExperimentVisible(){
+  const panel=$(activeMission?'#guide':'#wire-panel').getBoundingClientRect();
+  const stage=$('#stage').getBoundingClientRect();
+  if(panel.bottom>innerHeight-6||stage.top<0)
+    window.scrollBy({top:Math.min(panel.bottom-innerHeight+6,stage.top+(activeMission?20:8)),behavior:'instant'});
+}
+function changeLead(changes){
+  const w=result.leads[selectedWire];
+  if(!w)return;
+  clearTimeout(wiggleTimer);wireWiggle=null;
+  edit(()=>setLead(circuit,selectedWire,changes),false);
+  if(sound)clickSound(changes.contact!=='open');
+}
+function wiggle(){
+  const w=result.leads[selectedWire];
+  if(!w)return;
+  if(w.config.broken){changeLead({broken:false,contact:'tight'});return}
+  if(w.contact!=='loose'){
+    changeLead({contact:w.contact==='open'?'tight':'loose'});return;
+  }
+  clearTimeout(wiggleTimer);
+  wireWiggle={key:w.key,open:!w.open};
+  render(false,true);audio();
+  if(sound)clickSound(!wireWiggle.open);
+  wiggleTimer=setTimeout(()=>{
+    wireWiggle=null;
+    if(scene==='bench'){render(false,true);audio()}
+  },820);
+}
+function cableOptions(){
+  const w=result.leads[selectedWire];
+  if(!w)return;
+  cableDraft={metal:'patch',area:.2,length:10,...w.config};
+  dialogBox('Choose a cable',cableContent(circuit,w));
+  showCableDraft(cableDraft);
+}
 function wireList(){
-  dialogBox('My wires',`<p>Tap a wire to unplug it.</p>
-  <div class="list">${circuit.wires.map(([a,b],i)=>`<button data-action="unwire" data-wire="${i}">${icon('wire')}<span>${pinName(circuit,a)}<br>${pinName(circuit,b)}</span>${icon('trash',18)}</button>`).join('')}</div>
-  <button class="danger wide" data-action="clearWires">Unplug all wires</button>`);
+  dialogBox('My wires',wireListContent(circuit,result));
 }
 function wireHelp(){
   dialogBox('Make a loop',`<div class="explain">${illustration('lamp','how',true)}<p>Start with a big bulb. The two wires give the current a way out and a way back.</p></div>
     <ol><li>Tap the supply’s red +, then the bulb’s red dot.</li>
     <li>Tap the bulb’s blue dot, then the supply’s blue −.</li>
     <li>Turn on the power at 12 V. Watch it glow!</li></ol>
-    <p class="small">You can also drag between two dots. Tap a wire to remove it.</p>
+    <p class="small">You can also drag between two dots. Tap a wire to inspect it.</p>
     <button class="primary wide" data-action="wireStart">Try with one bulb</button>`);
 }
 
@@ -411,7 +585,9 @@ function help(){
     <li>${icon('reset')}<span><b>POP!</b> A bulb or LED burns out above its limit. Turn down the voltage and tap <b>Replace</b> to fit a new one.</span></li>
     <li>${icon('power')}<span><b>Tap a part</b> to turn it on or off. Tap its name to see readings or change a setting.</span></li>
     <li>${icon('parallel')}<span><b>Parallel</b> gives each part its own path. <b>Series</b> makes a single loop.</span></li>
-    <li>${icon('wire')}<span><b>Wire it</b> lets you tap pairs of metal dots to connect them. Tap a wire to remove it.</span></li>
+    <li>${icon('wire')}<span><b>Wire it</b> lets you join two dots. Remove a wire from its Cable menu.</span></li>
+    <li>${icon('tune')}<span><b>Check wires.</b> Tap a wire. In the picture, pull it left to loosen it or push it right to tighten. Try Cable to change the length and thickness.</span></li>
+    <li>${icon('energy')}<span><b>Test probes.</b> Tap the yellow meter. Pick two dots or tap a wire. Read volts with the power on. Switch it off before checking resistance.</span></li>
     <li>${icon('bike')}<span><b>Bike Lab</b> lets you fit a motor kit and test your ride. Try <b>Challenges</b> to win stars.</span></li>
     </ul><p class="safety">Play on the screen. Never connect real wires to a wall socket or a battery by yourself. Ask a grown-up for help.</p>
     <div class="button-row"><button class="secondary" data-action="profiles">Players</button><button class="primary" data-action="dismiss">Got it!</button></div>`);
@@ -423,7 +599,7 @@ function players(){
 function switchScene(next){
   if(activeMission)exitMission();
   if(scene==='bike')bikeStop();
-  scene=next;
+  resetInspector();scene=next;scheduleSimulation();
   for(const id of ['bench','bike','challenges'])$('#'+id).hidden=scene!==id;
   for(const nav of $$('nav button')){
     if(nav.dataset.action===next)nav.setAttribute('aria-current','page');
@@ -479,7 +655,7 @@ function dispatch(btn,event){
       if(scene==='bench')guide();
       break;
     case 'clear':
-      edit(()=>{circuit.loads=[];circuit.wires=[]});break;
+      edit(()=>{circuit.loads=[];circuit.wires=[];circuit.leads={}});break;
     case 'undo':case 'redo':undo(action==='redo');break;
     case 'starter':closeDialog();edit(()=>{circuit=bench()});break;
     case 'wireStart':closeDialog();edit(()=>{circuit=bench(['lamp'],12,'wire')});break;
@@ -502,17 +678,60 @@ function dispatch(btn,event){
       if(event.detail===0)focusPin(pin);break;
     }
     case 'cancelWire':selectedPin=null;render(false);break;
+    case 'probes':useProbes();break;
+    case 'testPin':
+      probeAction(Number(btn.dataset.testPin));
+      if(event.detail===0)$('[data-test-pin="'+btn.dataset.testPin+'"]')?.focus({preventScroll:true});
+      break;
+    case 'probeTip':probes.next=i;showProbes(circuit,probes);break;
+    case 'swapProbes':probes.pins.reverse();render(false);if(activeMission)checkMission();break;
+    case 'testMode':
+      probes.mode=btn.dataset.value;render(false);
+      if(activeMission)checkMission();break;
+    case 'closeProbes':resetInspector();render(false);$('.open-meter').focus({preventScroll:true});break;
+    case 'wireTools':
+      if(findingBreak()){useProbes();notify('Tap each wire to test it with the meter.')}
+      else if(selectedWire!==null){resetInspector();render(false)}
+      else inspectWire(result.leads.find(fault)?.index??0);
+      break;
+    case 'looseDemo':startMission('loose-wire');break;
+    case 'inspectWire':
+      if((probes||findingBreak())&&btn.classList.contains('wire-hit'))testWire(Number(btn.dataset.wire));
+      else if(findingBreak())useProbes();
+      else inspectWire(Number(btn.dataset.wire));
+      break;
+    case 'closeWire':
+      resetInspector();render(false);$('#wire-tools').focus({preventScroll:true});break;
+    case 'prevWire':case 'nextWire':{
+      const n=result.leads.length;
+      inspectWire((selectedWire+n+(action==='nextWire'?1:-1))%n);break;
+    }
+    case 'contact':
+      if(result.leads[selectedWire]?.contact!==btn.dataset.contact)changeLead({contact:btn.dataset.contact});
+      break;
+    case 'clamp':wiggle();break;
+    case 'newLead':changeLead({broken:false,contact:'tight'});break;
+    case 'cableOptions':cableOptions();break;
+    case 'cableChoice':{
+      const {field,value}=btn.dataset;
+      cableDraft[field]=field==='metal'?value:Number(value);
+      showCableDraft(cableDraft);break;
+    }
+    case 'applyCable':
+      closeDialog();changeLead({...cableDraft,broken:false,contact:'tight'});break;
+    case 'cutCable':
+      closeDialog();changeLead({broken:true,contact:'tight'});break;
     case 'unwire':
-      edit(()=>{circuit.wires.splice(Number(btn.dataset.wire),1)},false);
+      resetInspector();edit(()=>removeLead(circuit,Number(btn.dataset.wire)),false);
       if(dialog.open){
         if(circuit.wires.length)wireList();else closeDialog();
       }
       break;
     case 'removeLast':
-      if(circuit.wires.length)edit(()=>{circuit.wires.pop()},false);
+      if(circuit.wires.length){resetInspector();edit(()=>removeLead(circuit,circuit.wires.length-1),false)}
       else openSwitch();
       break;
-    case 'clearWires':closeDialog();edit(()=>{circuit.wires=[]},false);break;
+    case 'clearWires':closeDialog();resetInspector();edit(()=>{while(circuit.wires.length)removeLead(circuit,0)},false);break;
     case 'seriesFix':
       if(circuit.loads.every(p=>p.kind==='toggle'))openSwitch();
       else changeMode('series');break;
@@ -559,13 +778,19 @@ function pointerDown(e){
   if(sound)enableAudio();
   audio();
   ignoreClickUntil=0;
-  const target=e.target.closest('#dial,[data-pin],[data-kind].part-tile,.nudge');
+  const target=e.target.closest('#dial,[data-pin],[data-kind].part-tile,.nudge,.wire-cutaway');
   if(!target)return;
   const box=target.getBoundingClientRect();
   const {pin,kind,action}=target.dataset;
   const g={target,x:e.clientX,y:e.clientY,id:e.pointerId,changed:false,moved:false};
   gesture=g;
-  if(target.id==='dial'){
+  if(target.classList.contains('wire-cutaway')){
+    const w=result.leads[selectedWire];
+    if(!w||w.config.broken){gesture=null;return}
+    const start=w.contact==='tight'?0:w.contact==='open'?1:.5;
+    Object.assign(g,{type:'contact',key:w.key,start,width:box.width});
+    target.setPointerCapture(e.pointerId);
+  }else if(target.id==='dial'){
     Object.assign(g,{type:'dial',cx:box.left+box.width/2,cy:box.top+box.height/2,value:circuit.voltage});
     target.setPointerCapture(e.pointerId);
   }else if(pin!=null){
@@ -606,6 +831,12 @@ function pointerMove(e){
   if(!g.moved&&Math.hypot(g.x-e.clientX,g.y-e.clientY)<5)return;
   g.moved=true;
   if(g.type==='dial')moveDial(g,e);
+  if(g.type==='contact'&&result.leads[selectedWire]?.key===g.key){
+    clearTimeout(wiggleTimer);
+    const pull=clamp(g.start+(g.x-e.clientX)/(.4*g.width),0,1);
+    wireWiggle={key:g.key,pull};
+    render(false,true);audio();
+  }
   if(g.type==='wire')previewWire(g.pin,e.clientX,e.clientY);
   if(g.type==='part'){
     if(!g.ghost){
@@ -622,6 +853,14 @@ function pointerUp(e){
   const g=gesture;if(!g||g.id!==e.pointerId)return;
   gesture=null;clearTimeout(holdTimer);g.ghost?.remove();$('.board').classList.remove('drop');
   $('#loose-wire')?.remove();
+  if(g.type==='contact'&&g.moved&&result.leads[selectedWire]?.key===g.key){
+    const pull=wireWiggle?.pull;
+    wireWiggle=null;
+    ignoreClickUntil=performance.now()+300;
+    if(e.type==='pointercancel'||!Number.isFinite(pull)) {render(false);audio()}
+    else changeLead({contact:contactAt(pull)});
+    return;
+  }
   if(e.type==='pointercancel')return;
   if(g.type==='dial'){
     if(!g.moved)moveDial(g,e);
@@ -652,6 +891,8 @@ function keyDown(e){
   if(e.key==='Escape'&&selectedPin!=null){
     selectedPin=null;render(false);
   }
+  else if(e.key==='Escape'&&probes){resetInspector();render(false);$('.open-meter').focus({preventScroll:true})}
+  else if(e.key==='Escape'&&selectedWire!==null){resetInspector();render(false);$('#wire-tools').focus({preventScroll:true})}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
     e.preventDefault();undo(e.shiftKey);
   }
@@ -686,6 +927,7 @@ function attach(){
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){silence();if(scene==='bike')bikeStop()}
     else audio();
+    scheduleSimulation();
   });
   window.addEventListener('pagehide',()=>{silence();if(scene==='bike')bikeStop()});
   dialog.addEventListener('click',e=>{
@@ -693,15 +935,21 @@ function attach(){
     const b=dialog.getBoundingClientRect();
     if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeDialog();
   });
-  new ResizeObserver(()=>drawCircuit(circuit,result,selectedPin)).observe($('#stage'));
+  new ResizeObserver(redrawCircuit).observe($('#stage'));
+}
+function followLessonLink(){
+  const id=location.hash.slice(1);
+  if(lessons.some(m=>m.id===id))startMission(id);
+  else if(activeMission)switchScene('bench');
 }
 function init(){
   restore();setup();powerStation();status();render();attach();
-  if(location.hash==='#bulb-rescue')startMission('bulb-rescue');
+  window.addEventListener('hashchange',followLessonLink);
+  followLessonLink();
 }
 
 
-import {buildBike,handleBike as bikeAction,stopBike as bikeStop} from './bike.js?v=burnout-20261226';
+import {buildBike,handleBike as bikeAction,stopBike as bikeStop} from './bike.js?v=wires-20261226';
 function bikeLab(){
   buildBike(activeMission?activeMission.kit:profiles[player].bike,{
     save:settings=>{
@@ -714,8 +962,8 @@ function bikeLab(){
   });
 }
 
-import {lessons} from './lessons.js?v=burnout-20261226b';
-import {bikeSettings} from './bike-model.js?v=burnout-20261226';
+import {lessons} from './lessons.js?v=wires-20261226';
+import {bikeSettings} from './bike-model.js?v=wires-20261226';
 
 let workBeforeMission=null;
 function challenges(){
@@ -727,7 +975,8 @@ function challenges(){
     </div>
     <div class="challenge-list">${lessons.map((m,i)=>{
       const done=profile.stars.includes(m.id);
-      const picture=m.bike?`<div class="bike-pic">${icon('bike',60)}</div>`:illustration(m.picture,'challenge-'+i,true,true,m.id==='bulb-rescue');
+      const picture=m.bike?`<div class="bike-pic">${icon('bike',60)}</div>`:
+        m.picture==='meter'?meterIcon:m.picture==='joint'?terminalArt('card'):illustration(m.picture,'challenge-'+i,true,true,m.id==='bulb-rescue');
       return `<button class="challenge ${done?'won':''}" data-action="mission" data-id="${m.id}">
         <span class="mission-art">${picture}</span>
         <span class="mission-text"><strong>${i+1}. ${m.title}</strong><span>${m.goal}</span></span>
@@ -752,6 +1001,32 @@ function renderMissionGuide(){
   const over=!m.bike&&(result.trip||broken);
   let title=over?(result.short?'Short circuit!':'Turn the voltage down!'):m.title;
   let copy=over?(result.short?'Use Undo to remove the last wire or switch.':'A part got too much voltage. Power is paused.'):m.goal;
+  let tool='';
+  if(!over&&m.id==='long-cable'&&circuit.loads[0]?.kind==='engine'){
+    title='Motor · '+Math.abs(result.parts[0].rpm)+' rpm';
+  }
+  if(!over&&m.mystery){
+    const brokenWire=result.leads.find(w=>w.config.broken);
+    if(!m.found){
+      if(!brokenWire){
+        copy='Start over to get a new mystery wire.';
+        tool='<button class="secondary" data-action="mission" data-id="detective">Restart</button>';
+      }else if(circuit.power){
+        copy='Turn the supply off to test the wires with the meter.';
+        tool='<button class="secondary" data-action="power">Power off</button>';
+      }else{
+        copy='Choose Ω and tap each wire. The broken one reads OL.';
+      }
+    }else if(brokenWire){
+      title='You found the break!';
+      copy=selectedWire===brokenWire.index?'Tap Replace to fit a new wire.':'Inspect the broken wire and replace it.';
+      if(selectedWire!==brokenWire.index)tool='<button class="secondary" data-action="inspectWire" data-wire="'+brokenWire.index+'">Inspect</button>';
+    }else if(!circuit.power){
+      title='Wire replaced!';copy='Switch the supply on. Both bulbs should light up.';
+      tool='<button class="secondary" data-action="power">Power on</button>';
+    }
+  }
+  if(!over&&m.meter&&!probes&&!m.found&&!tool)tool='<button class="secondary" data-action="probes">Meter</button>';
   if(broken&&!result.short){
     const limit=repairLimit(circuit,circuit.loads.indexOf(broken));
     title=PARTS[broken.kind].name+' burned out!';
@@ -760,7 +1035,7 @@ function renderMissionGuide(){
   $(parent).innerHTML=buddy(over?'sad':'happy')+`
     <div class="bubble task ${over?'warning':''}"><div><strong>${title}</strong><p>${copy}</p></div>
     <div class="task-controls">
-      <button class="secondary" data-action="hint">Hint</button>
+      ${tool||'<button class="secondary" data-action="hint">Hint</button>'}
       <button class="round" data-action="leaveMission" aria-label="Exit challenge">${icon('close',18)}</button>
     </div></div>`;
 }
@@ -768,17 +1043,23 @@ function startMission(id){
   const m=lessons.find(l=>l.id===id);
   if(!m)return;
   switchScene(m.bike?'bike':'bench');
-  workBeforeMission={circuit,history,future,page};
+  workBeforeMission={circuit,history,future,page,simulationStep};
   activeMission={...m,kit:m.bike?bikeSettings(m.start()):null};
   if(m.bike){bikeLab();return}
   history=[];future=[];page=0;partsBox();
-  circuit=m.start();selectedPin=null;render();audio();
+  circuit=m.start();selectedPin=null;simulationStep=0;
+  selectedWire=m.inspect??null;
+  if(m.meter)probes=newMeter(m.meter);
+  if(m.mystery)probes.pins=[2,3];
+  render();audio();
+  if(m.inspect!=null||m.meter||m.id==='broken-wire')keepExperimentVisible();
 }
 function exitMission(){
   if(!activeMission)return;
-  if(location.hash==='#bulb-rescue')window.history.replaceState(null,'',location.pathname+location.search);
+  if(location.hash==='#'+activeMission.id)window.history.replaceState(null,'',location.pathname+location.search);
   if(activeMission.bike)bikeStop();
-  ({circuit,history,future,page}=workBeforeMission);
+  resetInspector();
+  ({circuit,history,future,page,simulationStep}=workBeforeMission);
   page=Math.min(page,partPages().length-1);partsBox();
   workBeforeMission=null;activeMission=null;selectedPin=null;
   render();audio();
@@ -797,7 +1078,14 @@ function missionHint(){
 function checkMission(rideState){
   if(!activeMission||activeMission.complete)return false;
   const m=activeMission;
-  const achieved=m.bike?rideState&&m.won(rideState):!result.trip&&!circuit.loads.some(p=>p.burntAt)&&m.won(circuit,result);
+  if(findingBreak()&&probes?.mode==='ohms'&&probes.reading===Infinity){
+    const gap=result.leads.find(w=>w.config.broken&&probes.pins.includes(w.a)&&probes.pins.includes(w.b));
+    if(gap){
+      m.found=true;
+      render(false);
+    }
+  }
+  const achieved=m.bike?rideState&&m.won(rideState):!result.trip&&!circuit.loads.some(p=>p.burntAt)&&m.won(circuit,result,probes,m.found);
   if(!achieved)return false;
   m.complete=true;
   const stars=profiles[player].stars;
