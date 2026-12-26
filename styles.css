@@ -73,7 +73,7 @@ main{padding-block:var(--space)}
 .modes,.edits button{border-radius:15px;background:white;border:1.7px solid #cfdef3;box-shadow:0 2px 1px #1d478712}
 .modes{padding:4px;gap:2px}
 .modes button{color:#46658a;font-size:clamp(14px,1.16vw,18px);padding:0 clamp(10px,1.15vw,19px);height:39px;border-radius:11px;font-weight:900;white-space:nowrap}
-.modes button[aria-pressed=true]{background:#e4f1ff;color:#086adf;box-shadow:inset 0 0 0 1.8px #69b0fc}
+.modes button[aria-pressed=true]{background:#e4f1ff;color:#005bb9;box-shadow:inset 0 0 0 1.8px #69b0fc}
 .modes svg{width:1.28em}
 .edits{gap:9px}
 .edits button{height:45px;min-width:45px;color:#36587f;font-weight:900;gap:7px}
@@ -386,6 +386,7 @@ tr:last-child td{font-weight:950}
   padding:clamp(12px,1.15vw,19px);min-height:clamp(120px,calc(22dvh - 39px),180px);
   background:white;border:2px solid var(--line);border-radius:21px;box-shadow:0 4px 0 #d5e5f9;position:relative}
 .challenge.won{border-color:#92d8ba;box-shadow:0 4px 0 #c5e4dc}
+.challenge[data-id=bulb-rescue]{grid-column:1/-1}
 .mission-art{position:relative;width:clamp(84px,7.1vw,124px);aspect-ratio:1;flex:none;background:#ebf5ff;border-radius:23%;display:grid;place-items:center;--moving:0;--led-halo:0;overflow:hidden}
 .challenge:nth-child(4n+1) .mission-art,.challenge:nth-child(4n+4) .mission-art{background:#fff6d8}
 .challenge:nth-child(5n+2) .mission-art{background:#daf8f8}
@@ -429,4 +430,57 @@ tr:last-child td{font-weight:950}
 @media(max-width:370px){
  .mission-intro h2{font-size:21px}.mission-info>span,.mission-info .secondary{font-size:13px;padding:3px 6px}.mission-art{width:65px}
  .mission-text strong{font-size:17px}.mission-text>span{font-size:13px}
+}
+
+/* A single pop leaves a broken, non-conducting bulb in the same socket. */
+.burnt .item .drawing{filter:drop-shadow(0 5px 0 #1224441f)}
+.device .repair{background:#fff1d4;border:2px solid #ffb43f;color:#983b00;box-shadow:0 3px #f0ba68;gap:6px}
+.device .repair svg{color:#b34900;stroke-width:2.65}
+.device .repair:hover{background:#ffe09a;color:#783000;border-color:#ef870c}
+.burn-burst{position:absolute;width:100%;aspect-ratio:1;top:-9%;overflow:visible;pointer-events:none;z-index:3;animation:popFade 1.5s ease-in-out both}
+.burn-burst .boom{animation:explode .89s cubic-bezier(.23,.71,.31,1) both;transform-origin:0 0}
+.burn-burst .shockwave{animation:shockwave .52s ease-out both}
+.burn-burst .ember{animation:scatter .72s cubic-bezier(.15,.65,.28,.98) var(--lag) both}
+.burn-burst .smoke{animation:floatUp .78s ease-out calc(.4s + var(--lag)) both}
+.fitted .part-body{transform-origin:100px 153px;animation:fitBulb .5s cubic-bezier(.24,.67,.24,1.22) both}
+@keyframes popFade{0%,88%{opacity:1}100%{opacity:0}}
+@keyframes shockwave{
+  from{opacity:.94;transform:scale(.26)}
+  to{opacity:0;transform:scale(1.56)}
+}
+@keyframes explode{
+  0%{transform:scale(.15) rotate(-9deg);opacity:0}
+  14%{transform:scale(1.12) rotate(4deg);opacity:1}
+  35%{transform:scale(.95) rotate(-3deg)}
+  76%{transform:scale(1) rotate(0);opacity:1}
+  100%{transform:scale(1.1);opacity:0}
+}
+@keyframes scatter{
+  from{transform:translateY(-33px) scale(.4);opacity:0}
+  20%{opacity:1}
+  70%{transform:translateY(calc(var(--reach) * .93)) scale(1.18);opacity:1}
+  to{transform:translateY(var(--reach)) scale(.55);opacity:0}
+}
+@keyframes floatUp{
+  from{opacity:.05;transform:translate(0,-10px) scale(.3)}
+  35%{opacity:.69}
+  to{opacity:0;transform:translate(calc(26px * var(--drift)),-109px) scale(1.5)}
+}
+@keyframes fitBulb{
+  0%{transform:translateY(-23px) rotate(-14deg) scale(.8);opacity:.25}
+  70%{transform:translateY(2px) rotate(3deg)}
+  100%{transform:none;opacity:1}
+}
+.repair-parts{display:flex;align-items:center;justify-content:center;gap:6%;padding:16px;background:#f1f7ff;border-radius:20px;margin:12px 0 18px}
+.repair-parts .drawing{width:34%;max-width:116px;--glow:1}
+.repair-parts>.icon{color:var(--blue)}
+.repair-parts+p{margin-bottom:10px}
+.bubble.burn-note .secondary{background:#ffdc88;border-color:#ebaa35;color:#7d3304;box-shadow:0 2px #eeb04f}
+@container (max-width:115px){
+  .device .caption{padding:4px;gap:1px}
+  .device .caption strong{font-size:clamp(10px,11.3cqw,13px)}
+  .device .caption .icon{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .burn-burst .smoke,.burn-burst .ember,.burn-burst .shockwave{display:none}
 }

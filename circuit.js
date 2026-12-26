@@ -38,6 +38,8 @@ export const MAX_PARTS = 4;
 export const MODES = ['parallel', 'series', 'wire'];
 export const clamp = (n,lo,hi) => Math.max(lo,Math.min(n,hi));
 export const part = kind => ({ kind, on: kind !== 'toggle' });
+export const canBurn = kind => ['bulb','lamp','led'].includes(kind);
+const conducts = p => p.on && !p.burntAt;
 export function bench(kinds = ['lamp','fan'], voltage = 12, wiring = 'parallel', power = true) {
   return {voltage, power, wiring, loads:kinds.map(part), wires:[]};
 }
@@ -94,7 +96,7 @@ function potentials(circuit,nodes,voltage) {
   const unknown = [...new Set(nodes)].filter(n=>!fixed.has(n));
   const size = unknown.length;
   const diode = [];
-  circuit.loads.forEach((p,i)=>{if(p.on&&PARTS[p.kind].polar) diode.push(i)});
+  circuit.loads.forEach((p,i)=>{if(conducts(p)&&PARTS[p.kind].polar) diode.push(i)});
   // Enumerate the conducting and blocking states of each protected part.
   // A tiny leakage sets a reference on otherwise floating nodes.
   for(let mask=(1<<diode.length)-1;mask>=0;mask--){
@@ -111,7 +113,7 @@ function potentials(circuit,nodes,voltage) {
     };
     circuit.loads.forEach((p,i)=>{
       const a=nodes[plus(i)], b=nodes[minus(i)];
-      if (!p.on || a===b || p.kind==='toggle') return;
+      if (!conducts(p) || a===b || p.kind==='toggle') return;
       const g = active(i)?1/resistance(p):1e-10;
       const drop = active(i)?PARTS[p.kind].drop||0:0;
       row(a,b,g,drop);
@@ -164,12 +166,12 @@ function describe(load, delta) {
   const volts=Math.abs(delta)<EPS?0:Math.abs(delta);
   const reversed=spec.polar && delta<-EPS;
   const drop=spec.drop||0;
-  const amps=!load.on||reversed||spec.type==='switch'||volts<=drop+EPS?0:(delta-drop)/resistance(load);
+  const amps=!conducts(load)||reversed||spec.type==='switch'||volts<=drop+EPS?0:(delta-drop)/resistance(load);
   const strength=amps ? clamp((volts-drop)/(spec.volts-drop),0,1):0;
   const speed=spec.rpm?clamp((strength-.14)/.86,0,1):0;
   const running=spec.rpm?speed>0:spec.type==='sound'?strength>=.15:strength>0;
   return {volts,amps,watts:volts*Math.abs(amps),strength,speed,running,
-    reversed:!!reversed,over:load.on&&!reversed&&volts>spec.volts+EPS,
+    reversed:!!reversed,over:conducts(load)&&!reversed&&volts>spec.volts+EPS,
     rpm:Math.round(speed*spec.rpm||0)*Math.sign(amps)};
 }
 
@@ -179,6 +181,9 @@ export function solve(circuit) {
   let voltage=circuit.power&&!short?circuit.voltage:0;
   const pins=voltage?potentials(circuit,nodes,voltage):nodes.map(()=>0);
   const parts=circuit.loads.map((load,i)=>describe(load,pins[plus(i)]-pins[minus(i)]));
+  // Capture terminal voltages before the protective cutoff changes the readings.
+  const failures=parts.flatMap((p,index)=>p.over&&canBurn(circuit.loads[index].kind)
+    ? [{index,volts:p.volts}] : []);
   const overload=parts.findIndex(p=>p.over);
   const trip=circuit.power&&circuit.voltage>0&&(short||overload>=0);
   if(trip) {
@@ -189,7 +194,34 @@ export function solve(circuit) {
   const power=parts.reduce((total,p)=>total+p.watts,0);
   const current=voltage?power/voltage:0;
   const flow=wireFlow(circuit,parts,current);
-  return {voltage,current,power,parts,flow,short,overload,trip,pins:trip?pins.map(()=>0):pins};
+  return {voltage,current,power,parts,flow,short,overload,trip,failures,pins:trip?pins.map(()=>0):pins};
+}
+
+// Only an actual change on the workbench can damage a part. Previews, the
+// voltage picker and safety checks use the pure solver above. A burnt lamp
+// is an open circuit. Re-solve because the remaining paths may share power
+// differently. Every pass opens at least one previously intact branch.
+export function applyPower(circuit) {
+  const burnt = [];
+  let result = solve(circuit);
+  while (result.failures.length) {
+    for (const {index,volts} of result.failures) {
+      circuit.loads[index].burntAt = volts;
+      burnt.push(index);
+    }
+    result = solve(circuit);
+  }
+  return {result,burnt};
+}
+
+// Check the voltage with the filament intact. In series this can be higher
+// than the rating of one bulb because the supply voltage is shared.
+export function repairLimit(circuit,index) {
+  const loads=circuit.loads.map((load,i)=>i===index?part(load.kind):load);
+  const limit=safeVoltage({...circuit,loads});
+  if(!loads.some(p=>p.burntAt))return limit;
+  const all=loads.map(p=>p.burntAt?part(p.kind):p);
+  return Math.min(limit,safeVoltage({...circuit,loads:all}));
 }
 
 export function safeVoltage(circuit) {
@@ -208,6 +240,8 @@ export function readBench(record) {
   for(const load of record.loads) {
     if(!load||typeof load.kind!=='string'||!Object.hasOwn(PARTS,load.kind))return null;
     const p={kind:load.kind,on:!!load.on};
+    if(canBurn(p.kind)&&Number.isFinite(load.burntAt)&&load.burntAt>PARTS[p.kind].volts&&load.burntAt<=48+EPS)
+      p.burntAt=load.burntAt;
     if(p.kind==='resistor'&&[6,12,24,48,96,192].includes(load.ohms))p.ohms=load.ohms;
     if(p.kind==='speaker'&&Number.isInteger(load.pitch))p.pitch=clamp(load.pitch,110,880);
     if(load.kind==='speaker'&&['sine','triangle','square'].includes(load.wave))p.wave=load.wave;

@@ -1,5 +1,5 @@
-import {bench} from './circuit.js';
-import {attached} from './bike-model.js';
+import {bench} from './circuit.js?v=burnout-20261226';
+import {attached} from './bike-model.js?v=burnout-20261226';
 
 const count=(c,r,kind,target)=>c.loads.filter((p,i)=>p.kind===kind&&r.parts[i].running&&
   (target===undefined||Math.abs(r.parts[i].volts-target)<.01)).length;
@@ -53,5 +53,10 @@ export const lessons=[
     hint:'Choose 250 W, 36 V and 100%. Set the gear to Climb, the road to Steep and start an electric ride.',
     learned:'Climb gear trades top speed for more push at the wheel. That extra push can get you up a steep hill.',
     bike:true,start:()=>({motor:250,battery:36,controller:100,grade:12,gear:'fast'}),
-    won:({k,ride})=>attached(k)&&k.gear==='climb'&&k.grade===12&&k.motor===250&&ride.goalDistance>=5&&ride.speed>0}
+    won:({k,ride})=>attached(k)&&k.gear==='climb'&&k.grade===12&&k.motor===250&&ride.goalDistance>=5&&ride.speed>0},
+  {id:'bulb-rescue',picture:'bulb',title:'Bulb rescue',goal:'Turn on the power. Make both bulbs glow at 6 V in parallel.',
+    hint:'The small bulb can take 6 V. At 12 V it pops! Set the supply to 6 V, then tap Replace on any burned-out bulbs.',
+    learned:'Both bulbs get 6 V in parallel. The small one shines brightly and the big one glows dimly.',
+    start:()=>bench(['bulb','lamp'],12,'parallel',false),
+    won:(c,r)=>c.wiring==='parallel'&&c.voltage===6&&count(c,r,'bulb',6)>0&&count(c,r,'lamp',6)>0}
 ];

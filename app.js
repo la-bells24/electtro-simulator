@@ -1,6 +1,6 @@
-import { PARTS, bench, solve, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage } from './circuit.js';
-import { illustration } from './art.js';
-import { icon, star, boxIcon, buddy } from './icons.js';
+import { PARTS, bench, solve, applyPower, canBurn, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=burnout-20261226';
+import { illustration } from './art.js?v=burnout-20261226';
+import { icon, star, boxIcon, buddy } from './icons.js?v=burnout-20261226';
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -15,13 +15,16 @@ pocket.addEventListener('change',()=>{page=0;partsBox()});
 let history=[], future=[], scene='bench';
 const decimal=(n,d=2)=>String(Number(n.toFixed(d)));
 const voltage=v=>decimal(v,1)+' V';
+// A tiny excess across a series part can round back to its rating on a meter.
+const failureVolts=p=>voltage(p.burntAt)===voltage(PARTS[p.kind].volts)?
+  'over '+voltage(PARTS[p.kind].volts):voltage(p.burntAt);
 
 function partsBox() {
   const pages=partPages();
   $('#page-number').textContent=(page+1)+' / '+pages.length;
   $('#parts').innerHTML=pages[page].map(key=>{
     const p=PARTS[key];
-    return `<button data-action="add" data-kind="${key}" class="part-tile" aria-label="Add ${p.name}, ${p.volts} volts">
+    return `<button data-action="add" data-kind="${key}" class="part-tile" title="Add ${p.name}">
       <span class="plus">${icon('plus',15)}</span>
       ${illustration(key,'tile-'+key,true)}
       <strong>${p.name}</strong><small>${p.type==='resistor'?p.ohms+' Ω':p.type==='switch'?'On / Off':voltage(p.volts)}</small>
@@ -35,12 +38,19 @@ function setup(){
   $('#sound').innerHTML=icon('audio');
   partsBox();
 }
-import { powerStation, updateSupply, drawDevices, updateDevices, drawCircuit, pinName, previewWire } from './bench-view.js';
+import { powerStation, updateSupply, drawDevices, updateDevices, drawCircuit, pinName, previewWire, showBurst, showReplacement } from './bench-view.js?v=burnout-20261226';
 
 let selectedPin=null;
 function render(full=true){
-  result=solve(circuit);
-  if(full)drawDevices(circuit);
+  const applied=applyPower(circuit);
+  result=applied.result;
+  if(full||applied.burnt.length)drawDevices(circuit);
+  if(applied.burnt.length){
+    // Older snapshots must not restore a broken filament.
+    history=[];future=[];
+    closeDialog();
+    persist();
+  }
   updateDevices(circuit,result);
   updateSupply(circuit,result);
   drawCircuit(circuit,result,selectedPin);
@@ -54,8 +64,12 @@ function render(full=true){
     ['energy','Power',decimal(result.power,2)+' W']
   ].map(([ic,name,value],i)=>`<button class="meter" data-action="meter" data-i="${i}"><i>${icon(ic,32)}</i><span>${name}<strong>${value}</strong></span></button>`).join('');
   guide();
+  if(applied.burnt.length){
+    for(const index of applied.burnt)showBurst(index);
+    if(sound)popSound();
+  }
 }
-import {enableAudio,playCircuit,silence,clickSound} from './audio.js';
+import {enableAudio,playCircuit,silence,clickSound,popSound} from './audio.js?v=burnout-20261226';
 const dialog=$('dialog');
 const clone=value=>JSON.parse(JSON.stringify(value));
 let tipIndex=0, timer, activeMission=null;
@@ -63,6 +77,7 @@ let tipIndex=0, timer, activeMission=null;
 const hints=[
   'Turn the orange dial to change the voltage. Watch the bulb and fan!',
   'Tap a part to switch it off. Tap its name to see how it works.',
+  'Find the voltage on each bulb in the parts box. Too much will burn it out!',
   'Try two bulbs in series. They share the push from the supply.',
   'Choose Parallel to give every part the full voltage.',
   'Tap the green power button to stop everything at once.',
@@ -75,7 +90,20 @@ function guide(){
   let title='Sparky’s tip', copy=hints[tipIndex], tone='',action='tip', label='';
   const {loads,voltage:volts,wiring}=circuit;
   const off=loads.findIndex(p=>!p.on);
-  if(result.trip){
+  const broken=loads.findIndex(p=>p.burntAt);
+  if(broken>=0&&!result.short&&selectedPin===null){
+    const load=loads[broken],spec=PARTS[load.kind];
+    const limit=repairLimit(circuit,broken);
+    const high=volts>limit;
+    const plural=loads.filter(p=>p.burntAt).length;
+    title=plural>1?plural+' lights burned out!':spec.name+' burned out!';
+    copy='It got '+failureVolts(load)+'. Its limit is '+voltage(spec.volts)+'.';
+    if(plural>1)copy='Tap Replace on each broken light.';
+    if(result.trip)copy+=' Power paused.';
+    tone='warning burn-note';
+    action=high?'repairVoltage':'replace';
+    label=high?'Use '+voltage(limit):'Replace';
+  }else if(result.trip){
     tone='warning';
     if(result.short){
       title='Short circuit! Power paused.';
@@ -125,9 +153,11 @@ function guide(){
   }else if(tipIndex===0&&!(loads.some(p=>p.kind==='lamp')&&loads.some(p=>p.kind==='fan'))){
     copy='Tap any part to switch it off and on. Tap its name for more controls.';
   }
-  if(activeMission&&selectedPin===null&&(!activeMission.complete||!tone)){renderMissionGuide();return}
+  if(activeMission&&selectedPin===null&&(!activeMission.complete||!tone||broken>=0)){
+    renderMissionGuide();return;
+  }
   $('#guide').innerHTML=buddy(tone?'sad':'happy')+`<div class="bubble ${tone}"><div><strong>${title}</strong><p>${copy}</p></div>${label?
-    `<button class="secondary" data-action="${action}">${label}</button>`:
+    `<button class="secondary" data-action="${action}"${broken>=0?' data-i="'+broken+'"':''}>${label}</button>`:
     '<button class="tip-next" data-action="tip" aria-label="Another tip">'+icon('next')+'</button>'}</div>`;
 }
 function notify(message){
@@ -196,7 +226,7 @@ function setVoltage(v,snapshot=true){
   if(circuit.voltage===v)return;
   if(snapshot)checkpoint();
   circuit.voltage=v;changed(false);
-  if($('#set-volts'))updateVoltagePanel();
+  if(dialog.open&&$('#set-volts'))updateVoltagePanel();
 }
 function chooseVoltage(){
   dialogBox('Set the voltage',`<div class="voltage-panel">
@@ -212,18 +242,58 @@ function updateVoltagePanel(){
   $('#set-volts').textContent=voltage(circuit.voltage);
   $('#voltage-range').value=circuit.voltage;
   $$('[data-v]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.v)===circuit.voltage));
-  const safe=safeVoltage(circuit);
+  const broken=circuit.loads.findIndex(p=>p.burntAt);
+  const safe=broken<0?safeVoltage(circuit):repairLimit(circuit,broken);
   $('#voltage-status').textContent=result.short?'There is a short circuit. Change the wires.':
+    broken>=0?'Set the supply to '+voltage(safe)+' or less, then tap Replace on the broken light.':
     result.trip?'Power paused. Use '+voltage(safe)+' or less for this circuit.':
     !circuit.power?'Turn on the supply to use this setting.':
     !circuit.loads.length?'Pick a part to start a circuit.':
     safe<48?'This circuit can take up to '+voltage(safe)+'.':'You can try the whole range.';
-  $('#voltage-status').classList.toggle('alert',result.trip);
+  $('#voltage-status').classList.toggle('alert',result.trip||circuit.voltage>safe);
+}
+function repairVoltage(i){
+  if(!circuit.loads[i]?.burntAt)return;
+  const limit=repairLimit(circuit,i);
+  if(circuit.voltage>limit)setVoltage(limit);
+  if(dialog.open)repairPrompt(i);
+}
+function repairPrompt(i){
+  const p=circuit.loads[i],spec=PARTS[p.kind];
+  const limit=repairLimit(circuit,i);
+  const high=circuit.voltage>limit;
+  const name=p.kind==='led'?'LED':'bulb';
+  dialogBox(high?'Turn down the voltage':'Fit a new '+name,`
+    <div class="repair-parts">${illustration(p.kind,'old',true,true,true)}
+      ${icon('next',32)}${illustration(p.kind,'new',true)}</div>
+    <p>This <b>${voltage(spec.volts)} ${name}</b> got <b>${failureVolts(p)}</b>.
+    ${p.kind==='led'?'The LED got too hot and stopped working.':'The tiny wire inside got too hot and broke.'}</p>
+    <p>${high?'Lower the supply to protect the new '+name+'.':'The supply is set to '+voltage(circuit.voltage)+'. Your wires can stay in place.'}</p>
+    <button class="primary wide" data-action="${high?'repairVoltage':'replace'}" data-i="${i}">
+      ${icon(high?'bolt':'reset',20)} ${high?'Set to '+voltage(limit):'Replace '+name}
+    </button>`);
+}
+function replaceLight(i){
+  const p=circuit.loads[i];
+  if(!p?.burntAt)return;
+  if(circuit.voltage>repairLimit(circuit,i)){repairPrompt(i);return}
+  closeDialog();
+  // Replacement is a fresh physical part. Do not keep a pre-replacement
+  // snapshot that could bring the burnt filament back with Undo.
+  circuit.loads[i]=part(p.kind);
+  history=[];future=[];
+  changed();
+  showReplacement(i);
+  if(sound)clickSound(true);
 }
 function insert(kind,slot){
+  const broken=slot??circuit.loads.findIndex(p=>p.kind===kind&&p.burntAt);
+  if(circuit.loads[broken]?.burntAt&&circuit.loads[broken].kind===kind){
+    replaceLight(broken);return;
+  }
   if(slot==null&&circuit.loads.length>=MAX_PARTS){
     dialogBox('Which part should we swap?',`<p>There’s room for four parts. Choose one to replace with the ${PARTS[kind].name.toLowerCase()}.</p>
-      <div class="swap">${circuit.loads.map((p,i)=>`<button class="secondary" data-action="swap" data-i="${i}" data-kind="${kind}">${illustration(p.kind,'swap-'+i,true)}${i+1}. ${PARTS[p.kind].name}</button>`).join('')}</div>`);
+      <div class="swap">${circuit.loads.map((p,i)=>`<button class="secondary" data-action="swap" data-i="${i}" data-kind="${kind}">${illustration(p.kind,'swap-'+i,true,p.on,!!p.burntAt)}${i+1}. ${PARTS[p.kind].name}</button>`).join('')}</div>`);
     return;
   }
   edit(()=>{
@@ -233,9 +303,11 @@ function insert(kind,slot){
       circuit.wiring='series';
       notify('The switch goes in series to control the loop.');
     }
-    if(circuit.wiring!=='wire'&&circuit.loads.length===1&&circuit.voltage>0&&kind!=='toggle'&&kind!=='resistor'){
+    // Bulbs get the voltage the child chose, even when dropped onto a live board.
+    if(canBurn(kind)||circuit.wiring==='wire')return;
+    if(circuit.loads.length===1&&circuit.voltage>0&&kind!=='toggle'&&kind!=='resistor'){
       circuit.voltage=PARTS[kind].volts;
-    }else if(circuit.wiring!=='wire'&&solve({...circuit,power:true}).overload>=0){
+    }else if(solve({...circuit,power:true}).overload>=0){
       circuit.voltage=safeVoltage(circuit);
       notify('Set to '+voltage(circuit.voltage)+' to protect the parts.');
     }
@@ -249,6 +321,7 @@ function changeMode(mode){
 }
 function togglePart(i){
   const p=circuit.loads[i];
+  if(p.burntAt){replaceLight(i);return}
   edit(()=>{p.on=!p.on},p.kind==='toggle');
   if(sound)clickSound(p.on);
 }
@@ -325,7 +398,7 @@ function myBuilds(){
   dialogBox('My builds',`<p>${local?'Keep up to eight circuits in this browser.':'Saving is blocked in this browser. Builds will last until this tab closes.'}</p>
     <button class="primary wide" data-action="saveNew" ${saved.length>=8||!circuit.loads.length?'disabled':''}>${icon('save')} Save this circuit</button>
     <div class="list builds">${saved.map((build,i)=>`<div>
-      <button data-action="load" data-i="${i}"><span class="mini-parts">${build.loads.map((p,j)=>illustration(p.kind,'saved-'+i+'-'+j,true,p.on)).join('')}</span>
+      <button data-action="load" data-i="${i}"><span class="mini-parts">${build.loads.map((p,j)=>illustration(p.kind,'saved-'+i+'-'+j,true,p.on,!!p.burntAt)).join('')}</span>
       <span>Build ${i+1}<small>${voltage(build.voltage)} · ${build.wiring==='wire'?'Hand wired':build.wiring}</small></span>${icon('next',17)}</button>
       <button data-action="askDelete" data-i="${i}" aria-label="Remove build ${i+1}">${icon('trash',18)}</button></div>`).join('')}</div>
     <button class="secondary wide" data-action="starter">${icon('reset')} Load the starter circuit</button>`);
@@ -335,6 +408,7 @@ function help(){
     <ul class="steps">
     <li>${icon('plus')}<span><b>Pick a part.</b> Tap or drag up to four parts from the box. Use the arrows to find more.</span></li>
     <li>${icon('bolt')}<span><b>Change the voltage.</b> Turn the dial, tap + and −, or tap the big number for the slider.</span></li>
+    <li>${icon('reset')}<span><b>POP!</b> A bulb or LED burns out above its limit. Turn down the voltage and tap <b>Replace</b> to fit a new one.</span></li>
     <li>${icon('power')}<span><b>Tap a part</b> to turn it on or off. Tap its name to see readings or change a setting.</span></li>
     <li>${icon('parallel')}<span><b>Parallel</b> gives each part its own path. <b>Series</b> makes a single loop.</span></li>
     <li>${icon('wire')}<span><b>Wire it</b> lets you tap pairs of metal dots to connect them. Tap a wire to remove it.</span></li>
@@ -383,6 +457,11 @@ function dispatch(btn,event){
       partsBox();break;
     }
     case 'add':insert(kind);break;
+    case 'replace':
+      replaceLight(i);
+      if(event.detail===0&&!dialog.open)$('.item[data-i="'+i+'"]')?.focus({preventScroll:true});
+      break;
+    case 'repairVoltage':repairVoltage(i);break;
     case 'swap':closeDialog();insert(kind,i);break;
     case 'remove':
       closeDialog();edit(()=>removePart(circuit,i));break;
@@ -404,11 +483,16 @@ function dispatch(btn,event){
     case 'undo':case 'redo':undo(action==='redo');break;
     case 'starter':closeDialog();edit(()=>{circuit=bench()});break;
     case 'wireStart':closeDialog();edit(()=>{circuit=bench(['lamp'],12,'wire')});break;
-    case 'details':details(i);break;
+    case 'details':
+      if(circuit.loads[i].burntAt)repairPrompt(i);
+      else details(i);
+      break;
     case 'wave':
       edit(()=>{circuit.loads[i].wave=btn.dataset.wave},false);
       $$('[data-wave]').forEach(b=>b.setAttribute('aria-pressed',b===btn));break;
-    case 'ohms':edit(()=>{circuit.loads[i].ohms=Number(btn.dataset.r)},false);details(i);break;
+    case 'ohms':
+      edit(()=>{circuit.loads[i].ohms=Number(btn.dataset.r)},false);
+      if(dialog.open)details(i);break;
     case 'lower':case 'raise':setVoltage(circuit.voltage+(action==='raise'?1:-1));break;
     case 'voltage':chooseVoltage();break;
     case 'preset':setVoltage(Number(btn.dataset.v));break;
@@ -580,7 +664,8 @@ function adjust(e){
   if(input.id==='pitch'){
     const load=circuit.loads[Number(input.dataset.i)];
     if(first)checkpoint();
-    load.pitch=v;changed(false);$('#hz').textContent=v+' Hz';
+    load.pitch=v;changed(false);
+    if(dialog.open&&$('#hz'))$('#hz').textContent=v+' Hz';
   }
 }
 function attach(){
@@ -612,10 +697,11 @@ function attach(){
 }
 function init(){
   restore();setup();powerStation();status();render();attach();
+  if(location.hash==='#bulb-rescue')startMission('bulb-rescue');
 }
 
 
-import {buildBike,handleBike as bikeAction,stopBike as bikeStop} from './bike.js';
+import {buildBike,handleBike as bikeAction,stopBike as bikeStop} from './bike.js?v=burnout-20261226';
 function bikeLab(){
   buildBike(activeMission?activeMission.kit:profiles[player].bike,{
     save:settings=>{
@@ -628,8 +714,8 @@ function bikeLab(){
   });
 }
 
-import {lessons} from './lessons.js';
-import {bikeSettings} from './bike-model.js';
+import {lessons} from './lessons.js?v=burnout-20261226';
+import {bikeSettings} from './bike-model.js?v=burnout-20261226';
 
 let workBeforeMission=null;
 function challenges(){
@@ -641,7 +727,7 @@ function challenges(){
     </div>
     <div class="challenge-list">${lessons.map((m,i)=>{
       const done=profile.stars.includes(m.id);
-      const picture=m.bike?`<div class="bike-pic">${icon('bike',60)}</div>`:illustration(m.picture,'challenge-'+i,true,true);
+      const picture=m.bike?`<div class="bike-pic">${icon('bike',60)}</div>`:illustration(m.picture,'challenge-'+i,true,true,m.id==='bulb-rescue');
       return `<button class="challenge ${done?'won':''}" data-action="mission" data-id="${m.id}">
         <span class="mission-art">${picture}</span>
         <span class="mission-text"><strong>${i+1}. ${m.title}</strong><span>${m.goal}</span></span>
@@ -652,7 +738,8 @@ function renderMissionGuide(){
   const m=activeMission;
   if(!m)return;
   const parent=m.bike?'#bike-guide':'#guide';
-  if(m.complete){
+  const broken=!m.bike&&circuit.loads.find(p=>p.burntAt);
+  if(m.complete&&!broken){
     const last=lessons.at(-1).id===m.id;
     $(parent).innerHTML=buddy('win')+`<div class="bubble task success" role="status">
       <div><strong>${star} ${m.title} complete!</strong><p>${m.learned}</p></div>
@@ -662,9 +749,14 @@ function renderMissionGuide(){
       </div></div>`;
     return;
   }
-  const over=!m.bike&&result.trip;
-  const title=over?(result.short?'Short circuit!':'Turn the voltage down!'):m.title;
-  const copy=over?(result.short?'Use Undo to remove the last wire or switch.':'A part got too much voltage. Power is paused.'):m.goal;
+  const over=!m.bike&&(result.trip||broken);
+  let title=over?(result.short?'Short circuit!':'Turn the voltage down!'):m.title;
+  let copy=over?(result.short?'Use Undo to remove the last wire or switch.':'A part got too much voltage. Power is paused.'):m.goal;
+  if(broken&&!result.short){
+    const limit=repairLimit(circuit,circuit.loads.indexOf(broken));
+    title=PARTS[broken.kind].name+' burned out!';
+    copy=circuit.voltage>limit?'Tap Replace to lower the voltage and fit a new light.':'Tap Replace to fit a new light.';
+  }
   $(parent).innerHTML=buddy(over?'sad':'happy')+`
     <div class="bubble task ${over?'warning':''}"><div><strong>${title}</strong><p>${copy}</p></div>
     <div class="task-controls">
@@ -684,6 +776,7 @@ function startMission(id){
 }
 function exitMission(){
   if(!activeMission)return;
+  if(location.hash==='#bulb-rescue')window.history.replaceState(null,'',location.pathname+location.search);
   if(activeMission.bike)bikeStop();
   ({circuit,history,future,page}=workBeforeMission);
   page=Math.min(page,partPages().length-1);partsBox();
@@ -704,7 +797,7 @@ function missionHint(){
 function checkMission(rideState){
   if(!activeMission||activeMission.complete)return false;
   const m=activeMission;
-  const achieved=m.bike?rideState&&m.won(rideState):!result.trip&&m.won(circuit,result);
+  const achieved=m.bike?rideState&&m.won(rideState):!result.trip&&!circuit.loads.some(p=>p.burntAt)&&m.won(circuit,result);
   if(!achieved)return false;
   m.complete=true;
   const stars=profiles[player].stars;

@@ -1,6 +1,6 @@
-import {landscape,animatePosition,motorUnit,controllerUnit,batteryPack} from './bike-art.js';
-import {bikeSettings,attached,estimate,advance,kitOptions} from './bike-model.js';
-import {icon,buddy} from './icons.js';
+import {landscape,animatePosition,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=burnout-20261226';
+import {bikeSettings,attached,estimate,advance,kitOptions} from './bike-model.js?v=burnout-20261226';
+import {icon,buddy} from './icons.js?v=burnout-20261226';
 
 const $=s=>document.querySelector(s);
 const kitLabels={motor:'Motor',battery:'Battery',controller:'Controller'};

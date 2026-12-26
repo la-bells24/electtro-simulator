@@ -1,6 +1,6 @@
-import {icon} from './icons.js';
-import {illustration} from './art.js';
-import {connections, PARTS, plus, minus, clamp} from './circuit.js';
+import {icon} from './icons.js?v=burnout-20261226';
+import {illustration,burstArt} from './art.js?v=burnout-20261226';
+import {connections, PARTS, plus, minus, clamp} from './circuit.js?v=burnout-20261226';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.
@@ -32,8 +32,9 @@ export function powerStation(){
 }
 export function updateSupply(circuit,result){
   const {voltage,power}=circuit;
+  $('#power').setAttribute('aria-label','DC power '+(power?'ON':'OFF'));
   $('#volts').textContent=voltage.toFixed(1);
-  $('#dial-display').setAttribute('aria-label','Choose a voltage, now '+voltage+' volts');
+  $('#dial-display').setAttribute('aria-label',voltage.toFixed(1)+'V, choose a voltage');
   $('#dial').setAttribute('aria-valuenow',voltage);
   $('#dial').setAttribute('aria-valuetext',voltage+' volts');
   $('.knob').style.setProperty('--angle',-132+voltage*5.5+'deg');
@@ -44,9 +45,16 @@ export function updateSupply(circuit,result){
   $('.nudge[data-action=raise]').disabled=voltage===48;
 }
 export function drawDevices(circuit){
-  $('#loads').innerHTML=circuit.loads.map(({kind,on},i)=>{
+  $('#loads').innerHTML=circuit.loads.map(({kind,on,burntAt},i)=>{
     const spec=PARTS[kind],name=spec.name;
-    return `<div class="device" data-index="${i}">
+    const fixLabel='Replace '+name+' '+(i+1);
+    const item=burntAt?
+      `<button class="item" data-action="details" data-i="${i}" aria-label="Inspect burned-out ${name} ${i+1}" title="See why it burned out">
+         ${illustration(kind,'device-'+i,false,on,true)}
+       </button>
+       <button class="caption repair" data-action="replace" data-i="${i}" aria-label="${fixLabel}">
+         ${icon('reset',16)}<strong>Replace</strong>
+       </button>`:`
       <button class="item" data-action="toggle" data-i="${i}" aria-label="Switch ${name} ${i+1}" aria-pressed="${on}" title="Turn ${name} ${on?'off':'on'}">
         ${illustration(kind,'device-'+i,false,on)}
         <span class="off-marker">${icon('power',15)} Off</span>
@@ -54,6 +62,9 @@ export function drawDevices(circuit){
       <button class="caption" data-action="details" data-i="${i}" aria-label="${name} ${i+1} settings and readings">
         <strong>${name}</strong>${icon('down',15)}
       </button>
+      `;
+    return `<div class="device${burntAt?' burnt':''}" data-index="${i}">
+      ${item}
       <button class="remove" data-action="remove" data-i="${i}" title="Remove ${name}" aria-label="Remove ${name} ${i+1}">${icon('close',17)}</button>
     </div>`;
   }).join('');
@@ -74,6 +85,10 @@ export function updateDevices(circuit,result){
     dev.style.setProperty('--lift-time',Math.min(10,2/Math.max(.05,strength))+'s');
     const name=spec.name;
     const button=dev.querySelector('.item');
+    if(load.burntAt){
+      dev.querySelector('.caption').title='Replace the burned-out '+(load.kind==='led'?'LED':name.toLowerCase());
+      return;
+    }
     button.setAttribute('aria-pressed',load.on);
     button.setAttribute('title','Turn '+name+(load.on?' off':' on'));
     const cap=dev.querySelector('.caption');
@@ -94,7 +109,7 @@ function layout(circuit){
   const sh=s*1.18;
   const sx=upright?(W-s)/2:W*.06, sy=upright?H-sh-14:(H-sh)*.44;
   place($('#supply'),sx,sy,s,sh);
-  const y=upright?Math.max(15,(sy-d-49)*.5):(H-d-44)*.46;
+  const y=upright?Math.max(26,(sy-d-34)*.5):(H-d-44)*.46;
   const pins=upright?
     [[sx,sy+sh*.36],[sx+s,sy+sh*.36]]:
     [[sx+s*.99,sy+sh*.26],[sx+s*.99,sy+sh*.726]];
@@ -233,7 +248,7 @@ export function drawCircuit(circuit,result,selected=null){
   const links=connections(circuit).flat();
   $('#pins').innerHTML=pins.map(([x,y],i)=>{
     const source=i<=1, size=source?clamp(s*.125,22,34):clamp(d*.121,hand?17:13,32);
-    const hit=Math.min(48,source?51:d*.55);
+    const hit=Math.min(48,source?51:d*.49);
     return `<${hand?'button':'span'} class="pin ${i%2?'neg':'pos'} ${source?'source':''} ${links.includes(i)?'connected':''} ${selected===i?'selected':''}"
       style="left:${x}px;top:${y}px;width:${hit}px;height:${hit}px;--diameter:${size}px"
       ${hand?`data-action="pin" data-pin="${i}" aria-label="${pinName(circuit,i)}" aria-pressed="${i===selected}"`:'aria-hidden="true"'}><b>${source?icon(i%2?'minus':'plus',20):''}</b></${hand?'button':'span'}>`;
@@ -245,4 +260,21 @@ export function previewWire(from,x,y){
   const path=`M${x1} ${y1} Q${(x1+x-rect.left)/2} ${Math.max(y1,y-rect.top)+25} ${x-rect.left} ${y-rect.top}`;
   $('#loose-wire')?.remove();
   $('#wires').insertAdjacentHTML('beforeend','<g id="loose-wire">'+cable(path,from%2?'blue':'red',6)+'</g>');
+}
+
+export function showBurst(index) {
+  const device=$('.device[data-index="'+index+'"]');
+  // A tap in the parts box can happen while the circuit is above the viewport.
+  const box=device.getBoundingClientRect();
+  if(box.top<12||box.bottom>innerHeight-12)
+    device.scrollIntoView({block:'center',behavior:'instant'});
+  device.insertAdjacentHTML('beforeend',burstArt());
+  const burst=device.querySelector('.burn-burst');
+  setTimeout(()=>burst.remove(),1550);
+}
+
+export function showReplacement(index) {
+  const device=$('.device[data-index="'+index+'"]');
+  device.classList.add('fitted');
+  setTimeout(()=>device.classList.remove('fitted'),650);
 }

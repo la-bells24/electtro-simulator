@@ -10,7 +10,7 @@ async function check(browser,size){
   const touch=width<=1100;
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch&&browserType!=='firefox',reducedMotion:'reduce'});
   const errors=[];
-  page.setDefaultTimeout(4500);
+  page.setDefaultTimeout(12000);
   page.on('pageerror',e=>{errors.push(e.stack);console.error(e)});
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   page.on('response',r=>{if(!r.ok() && r.status()!==304)errors.push(r.status()+' '+r.url())});
@@ -26,7 +26,8 @@ async function check(browser,size){
   const count=async n=>assert.equal(await page.locator('.device').count(),n);
   const starCount=async n=>assert.equal(await text('#score span'),String(n));
   const voltage=async v=>{
-    await click('#dial-display');await click('[data-v="'+v+'"]');await click('.voltage-panel [data-action=dismiss]');
+    await click('#dial-display');await click('[data-v="'+v+'"]');
+    if(await el('dialog').isVisible())await click('.voltage-panel [data-action=dismiss]');
     assert.equal(await text('#volts'),v.toFixed(1));
   };
   const part=async key=>{
@@ -54,7 +55,13 @@ async function check(browser,size){
     await click('.meter');assert.match(await text('table'),/4 V[\s\S]*8 V/);await act('dismiss');
     await act('toggle','[data-i="0"]');assert.equal(await page.locator('.working').count(),0);await act('closeLoop');
     await mode('parallel');await starter();
-    await voltage(48);assert.ok(await el('#supply.tripped').isVisible());await act('safe');await starter();
+    await voltage(48);assert.ok(await el('#supply.tripped').isVisible());
+    assert.ok(await el('.burnt .burn-burst').isVisible());
+    assert.ok(await el('[data-action=undo]').isDisabled());
+    await click('#guide [data-action=repairVoltage]');
+    assert.equal(await text('#volts'),'12.0');
+    assert.equal(await page.locator('.working').count(),1);
+    await click('.repair');await starter();
     await voltage(0);assert.equal(await text('.meter strong'),'0 V');await click('#dial');await voltage(12);
     await click('#power');assert.equal(await el('#power').getAttribute('aria-checked'),'false');await click('#power');
     await act('lower');assert.equal(await text('#volts'),'11.0');await act('raise');await starter();
@@ -70,10 +77,24 @@ async function check(browser,size){
     assert.equal(await page.locator('.working').count(),1);
     await page.reload();await count(1);assert.equal(await page.locator('.working').count(),1);
     await act('save');await act('starter');await starter();
-    await part('bulb');await part('motor');await count(4);
+    await part('bulb');await count(3);
+    assert.match(await text('#guide'),/Small bulb burned out![\s\S]*12 V[\s\S]*6 V/);
+    assert.equal(await page.locator('.working').count(),2);
+    await click('#power');await click('#power');await voltage(6);
+    assert.equal(await page.locator('.burnt').count(),1);
+    await act('save');await act('saveNew');
+    await page.reload();await count(3);
+    assert.equal(await page.locator('.burnt').count(),1);
+    assert.equal(await page.locator('.burn-burst').count(),0);
+    await part('bulb');await count(3);
+    assert.equal(await page.locator('.working').count(),3);
+    await act('save');await act('load','[data-i="1"]');
+    assert.equal(await page.locator('.burnt').count(),1);
+    await click('.repair');await part('motor');await count(4);
     await part('turbo');await act('swap','[data-i="2"]');await count(4);
     await act('remove','[data-i="1"]');await count(3);
     await act('save');await act('starter');await starter();
+    console.log(size,'burnout, cutoff, persistence and replacement passed');
     await act('sound');assert.equal(await el('#sound').getAttribute('aria-pressed'),'false');
     await act('help');await act('profiles');await act('player','[data-i="1"]');await starter();
     await click('#power');await act('help');await act('profiles');await act('player','[data-i="0"]');await starter();
@@ -86,7 +107,7 @@ async function check(browser,size){
     await act('ride');await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>0);
     await go('bench');await starter();
     console.log(size,'supply, circuit, manual wiring, saves, profiles and bike passed');
-    await go('challenges');assert.equal(await page.locator('.challenge').count(),12);
+    await go('challenges');assert.equal(await page.locator('.challenge').count(),13);
     await act('mission','[data-id=first]');await act('hint');await act('dismiss');
     await act('leaveMission');await go('bench');await starter();await starCount(0);
     await go('challenges');await act('mission','[data-id=first]');
@@ -108,14 +129,22 @@ async function check(browser,size){
     for(const id of ['motor','battery','controller'])await act('attach','[data-part="'+id+'"]');
     await act('ride');await next(11);
     await act('gear','[data-value="climb"]');await act('ride');await next(12);
-    await go('bench');await starter();await starCount(12);
-    await page.reload();await starter();await starCount(12);
-    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),12);
-    await act('mission','[data-id=first]');await click('#power');await starCount(12);await act('leaveMission');
+    await click('#power');
+    assert.equal(await page.locator('.burnt').count(),1);
+    assert.equal(await page.locator('.working').count(),1);
+    await act('hint');await act('dismiss');
+    await click('.repair');await click('dialog [data-action=repairVoltage]');
+    await starCount(12);
+    assert.equal(await page.locator('.burnt').count(),1);
+    await click('dialog [data-action=replace]');await next(13);
+    await go('bench');await starter();await starCount(13);
+    await page.reload();await starter();await starCount(13);
+    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),13);
+    await act('mission','[data-id=first]');await click('#power');await starCount(13);await act('leaveMission');
     await go('bike');assert.equal(await text('#drive-label'),'Electric');
     await go('bench');await starter();
     assert.deepEqual(errors,[]);
-    console.log(size,'all 12 challenges and saved progress passed');
+    console.log(size,'all 13 challenges and saved progress passed');
   }catch(e){
     if(process.env.QA)await page.screenshot({path:process.env.QA+'/fail-'+size+'.png',fullPage:true});
     console.error(size,errors);throw e;

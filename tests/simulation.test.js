@@ -1,0 +1,239 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {PARTS, bench, part, solve, applyPower, safeVoltage, repairLimit, readBench, removePart} from '../circuit.js';
+import {advance, attached, bikeSettings, estimate} from '../bike-model.js';
+import {lessons} from '../lessons.js';
+
+function near(actual,expected,tolerance=1e-6) {
+  assert.ok(Math.abs(actual-expected)<tolerance,`Expected ${expected}, got ${actual}`);
+}
+const hand=(keys,pairs,v=12)=>({...bench(keys,v,'wire'),wires:pairs});
+
+test('Starter circuit matches the workbench illustration',()=>{
+  const r=solve(bench());
+  assert.equal(r.voltage,12);
+  assert.equal(r.current,.75);
+  assert.equal(r.power,9);
+  assert.deepEqual(r.parts.map(p=>p.running),[true,true]);
+  assert.deepEqual(r.parts.map(p=>p.watts),[6,3]);
+  assert.deepEqual(r.flow,[.5,.5,.25,.25]);
+});
+
+test('Series voltage follows the resistance of each part',()=>{
+  const c=bench(['lamp','fan'],12,'series');
+  const r=solve(c);
+  near(r.current,1/6);
+  near(r.parts[0].volts,4);near(r.parts[1].volts,8);
+  for(const a of r.flow)near(a,r.current);
+  c.loads[1].on=false;
+  near(solve(c).current,0);
+  c.wiring='parallel';
+  near(solve(c).current,.5);
+});
+
+test('A break in the return path stops the motor and shows no power',()=>{
+  const c=hand(['engine'],[[0,2],[3,1]],24);
+  assert.equal(solve(c).parts[0].rpm,1800);
+  c.wires.pop();
+  const r=solve(c);near(r.power,0);near(r.current,0);near(r.parts[0].rpm,0);
+});
+
+test('Reversing the wires reverses the motor but blocks a protected LED',()=>{
+  const reverse=[[0,3],[1,2]];
+  assert.equal(solve(hand(['motor'],reverse,6)).parts[0].rpm,-3600);
+  const r=solve(hand(['led'],reverse,3));
+  assert.equal(r.parts[0].reversed,true);
+  assert.equal(r.current,0);
+  near(solve(bench(['led'],3)).current,.02);
+  near(solve(bench(['led'],1)).current,0);
+});
+
+test('A closed series switch conducts, a parallel switch shorts the supply',()=>{
+  const c=bench(['toggle','lamp'],12,'series');
+  near(solve(c).current,0);
+  c.loads[0].on=true;
+  const r=solve(c);near(r.current,.5);near(r.parts[0].amps,.5);near(r.parts[0].volts,0);
+  c.wiring='parallel';
+  const fault=solve(c);
+  assert.equal(fault.short,true);assert.equal(fault.trip,true);
+  near(fault.power,0);assert.equal(safeVoltage(c),0);
+});
+
+test('A manually wired series-parallel circuit conserves power',()=>{
+  const c=hand(['resistor','lamp','lamp'],[[0,2],[3,4],[4,6],[5,1],[7,1]],18);
+  const r=solve(c);
+  near(r.current,.5);near(r.parts[0].volts,12);near(r.parts[1].volts,6);near(r.parts[2].volts,6);
+  near(r.power,9);near(r.flow[2],.25);
+});
+
+test('Every part works at its rating, with no output at 0 V or power off',()=>{
+  assert.equal(Object.keys(PARTS).length,16);
+  for(const [kind,spec] of Object.entries(PARTS)){
+    const c=bench([kind],spec.volts);
+    const r=solve(c);
+    assert.equal(r.trip,false,kind);
+    if(kind!=='toggle')assert.ok(r.parts[0].running,kind);
+    for(const zero of [{...c,voltage:0},{...c,power:false}]){
+      const reading=solve(zero);
+      assert.equal(reading.power,0,kind);assert.equal(reading.parts[0].running,false,kind);
+    }
+    if(kind!=='toggle'&&spec.volts<48){
+      const overloaded=solve({...c,voltage:spec.volts+1});
+      assert.equal(overloaded.trip,true,kind);assert.equal(overloaded.power,0,kind);
+      assert.equal(safeVoltage(c),spec.volts,kind);
+    }
+  }
+});
+
+test('Removing a part keeps links to the correct remaining parts',()=>{
+  const c=hand(['fan','bulb','lamp'],[[0,2],[1,3],[0,4],[1,5],[0,6],[1,7]]);
+  removePart(c,1);
+  assert.deepEqual(c.wires,[[0,2],[1,3],[0,4],[1,5]]);
+  near(solve(c).power,9);
+  assert.deepEqual(readBench(c),c);
+});
+
+test('Unexpected saved values cannot create an invalid circuit',()=>{
+  assert.equal(readBench({...bench(),voltage:99}),null);
+  assert.equal(readBench(bench(['missing'])),null);
+  assert.equal(readBench(bench(['__proto__'])),null);
+  const c=hand(['lamp'],[[0,0],[-1,1],[0,8],[0,2]]);
+  assert.deepEqual(readBench(c).wires,[[0,2]]);
+  assert.deepEqual(bikeSettings({gear:'purple',motor:999}),bikeSettings());
+});
+
+test('The bike needs all three parts and a low gear helps it climb',()=>{
+  const k=bikeSettings({motor:250,battery:36,controller:100,grade:12,gear:'fast'});
+  assert.equal(attached(k),true);
+  for(const key of ['battery','controller','motor'])assert.equal(attached({...k,[key]:0}),false);
+  assert.equal(estimate(k).stalled,true);
+  const low=estimate({...k,gear:'climb'});
+  assert.equal(low.stalled,false);
+  assert.ok(low.torque>estimate(k).torque);
+  const flat=estimate({...k,grade:0});
+  assert.ok(flat.speed>low.speed);assert.ok(flat.range>low.range);
+});
+
+test('The simulated ride approaches its predicted speed and uses energy',()=>{
+  const k=bikeSettings({motor:500,battery:36,controller:100});
+  let r={speed:0,distance:0,energy:0};
+  for(let i=0;i<900;i++)r=advance(r,k,1/30);
+  near(r.speed*3.6,estimate(k).speed,.1);
+  assert.ok(r.distance>150&&r.energy>0);
+});
+
+test('Every challenge begins unsolved and has its own star',()=>{
+  assert.equal(lessons.length,13);
+  assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
+  for(const lesson of lessons){
+    const c=lesson.start();
+    const solved=lesson.bike?lesson.won({k:bikeSettings(c),ride:{speed:0,distance:0,goalDistance:0}}):lesson.won(c,solve(c));
+    assert.equal(solved,false,lesson.id);
+  }
+});
+
+test('A bulb or LED survives its rating and burns only once above it',()=>{
+  for(const kind of ['bulb','lamp','led']){
+    const v=PARTS[kind].volts;
+    const c=bench([kind],v);
+    assert.deepEqual(applyPower(c).burnt,[]);
+    c.voltage=v+1;
+    assert.deepEqual(solve(c).failures,[{index:0,volts:v+1}]);
+    assert.equal(safeVoltage(c),v);
+    assert.equal(c.loads[0].burntAt,undefined,'a preview must not damage the bulb');
+    const {result,burnt}=applyPower(c);
+    assert.deepEqual(burnt,[0]);
+    assert.equal(c.loads[0].burntAt,v+1);
+    assert.equal(result.trip,false);
+    assert.equal(result.parts[0].running,false);
+    assert.equal(result.current,0);
+    assert.equal(result.power,0);
+    assert.deepEqual(applyPower(c).burnt,[]);
+    assert.equal(repairLimit(c,0),v);
+    c.voltage=v;c.power=false;
+    applyPower(c);c.power=true;
+    const saved=readBench(JSON.parse(JSON.stringify(c)));
+    assert.deepEqual(saved,c);
+    assert.equal(applyPower(saved).result.current,0);
+    saved.loads[0]=part(kind);
+    assert.ok(applyPower(saved).result.parts[0].running);
+  }
+});
+
+test('The healthy parallel branch keeps running after a bulb fails',()=>{
+  const c=bench(['bulb','lamp','fan'],12);
+  const {result,burnt}=applyPower(c);
+  assert.deepEqual(burnt,[0]);
+  assert.deepEqual(result.parts.map(p=>p.running),[false,true,true]);
+  near(result.current,.75);near(result.power,9);
+  assert.deepEqual(result.flow,[0,0,.5,.5,.25,.25]);
+  assert.equal(repairLimit(c,0),6);
+  c.voltage=48;
+  const fault=applyPower(c);
+  assert.deepEqual(fault.burnt,[1]);
+  assert.equal(fault.result.trip,true,'the fan still gets its safety cutoff');
+  assert.equal(c.loads[2].burntAt,undefined);
+  assert.equal(repairLimit(c,1),6);
+});
+
+test('Series bulbs share the actual voltage, and an open filament stops the loop',()=>{
+  const c=bench(['bulb','bulb'],12,'series');
+  const ok=applyPower(c);
+  assert.deepEqual(ok.burnt,[]);
+  for(const r of ok.result.parts)near(r.volts,6);
+  c.voltage=13;
+  const failed=applyPower(c);
+  assert.deepEqual(failed.burnt,[0,1]);
+  c.loads.forEach(p=>near(p.burntAt,6.5));
+  assert.equal(repairLimit(c,0),12);
+  c.voltage=12;
+  c.loads[0]=part('bulb');
+  near(applyPower(c).result.power,0);
+  c.loads[1]=part('bulb');
+  near(applyPower(c).result.current,.2);
+
+  const mixed=bench(['bulb','lamp'],12,'series');
+  const partial=applyPower(mixed);
+  assert.deepEqual(partial.burnt,[0]);
+  near(mixed.loads[0].burntAt,12*30/54);
+  near(partial.result.current,0);
+  assert.equal(repairLimit(mixed,0),10);
+  assert.equal(mixed.loads[1].burntAt,undefined);
+});
+
+test('Power off, an open switch, a short, or an unconnected lamp cannot cause a burnout',()=>{
+  const c=bench(['bulb','toggle'],24,'series',false);
+  c.loads[1].on=true;
+  assert.deepEqual(applyPower(c).burnt,[]);
+  c.power=true;c.loads[1].on=false;
+  assert.deepEqual(applyPower(c).burnt,[]);
+  c.wiring='parallel';c.loads[1].on=true;
+  assert.equal(applyPower(c).result.short,true);
+  assert.equal(c.loads[0].burntAt,undefined);
+  c.wiring='wire';c.wires=[[0,2]];
+  assert.deepEqual(applyPower(c).burnt,[]);
+  c.wires.push([3,1]);
+  assert.deepEqual(applyPower(c).burnt,[0]);
+  c.wiring='series';c.voltage=6;
+  assert.equal(applyPower(c).result.current,0);
+});
+
+test('Reverse polarity protects an LED, but a filament can burn either way',()=>{
+  const wires=[[0,3],[1,2]];
+  const led=hand(['led'],wires,24);
+  assert.deepEqual(applyPower(led).burnt,[]);
+  assert.ok(solve(led).parts[0].reversed);
+  const lamp=hand(['bulb'],wires,24);
+  assert.deepEqual(applyPower(lamp).burnt,[0]);
+  assert.equal(lamp.loads[0].burntAt,24);
+  assert.equal(repairLimit(lamp,0),6);
+  lamp.voltage=6;lamp.loads[0]=part('bulb');
+  near(applyPower(lamp).result.parts[0].amps,-.2);
+  assert.deepEqual(lamp.wires,wires);
+});
+
+test('Saved damage is bounded and applies only to lights that can burn',()=>{
+  const c=bench(['bulb','lamp','fan','led']);
+  [6,49,19,'12'].forEach((v,i)=>c.loads[i].burntAt=v);
+  assert.deepEqual(readBench(c).loads,c.loads.map(p=>part(p.kind)));
+});

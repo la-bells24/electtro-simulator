@@ -1,6 +1,6 @@
 // The same parts are drawn at two scales. The workbench version adds a
 // plug-in base and animates the moving pieces independently of the housing.
-import { PARTS } from './circuit.js';
+import { PARTS } from './circuit.js?v=burnout-20261226';
 
 const ink='#173457';
 const metal='url(#~chrome)';
@@ -23,6 +23,7 @@ const tilt=(body,degrees,x=100,y=100)=>group(body,`transform="rotate(${degrees} 
 const rotator=(body,x,y)=>group(body,`class="rotor" style="transform-origin:${x}px ${y}px"`);
 const fade=(body,variable='--glow')=>group(body,`style="opacity:var(${variable},1)"`);
 const palettes={
+  smoked:['#293346','#495570','#808aa0','#c8ced5'],
   chrome:['#7a98ba','#daebfa','#fff','#d9e8f6','#a2bfd9','#7093b8'],
   navy:['#426695','#284c75','#153354'], steel:['#f8fcff','#c1d5ea','#84a5ca'],
   amber:['#fff278','#ffca27','#ffa20d','#ed7008'], aqua:['#90fff5','#37e2d2','#08b3b6','#07859d'],
@@ -187,20 +188,64 @@ function toggle(on){
     line('M100 52v20',white,7)+circle(100,103,11,'none',0)+
     '<circle cx="100" cy="103" r="12" fill="none" stroke="#fff" stroke-width="6"/>';
 }
-export function illustration(kind,id,tile=false,on=true){
+export function illustration(kind,id,tile=false,on=true,broken=false){
   const type=PARTS[kind].type;
   const shapes={
     bulb:()=>bulb(true),lamp:()=>bulb(false),motor:()=>motor(false,tile),engine:()=>motor(true,tile),
     fan:()=>fan(false),turbo:()=>fan(true),flood,speaker,buzzer,led,horn,
     lift,resistor,beacon:()=>beacon(false),siren:()=>beacon(true),toggle:()=>toggle(on)
   };
-  let drawing=shapes[kind]();
+  let drawing=broken?brokenLamp(kind==='led'):shapes[kind]();
   if(kind==='bulb'||kind==='motor')drawing=group(drawing,'transform="translate(20 31) scale(.80)"');
   const offset={bulb:-4,lamp:4,motor:-5,engine:0,led:-6,buzzer:-5,fan:0,turbo:0,speaker:4,beacon:-4,toggle:-5};
   if(tile)drawing=group(drawing,`transform="translate(0 ${offset[kind]||0})"`);
-  if(!tile)drawing=base()+drawing;
+  if(!tile)drawing=base()+group(drawing,'class="part-body"');
   if(tile&&['bulb','lamp','led','resistor','horn'].includes(kind))drawing=tilt(drawing,kind==='bulb'?-17:kind==='lamp'?12:kind==='led'?-11:-8);
   const defs=Object.entries(palettes).filter(([key])=>drawing.includes('#~'+key+')')).map(([key,colors])=>gradient(key,colors)).join('')+
     (type==='light'?lightDefs:'');
   return `<svg aria-hidden="true" class="drawing art-${kind}" viewBox="${tile?'0 -8 200 182':'0 0 200 200'}" fill="none" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.6"><defs>${defs}</defs>${drawing}</svg>`.replaceAll('~',id+'-');
+}
+
+// Soot-darkened glass and a gap between the two curled ends of the filament.
+function brokenLamp(led){
+  const soot=led?'M56 107V65a44 44 0 0 1 88 0v42Z':
+    'M76 127C76 102 48 102 48 65a52 52 0 1 1 104 0c0 35-28 39-28 62Z';
+  const glass=path(soot,url('smoked'))+
+    line('M69 48q5-11 14-14','#bac5d4',7)+circle(66,59,3.5,'#dfeafa',0)+
+    line('M128 81l-9 13','#9caec6',3)+
+    line('M80 73l-9-5 2-8m45 4 9-7-3-8','#242d44',3.4)+
+    group(line('M90 119 79 78Q74 68 83 65l4 6 3-5m21 54 9-42q1-11-6-10l-4 7-4-6','#182338',7)+
+      line('M90 118 79 78Q74 68 83 65l4 6 3-5m21 54 9-42q1-11-6-10l-4 7-4-6','#e3d6c1',3.2)+
+      circle(90,66,3.8,'#ff983a',0)+circle(106,69,3.8,'#ff983a',0))+
+    line('M94 54 90 47m12 7 6-10m-6 38 4 7m-14-7-3 4','#ffcd61',3.8);
+  if(led)return line('M81 113v41m39-41 1 41',ink,11)+line('M81 113v41m39-41 1 41','#b6d0ea',5)+glass+
+    rect(48,104,104,19,7,night)+line('M58 110h24','#9ba4bd',3);
+  return path('M79 138v9q0 13 13 13h16q13 0 13-13v-9Z',night)+glass+
+    rect(77,116,46,35,9,metal,4)+[118,128,138].map(y=>tilt(rect(73,y,54,11,5,metal,3.5),-5,100,y)).join('');
+}
+
+export function burstArt(){
+  const blast='M0 -99 16 -64 48 -86 43 -50 94 -62 66 -27 105 -10 77 10 100 41 61 39 69 84 35 62 18 100 -3 69 -32 99 -42 59 -80 80 -69 39 -107 33 -79 6 -105 -27 -65 -28 -81 -77 -33 -57 -23 -95 -9 -63Z';
+  const specks=repeated(16,(i,angle)=>{
+    const travel=119+i%5*10;
+    const color=['#ff7330','#ffbe17','#fff796','#ff5a2d'][i%4];
+    const shape=i%3===0?path('M0-12 3-4 11 0 3 3 0 12 -3 3 -11 0 -3-4Z',color,2.4):
+      i%3===1?circle(0,0,4+i%3,color,2.1):rect(-3,-10,6,22,3,color,2);
+    return tilt(group(shape,`class="ember" style="--reach:-${travel}px;--lag:${i%4*16}ms"`),angle,0,0);
+  });
+  const clouds=repeated(5,i=>group(
+    circle(0,0,12+i*2,'#8494a8',0)+circle(-7,-4,7+i,'#b1c1d0',0),
+    `class="smoke" style="--drift:${i%2===0?-1:1};--lag:${i*90}ms"`));
+  return `<svg class="burn-burst" viewBox="-110 -110 220 220" aria-hidden="true" stroke="${ink}" stroke-width="5" stroke-linejoin="round">
+      <circle class="shockwave" r="96" fill="none" stroke="#ffb326" stroke-width="10"/>
+      ${clouds}${specks}
+      <g class="boom">
+       ${path(blast,'#ff5b27',5)}
+       <g transform="scale(.8)">${path(blast,'#ffdd38',0)}</g>
+       <g transform="scale(.60)">${path(blast,'#fffbc3',0)}</g>
+       <g transform="rotate(-10)" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="51" stroke-width="9" paint-order="stroke">
+         <text fill="#13325b" y="21">POP!</text><text y="15" fill="#fff">POP!</text>
+       </g>
+      </g>
+    </svg>`;
 }

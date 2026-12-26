@@ -1,6 +1,6 @@
 // The speakers have built-in signal generators. These are continuous physical
 // sound effects. Start on a user gesture and ramp gains to avoid clicks.
-import {PARTS} from './circuit.js';
+import {PARTS} from './circuit.js?v=burnout-20261226';
 
 let context=null, master=null;
 const active=new Map();
@@ -83,4 +83,32 @@ export function clickSound(on){
   tone.connect(gain).connect(master);
   tone.start(t);tone.stop(t+.06);
   tone.onended=()=>gain.disconnect();
+}
+
+// One short, quiet pressure pop. A filtered noise tail softens the thump.
+export function popSound(){
+  if(!context||document.hidden)return;
+  const now=context.currentTime;
+  const duration=.23;
+  const noise=context.createBuffer(1,Math.ceil(context.sampleRate*duration),context.sampleRate);
+  const channel=noise.getChannelData(0);
+  for(let j=0;j<channel.length;j++)channel[j]=Math.random()*2-1;
+  const source=context.createBufferSource(),filter=context.createBiquadFilter();
+  source.buffer=noise;
+  filter.type='lowpass';
+  filter.frequency.setValueAtTime(5100,now);
+  filter.frequency.exponentialRampToValueAtTime(250,now+duration);
+  const shush=context.createGain();
+  shush.gain.setValueAtTime(.58,now);
+  shush.gain.exponentialRampToValueAtTime(.001,now+duration);
+  source.connect(filter).connect(shush).connect(master);
+  const tone=context.createOscillator(),hit=context.createGain();
+  tone.frequency.setValueAtTime(245,now);
+  tone.frequency.exponentialRampToValueAtTime(52,now+.14);
+  hit.gain.setValueAtTime(.7,now);
+  hit.gain.exponentialRampToValueAtTime(.001,now+.17);
+  tone.connect(hit).connect(master);
+  tone.start(now);tone.stop(now+.18);source.start(now);
+  tone.onended=()=>hit.disconnect();
+  source.onended=()=>shush.disconnect();
 }
