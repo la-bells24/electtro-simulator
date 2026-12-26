@@ -1,0 +1,5 @@
+{
+ "name":"Spark Lab · Electronics Playground","short_name":"Spark Lab",
+ "start_url":"./","scope":"./","display":"standalone","background_color":"#eff6ff","theme_color":"#ffffff",
+ "icons":[{"src":"./assets/icon.png","type":"image/png","sizes":"512x512"}]
+}

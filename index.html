@@ -2,115 +2,84 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#081321">
-  <meta name="description" content="Spark Lab is a playful electronics simulator for curious kids. Build circuits, power gadgets, and learn how electricity works.">
-  <title>Spark Lab · Electronics Playground</title>
-  <link rel="icon" type="image/svg+xml" href="./assets/bolt.svg">
-  <link rel="stylesheet" href="styles.css">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eff6ff">
+  <meta name="description" content="Make a bulb glow, spin a motor and turn a bicycle into an e-bike. A hands-on circuit playground for curious kids.">
+  <meta property="og:title" content="Spark Lab · Electronics playground">
+  <meta property="og:description" content="Build circuits, power 16 parts and take your own electric bike for a ride.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://la-bells24.github.io/electtro-simulator/assets/cover.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Spark Lab">
+  <title>Spark Lab · Electronics playground</title>
+  <link rel="icon" href="./assets/bolt.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preload" href="./assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="#freeplay" aria-label="Spark Lab home">
-        <span class="brand-mark" aria-hidden="true">✦</span>
-        <span><strong>spark lab</strong><small>electronics playground</small></span>
-      </a>
-      <nav class="main-nav" aria-label="Main navigation">
-        <button class="nav-button active" data-view-target="freeplay"><span>⚡</span> Free play</button>
-        <button class="nav-button" data-view-target="challenges"><span>🏁</span> Missions <b id="missionCount">0/4</b></button>
-        <button class="nav-button" data-view-target="bike"><span>🚲</span> Bike boost</button>
-      </nav>
-      <div class="top-actions">
-        <button class="icon-button" id="soundToggle" type="button" aria-pressed="true" title="Toggle sounds">🔊</button>
-        <div class="xp-chip"><span class="spark-dot"></span><strong id="xpValue">0</strong> sparks</div>
-      </div>
-    </header>
-
-    <main>
-      <section class="hero" aria-labelledby="page-title">
-        <div class="hero-copy">
-          <p class="kicker"><span class="pulse-dot"></span> learn by making</p>
-          <h1 id="page-title">Build it.<br><em>Power it.</em><br>Learn it.</h1>
-          <p class="hero-text">A tiny electronics bench for big ideas. Turn the dial, connect a gadget, and watch the invisible electricity become light, motion, sound, and wind.</p>
-          <div class="hero-pills" aria-label="What you can explore">
-            <span>🔋 0–48 volts</span><span>💡 8 gadgets</span><span>🧠 friendly facts</span>
-          </div>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-          <div class="hero-bolt">⚡</div>
-          <span class="float-tag tag-one">voltage</span><span class="float-tag tag-two">current</span><span class="float-tag tag-three">curiosity</span>
-          <div class="hero-spark spark-a">✦</div><div class="hero-spark spark-b">✦</div><div class="hero-spark spark-c">✦</div>
-        </div>
-      </section>
-
-      <section class="view active" id="freeplay" aria-labelledby="freeplay-title">
-        <div class="section-heading">
-          <div><p class="kicker">THE MAIN BENCH</p><h2 id="freeplay-title">Make your own circuit</h2></div>
-          <div class="bench-status" id="benchStatus"><span class="status-light"></span><span>bench is waiting</span></div>
-        </div>
-        <div class="play-layout">
-          <aside class="controls-column">
-            <section class="panel power-panel">
-              <div class="panel-heading"><div><span class="step-number">01</span><h3>Power station</h3></div><span class="mini-label">DC supply</span></div>
-              <div class="voltage-readout"><span>OUTPUT</span><strong id="voltageValue">12</strong><b>V</b></div>
-              <label class="range-wrap" for="voltageSlider"><span class="sr-only">Adjust voltage from 0 to 48 volts</span><input id="voltageSlider" type="range" min="0" max="48" step="1" value="12"><span class="range-scale"><span>0V</span><span>24V</span><span>48V</span></span></label>
-              <div class="quick-volts" aria-label="Quick voltage settings"><button type="button" data-voltage="3">3V</button><button type="button" data-voltage="6">6V</button><button class="selected" type="button" data-voltage="12">12V</button><button type="button" data-voltage="24">24V</button><button type="button" data-voltage="48">48V</button></div>
-              <div class="power-row"><div><strong>Master switch</strong><small>Send power to the rail</small></div><button class="toggle-switch" id="powerSwitch" type="button" role="switch" aria-checked="false"><span></span><b>OFF</b></button></div>
-              <label class="select-label" for="wiringMode">How should we wire it?</label>
-              <select id="wiringMode"><option value="parallel">Parallel · each gadget gets full voltage</option><option value="series">Series · voltage is shared</option></select>
-              <div class="safety-box safe" id="safetyBox"><span class="safety-icon">✓</span><div><strong id="safetyTitle">Safe to explore</strong><p id="safetyText">Add a gadget and flip the switch.</p></div></div>
-            </section>
-
-            <section class="panel palette-panel">
-              <div class="panel-heading"><div><span class="step-number">02</span><h3>Pick a gadget</h3></div><span class="mini-label">tap to add</span></div>
-              <div class="component-palette" id="componentPalette"></div>
-              <p class="tiny-note">Try a few together. In parallel, every gadget gets the full supply voltage.</p>
-            </section>
-          </aside>
-
-          <div class="bench-column">
-            <section class="bench-panel">
-              <div class="bench-toolbar"><div><span class="eyebrow">LIVE CIRCUIT</span><h3 id="circuitTitle">Your little power station</h3></div><div class="toolbar-actions"><span class="load-count" id="loadCount">0 gadgets</span><button class="text-button" id="resetBench" type="button">↺ Reset</button></div></div>
-              <div class="circuit-board" id="circuitBoard">
-                <div class="board-grid"></div>
-                <div class="rail-label rail-positive">+</div><div class="rail-label rail-negative">−</div>
-                <div class="source-module"><div class="source-icon">⚡</div><div><strong>DC SUPPLY</strong><span id="sourceVoltage">12V available</span></div><div class="source-terminal terminal-plus"></div><div class="source-terminal terminal-minus"></div></div>
-                <div class="circuit-rail rail-top"></div><div class="circuit-rail rail-bottom"></div>
-                <div class="wire-bridge bridge-left"></div><div class="wire-bridge bridge-right"></div>
-                <div class="load-slots" id="loadSlots"></div>
-                <div class="empty-circuit" id="emptyCircuit"><div class="empty-icon">＋</div><strong>Your bench is clear</strong><p>Tap a gadget on the left to connect it.</p></div>
-                <div class="board-caption"><span class="live-dot"></span><span id="boardCaption">Power off · ready to experiment</span></div>
-              </div>
-              <div class="bench-tip"><span>💡</span><p><strong>Bench tip</strong> Voltage is the push. Current is the flow. A bigger gadget usually asks for more current.</p></div>
-            </section>
-
-            <section class="meter-grid" aria-label="Circuit measurements">
-              <div class="meter-card meter-voltage"><div class="meter-top"><span class="meter-icon">V</span><span>VOLTAGE</span></div><strong id="meterVoltage">0.0 <small>V</small></strong><div class="meter-bar"><i id="voltageBar"></i></div><p>the electrical push</p></div>
-              <div class="meter-card meter-current"><div class="meter-top"><span class="meter-icon">A</span><span>CURRENT</span></div><strong id="meterCurrent">0.00 <small>A</small></strong><div class="meter-bar"><i id="currentBar"></i></div><p>the flow of charge</p></div>
-              <div class="meter-card meter-power"><div class="meter-top"><span class="meter-icon">W</span><span>POWER</span></div><strong id="meterPower">0 <small>W</small></strong><div class="meter-bar"><i id="powerBar"></i></div><p>push × flow</p></div>
-            </section>
-
-            <section class="lesson-card" id="lessonCard"><div class="lesson-art" aria-hidden="true">✦</div><div><p class="kicker">SPARK NOTE</p><h3 id="lessonTitle">Every circuit needs a complete loop.</h3><p id="lessonText">Electricity leaves the power supply, travels through a gadget, and comes back again. Your master switch opens and closes that loop.</p></div><button type="button" class="next-lesson" id="nextLesson" aria-label="Show another spark note">↗</button></section>
-          </div>
-        </div>
-      </section>
-
-      <section class="view" id="challenges" aria-labelledby="challenge-title">
-        <div class="section-heading"><div><p class="kicker">MISSION CONTROL</p><h2 id="challenge-title">Small challenges, real discoveries</h2></div><div class="mission-progress"><strong id="missionProgress">0</strong><span>of 4 complete</span></div></div>
-        <div class="challenge-layout"><div class="challenge-list" id="challengeList"></div><aside class="mission-guide panel"><div class="guide-icon">🧭</div><p class="kicker">HOW TO PLAY</p><h3>Can you crack them all?</h3><p>Each mission gives you a little clue. Set up the bench, make the gadget work, then come back here to collect your spark.</p><div class="guide-steps"><span><b>1</b> Read the clue</span><span><b>2</b> Build the circuit</span><span><b>3</b> Collect a spark</span></div><button class="primary-button" data-view-target="freeplay" type="button">Go to the bench <span>→</span></button></aside></div>
-      </section>
-
-      <section class="view" id="bike" aria-labelledby="bike-title">
-        <div class="section-heading"><div><p class="kicker">MECHANICAL LAB</p><h2 id="bike-title">Give a bicycle a boost</h2></div><div class="bench-status bike-status"><span class="status-light"></span><span id="bikeStatusText">design your drive</span></div></div>
-        <div class="bike-layout"><section class="bike-stage panel"><div class="stage-label"><span>TEST TRACK</span><span id="hillLabel">flat ground</span></div><div class="bike-scene" id="bikeScene"><div class="track-lines"></div><div class="bike-svg" aria-hidden="true"><svg viewBox="0 0 640 300" role="img" aria-label="A bicycle illustration"><defs><linearGradient id="bikeFrame" x1="0" x2="1"><stop offset="0" stop-color="#48e0ff"/><stop offset="1" stop-color="#b5f36b"/></linearGradient></defs><circle class="bike-wheel wheel-back" cx="180" cy="205" r="72"></circle><circle class="bike-wheel wheel-front" cx="490" cy="205" r="72"></circle><circle class="hub" cx="180" cy="205" r="9"></circle><circle class="hub" cx="490" cy="205" r="9"></circle><path class="bike-frame" d="M180 205 L274 112 L356 205 L180 205 L310 205 L274 112 L430 112 L356 205 L490 205 M430 112 L458 78 M246 112 L222 78 M208 78 L236 78 M445 78 L475 78"/><path class="bike-handle" d="M430 112 C455 90 458 78 475 78"/><path class="bike-seat" d="M246 112 L222 106 M210 106 L240 106"/><path class="bike-pedal" d="M305 205 l-24 -24 M305 205 l27 19 M281 181 l-15 -6 M332 224 l16 7"/><circle class="motor-ring" cx="180" cy="205" r="26"></circle><path class="chain" d="M180 179 C240 152 315 155 356 179 C315 230 240 233 180 231 Z"/></svg><div class="bike-burst">⚡</div></div><div class="speed-readout"><strong id="speedValue">0</strong><span>km/h</span><small id="rideMessage">Ready when you are</small></div><button class="ride-button" id="rideButton" type="button">▶ Test ride</button></div><div class="bike-facts"><div><span>⚙️</span><p><strong id="torqueValue">0 Nm</strong><small>wheel torque</small></p></div><div><span>🔋</span><p><strong id="rangeValue">0 km</strong><small>estimated range</small></p></div><div><span>⛰️</span><p><strong id="hillValue">0%</strong><small>hill power</small></p></div></div></section><aside class="panel bike-controls"><div class="panel-heading"><div><span class="step-number">03</span><h3>Choose your kit</h3></div><span class="mini-label">build a ride</span></div><label class="control-label" for="bikeBattery">Battery pack <output id="bikeBatteryValue">24V</output></label><input class="bike-range" id="bikeBattery" type="range" min="6" max="48" step="6" value="24"><div class="range-scale"><span>6V</span><span>48V</span></div><label class="control-label" for="bikeMotor">Motor size <output id="bikeMotorValue">250W</output></label><input class="bike-range" id="bikeMotor" type="range" min="100" max="750" step="50" value="250"><div class="range-scale"><span>tiny</span><span>torquey</span></div><label class="control-label" for="bikeGear">Gear mode <output id="bikeGearValue">Balanced</output></label><div class="gear-buttons"><button class="selected" type="button" data-gear="balanced">Balanced</button><button type="button" data-gear="climb">Climb</button><button type="button" data-gear="speed">Speed</button></div><div class="bike-safety" id="bikeSafety"><span>🪖</span><p><strong>Safety first</strong><br>Real e-bikes need brakes, a helmet, and an adult mechanic.</p></div></aside></div><div class="mechanics-note"><span>🔧</span><div><strong>The mechanical idea</strong><p>A motor turns electrical energy into spinning energy. Gears trade speed for pulling power, just like changing gears on a normal bicycle.</p></div></div>
-      </section>
-    </main>
-
-    <footer><span class="brand-mark small">✦</span><span>Made for curious builders</span><span class="footer-dot">•</span><span>Electricity is an idea you can play with</span><a href="https://github.com/la-bells24/electtro-simulator" target="_blank" rel="noreferrer">view the project ↗</a></footer>
+<header>
+  <div class="shell topbar">
+    <h1><a class="brand" href="./" data-action="bench" aria-label="Spark Lab home"><img src="./assets/bolt.svg" width="52" height="52" alt=""><span>Spark <b>Lab</b></span></a></h1>
+    <nav aria-label="Choose an activity">
+      <button data-action="bench" data-icon="bench" aria-current="page">Workbench</button>
+      <button data-action="bike" data-icon="bike">Bike Lab</button>
+      <button data-action="challenges" data-icon="challenge">Challenges</button>
+    </nav>
+    <div class="actions">
+      <button id="score" data-action="challenges" title="Your challenge stars"></button>
+      <button class="round-btn" id="sound" data-action="sound" aria-label="Sound"></button>
+      <button class="round-btn" data-icon="help" aria-label="Help" data-action="help" title="How to play"></button>
+    </div>
   </div>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js"></script>
+</header>
+<main class="shell">
+  <section id="bench" aria-label="Electronics workbench">
+    <aside class="toolbox panel">
+      <div class="box-top"><h2 id="box-title">Parts box</h2>
+        <div class="paging">
+          <button data-action="prevParts" data-icon="back" aria-label="Previous parts" title="Previous parts"></button>
+          <span id="page-number"></span>
+          <button data-action="nextParts" data-icon="next" aria-label="More parts" title="More parts"></button>
+        </div>
+      </div>
+      <div id="parts"></div>
+    </aside>
+    <div class="bench-main">
+      <section class="panel board" aria-label="Circuit">
+        <div class="tools">
+          <div class="modes" role="group" aria-label="Wiring">
+            <button data-action="mode" data-mode="parallel" data-icon="parallel">Parallel</button>
+            <button data-action="mode" data-mode="series" data-icon="series">Series</button>
+            <button data-action="mode" data-mode="wire" data-icon="wire">Wire it</button>
+          </div>
+          <div class="edits">
+            <button data-action="undo" data-icon="undo" aria-label="Undo" title="Undo"></button>
+            <button data-action="redo" data-icon="redo" aria-label="Redo" title="Redo"></button>
+            <button data-action="save" data-icon="save" aria-label="My builds" title="My builds"></button>
+            <button data-action="clear" data-icon="trash" aria-label="Clear" title="Clear parts"><span>Clear</span></button>
+          </div>
+        </div>
+        <div id="stage">
+          <svg id="wires" aria-hidden="true"></svg>
+          <div id="supply"></div>
+          <div id="loads"></div>
+          <div id="pins"></div>
+          <div id="empty" hidden></div>
+        </div>
+        <div id="meters"></div>
+      </section>
+      <div id="guide"></div>
+    </div>
+  </section>
+  <section id="bike" aria-label="Bike Lab" hidden></section>
+  <section id="challenges" aria-label="Challenges" hidden></section>
+</main>
+<dialog aria-labelledby="dialog-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Turn on JavaScript to play Spark Lab.</noscript>
 </body>
 </html>
