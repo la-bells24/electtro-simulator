@@ -1,0 +1,12 @@
+{
+  "name": "spark-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A browser electronics workbench and electric bicycle simulator for children",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node tests/play.cjs",
+    "start": "python3 -m http.server 4173 --bind 127.0.0.1"
+  }
+}
