@@ -241,9 +241,10 @@ main{padding-block:var(--space)}
   .actions{gap:10px}
   .actions button{height:34px}.actions .round-btn{width:34px}
   .actions .round-btn svg{width:19px}
-  #bench{gap:9px;max-height:1020px;height:clamp(689px,calc(100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),950px)}
-  .bench-main{gap:10px}
-  .board{--inset:9px;background-size:18px 18px}
+  /* Let long challenge hints take extra space without shrinking the lights. */
+  #bench{gap:9px;height:auto;max-height:none;min-height:clamp(689px,calc(100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),950px);grid-template-rows:1fr auto}
+  .bench-main{gap:10px;min-height:auto}
+  .board{--inset:9px;background-size:18px 18px;min-height:470px}
   .tools{gap:4px}
   .modes{padding:3px;gap:1px;border-radius:12px}
   .modes button{gap:4px;padding:0 8px;font-size:13px;height:32px;border-radius:8px}
@@ -297,6 +298,7 @@ main{padding-block:var(--space)}
   nav button{padding:0 4px}
 }
 @media(max-width:365px){
+  .brand{font-size:24px}
   nav button svg{display:none}
   .edits button,.edits button:last-child{min-width:29px}
   .modes button{padding:0 4px;font-size:12px}

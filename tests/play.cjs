@@ -136,7 +136,10 @@ async function check(browser,size){
     await click('.repair');await click('dialog [data-action=repairVoltage]');
     await starCount(12);
     assert.equal(await page.locator('.burnt').count(),1);
-    await click('dialog [data-action=replace]');await next(13);
+    await click('dialog [data-action=replace]');
+    await page.waitForFunction(()=>document.querySelectorAll('.device.working').length===2&&
+      document.querySelector('.device .item').getBoundingClientRect().width>=80);
+    await next(13);
     await go('bench');await starter();await starCount(13);
     await page.reload();await starter();await starCount(13);
     await go('challenges');assert.equal(await page.locator('.challenge.won').count(),13);

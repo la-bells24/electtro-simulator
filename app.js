@@ -714,7 +714,7 @@ function bikeLab(){
   });
 }
 
-import {lessons} from './lessons.js?v=burnout-20261226';
+import {lessons} from './lessons.js?v=burnout-20261226b';
 import {bikeSettings} from './bike-model.js?v=burnout-20261226';
 
 let workBeforeMission=null;

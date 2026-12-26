@@ -56,7 +56,7 @@ export const lessons=[
     won:({k,ride})=>attached(k)&&k.gear==='climb'&&k.grade===12&&k.motor===250&&ride.goalDistance>=5&&ride.speed>0},
   {id:'bulb-rescue',picture:'bulb',title:'Bulb rescue',goal:'Turn on the power. Make both bulbs glow at 6 V in parallel.',
     hint:'The small bulb can take 6 V. At 12 V it pops! Set the supply to 6 V, then tap Replace on any burned-out bulbs.',
-    learned:'Both bulbs get 6 V in parallel. The small one shines brightly and the big one glows dimly.',
+    learned:'Both get 6 V. The small bulb shines brighter than the big one!',
     start:()=>bench(['bulb','lamp'],12,'parallel',false),
     won:(c,r)=>c.wiring==='parallel'&&c.voltage===6&&count(c,r,'bulb',6)>0&&count(c,r,'lamp',6)>0}
 ];
