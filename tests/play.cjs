@@ -1,0 +1,131 @@
+// Run against the local server or the published site in clean browser profiles.
+const assert = require('node:assert/strict');
+const {chromium,webkit,firefox} = require('playwright');
+const browserType=process.env.BROWSER||'chromium';
+const base = process.env.URL || 'http://127.0.0.1:4173/';
+const sizes=(process.env.SIZES||'1440x900,390x844,1024x768').split(',');
+
+async function check(browser,size){
+  const [width,height]=size.split('x').map(Number);
+  const touch=width<=1100;
+  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch&&browserType!=='firefox',reducedMotion:'reduce'});
+  const errors=[];
+  page.setDefaultTimeout(4500);
+  page.on('pageerror',e=>{errors.push(e.stack);console.error(e)});
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  page.on('response',r=>{if(!r.ok() && r.status()!==304)errors.push(r.status()+' '+r.url())});
+  const el=s=>page.locator(s).filter({visible:true}).first();
+  const text=s=>el(s).innerText();
+  const click=async s=>{
+    await (touch?el(s).tap():el(s).click());
+    assert.deepEqual(errors,[],s+' produced an error '+errors.join('\n'));
+  };
+  const act=(action,selector='')=>click('[data-action="'+action+'"]'+selector);
+  const go=name=>click('nav [data-action="'+name+'"]');
+  const mode=name=>click('[data-mode="'+name+'"]');
+  const count=async n=>assert.equal(await page.locator('.device').count(),n);
+  const starCount=async n=>assert.equal(await text('#score span'),String(n));
+  const voltage=async v=>{
+    await click('#dial-display');await click('[data-v="'+v+'"]');await click('.voltage-panel [data-action=dismiss]');
+    assert.equal(await text('#volts'),v.toFixed(1));
+  };
+  const part=async key=>{
+    const btn='[data-kind="'+key+'"].part-tile';
+    for(let i=0;i<4&&!await el(btn).isVisible();i++)await act('nextParts');
+    await click(btn);
+  };
+  const connect=async (a,b)=>{
+    await click('[data-pin="'+a+'"]');await click('[data-pin="'+b+'"]');
+  };
+  const starter=async()=>{
+    await count(2);assert.equal(await text('#volts'),'12.0');
+    assert.equal(await text('#meters .meter:nth-child(2) strong'),'0.75 A');
+    assert.equal(await text('#meters .meter:nth-child(3) strong'),'9 W');
+    assert.equal(await page.locator('.device.working').count(),2);
+    assert.equal(await el('#power').getAttribute('aria-checked'),'true');
+  };
+  try{
+    await page.goto(base,{waitUntil:'domcontentloaded',timeout:30000});
+    await page.evaluate(()=>document.fonts.ready);
+    await starter();await starCount(0);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await mode('series');
+    assert.equal(await text('#meters .meter:nth-child(2) strong'),'0.167 A');
+    await click('.meter');assert.match(await text('table'),/4 V[\s\S]*8 V/);await act('dismiss');
+    await act('toggle','[data-i="0"]');assert.equal(await page.locator('.working').count(),0);await act('closeLoop');
+    await mode('parallel');await starter();
+    await voltage(48);assert.ok(await el('#supply.tripped').isVisible());await act('safe');await starter();
+    await voltage(0);assert.equal(await text('.meter strong'),'0 V');await click('#dial');await voltage(12);
+    await click('#power');assert.equal(await el('#power').getAttribute('aria-checked'),'false');await click('#power');
+    await act('lower');assert.equal(await text('#volts'),'11.0');await act('raise');await starter();
+    await act('clear');await count(0);await act('undo');await starter();await act('redo');await count(0);
+    await part('lamp');await mode('wire');
+    await connect(0,2);assert.equal(await page.locator('.working').count(),0);
+    await connect(3,1);assert.equal(await page.locator('.working').count(),1);
+    await connect(0,1);assert.match(await text('#guide'),/Short circuit/);
+    await act('removeLast');await act('wireList');await click('dialog [data-action=unwire]');await act('dismiss');
+    assert.equal(await page.locator('.working').count(),0);
+    await act('undo');await act('save');await act('saveNew');await act('clear');await count(0);
+    await act('save');await act('load');await count(1);
+    assert.equal(await page.locator('.working').count(),1);
+    await page.reload();await count(1);assert.equal(await page.locator('.working').count(),1);
+    await act('save');await act('starter');await starter();
+    await part('bulb');await part('motor');await count(4);
+    await part('turbo');await act('swap','[data-i="2"]');await count(4);
+    await act('remove','[data-i="1"]');await count(3);
+    await act('save');await act('starter');await starter();
+    await act('sound');assert.equal(await el('#sound').getAttribute('aria-pressed'),'false');
+    await act('help');await act('profiles');await act('player','[data-i="1"]');await starter();
+    await click('#power');await act('help');await act('profiles');await act('player','[data-i="0"]');await starter();
+    await go('bike');await act('ride');
+    await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>0);
+    await act('ride');await act('grade','[data-value="12"]');await act('ride');
+    assert.equal(await text('#speed'),'0.0');await act('grade','[data-value="0"]');
+    for(const id of ['motor','battery','controller'])await act('attach','[data-part="'+id+'"]');
+    assert.equal(await text('#drive-label'),'Electric');
+    await act('ride');await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>0);
+    await go('bench');await starter();
+    console.log(size,'supply, circuit, manual wiring, saves, profiles and bike passed');
+    await go('challenges');assert.equal(await page.locator('.challenge').count(),12);
+    await act('mission','[data-id=first]');await act('hint');await act('dismiss');
+    await act('leaveMission');await go('bench');await starter();await starCount(0);
+    await go('challenges');await act('mission','[data-id=first]');
+    const next=async n=>{
+      await el('.task.success').waitFor({timeout:12000});
+      await starCount(n);
+      await act('nextMission');
+    };
+    await click('#power');await next(1);
+    await voltage(12);await next(2);
+    await act('details');await el('#pitch').focus();await page.keyboard.press('End');await act('dismiss');await next(3);
+    await part('fan');await next(4);
+    await mode('series');await voltage(12);await next(5);
+    await act('toggle','[data-i="0"]');await next(6);
+    await act('details','[data-i="1"]');await act('ohms','[data-r="24"]');await act('dismiss');await next(7);
+    await part('lift');await next(8);
+    await connect(0,2);await connect(1,3);await next(9);
+    await connect(0,3);await connect(1,2);await next(10);
+    for(const id of ['motor','battery','controller'])await act('attach','[data-part="'+id+'"]');
+    await act('ride');await next(11);
+    await act('gear','[data-value="climb"]');await act('ride');await next(12);
+    await go('bench');await starter();await starCount(12);
+    await page.reload();await starter();await starCount(12);
+    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),12);
+    await act('mission','[data-id=first]');await click('#power');await starCount(12);await act('leaveMission');
+    await go('bike');assert.equal(await text('#drive-label'),'Electric');
+    await go('bench');await starter();
+    assert.deepEqual(errors,[]);
+    console.log(size,'all 12 challenges and saved progress passed');
+  }catch(e){
+    if(process.env.QA)await page.screenshot({path:process.env.QA+'/fail-'+size+'.png',fullPage:true});
+    console.error(size,errors);throw e;
+  }finally{await page.close()}
+}
+
+(async()=>{
+  const engine={chromium,webkit,firefox}[browserType];
+  const browser=await engine.launch(browserType==='chromium'&&process.env.CHROME?{executablePath:process.env.CHROME}:{});
+  try{
+    for(const size of sizes)await check(browser,size);
+  }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -9,7 +9,7 @@ let circuit=bench(), result=solve(circuit), page=0, sound=true;
 const pocket=matchMedia('(max-width:730px)');
 function partPages(){
   const size=pocket.matches?4:8;
-  return Array.from({length:16/size},(_,i)=>Object.keys(PARTS).slice(i*size,(i+1)*size));
+  return Array.from({length:Math.ceil(Object.keys(PARTS).length/size)},(_,i)=>Object.keys(PARTS).slice(i*size,(i+1)*size));
 }
 pocket.addEventListener('change',()=>{page=0;partsBox()});
 let history=[], future=[], scene='bench';
@@ -58,7 +58,7 @@ function render(full=true){
 import {enableAudio,playCircuit,silence,clickSound} from './audio.js';
 const dialog=$('dialog');
 const clone=value=>JSON.parse(JSON.stringify(value));
-let tipIndex=0, timer, activeMission=null, userChange=false, previousMode=null;
+let tipIndex=0, timer, activeMission=null;
 
 const hints=[
   'Turn the orange dial to change the voltage. Watch the bulb and fan!',
@@ -81,7 +81,7 @@ function guide(){
       title='Short circuit! Power paused.';
       copy=wiring==='wire'?'The wires join + to − without a load. Tap a wire to take it out.':'An empty path joins + to −. Put a part in series with the switch.';
       action=wiring==='wire'?'removeLast':'seriesFix';
-      label=wiring==='wire'?'Undo wire':'Use series';
+      label=wiring==='wire'?'Undo wire':loads.every(p=>p.kind==='toggle')?'Open switch':'Use series';
     }else{
       const spec=PARTS[loads[result.overload].kind];
       title='Too much voltage! Power paused.';
@@ -125,7 +125,7 @@ function guide(){
   }else if(tipIndex===0&&!(loads.some(p=>p.kind==='lamp')&&loads.some(p=>p.kind==='fan'))){
     copy='Tap any part to switch it off and on. Tap its name for more controls.';
   }
-  if(activeMission&&!tone&&selectedPin===null){renderMissionGuide();return}
+  if(activeMission&&selectedPin===null&&(!activeMission.complete||!tone)){renderMissionGuide();return}
   $('#guide').innerHTML=buddy(tone?'sad':'happy')+`<div class="bubble ${tone}"><div><strong>${title}</strong><p>${copy}</p></div>${label?
     `<button class="secondary" data-action="${action}">${label}</button>`:
     '<button class="tip-next" data-action="tip" aria-label="Another tip">'+icon('next')+'</button>'}</div>`;
@@ -148,8 +148,8 @@ function restore(){
     const r=saved.profiles?.[i];
     return {id,build:readBench(r?.build)||bench(),
       saved:Array.isArray(r?.saved)?r.saved.map(readBench).filter(Boolean).slice(0,8):[],
-      stars:Array.isArray(r?.stars)?[...new Set(r.stars.filter(s=>typeof s==='string'&&s.length<24))]:[],
-      bike:r?.bike||null};
+      stars:Array.isArray(r?.stars)?lessons.map(m=>m.id).filter(s=>r.stars.includes(s)):[],
+      bike:bikeSettings(r?.bike)};
   });
   circuit=clone(profiles[player].build);
 }
@@ -178,7 +178,7 @@ function checkpoint(){
   history.push(clone(circuit));if(history.length>50)history.shift();future=[];
 }
 function changed(full=true){
-  selectedPin=null;userChange=true;
+  selectedPin=null;
   render(full);persist();audio();
   if(activeMission)checkMission();
 }
@@ -347,8 +347,8 @@ function players(){
 }
 
 function switchScene(next){
-  if(next!==scene&&activeMission)exitMission();
-  if(scene==='bike'&&next!=='bike')bikeStop();
+  if(activeMission)exitMission();
+  if(scene==='bike')bikeStop();
   scene=next;
   for(const id of ['bench','bike','challenges'])$('#'+id).hidden=scene!==id;
   for(const nav of $$('nav button')){
@@ -426,11 +426,11 @@ function dispatch(btn,event){
       break;
     case 'removeLast':
       if(circuit.wires.length)edit(()=>{circuit.wires.pop()},false);
-      else closeSwitch();
+      else openSwitch();
       break;
     case 'clearWires':closeDialog();edit(()=>{circuit.wires=[]},false);break;
     case 'seriesFix':
-      if(circuit.loads.every(p=>p.kind==='toggle'))closeSwitch();
+      if(circuit.loads.every(p=>p.kind==='toggle'))openSwitch();
       else changeMode('series');break;
     case 'closeLoop':togglePart(circuit.loads.findIndex(p=>!p.on));break;
     case 'safe':setVoltage(safeVoltage(circuit));break;
@@ -454,11 +454,14 @@ function dispatch(btn,event){
     case 'mission':startMission(id);break;
     case 'leaveMission':exitMission();switchScene('challenges');break;
     case 'hint':missionHint();break;
-    case 'keep':keepMission();break;
+    case 'nextMission':{
+      const next=lessons[lessons.findIndex(m=>m.id===activeMission.id)+1];
+      if(next)startMission(next.id);else switchScene('challenges');break;
+    }
     default:if(scene==='bike')bikeAction(btn);
   }
 }
-function closeSwitch(){
+function openSwitch(){
   const i=circuit.loads.findIndex(p=>p.kind==='toggle'&&p.on);
   if(i>=0)togglePart(i);
 }
@@ -471,6 +474,7 @@ function pointerDown(e){
   if(e.button!==0||!e.isPrimary)return;
   if(sound)enableAudio();
   audio();
+  ignoreClickUntil=0;
   const target=e.target.closest('#dial,[data-pin],[data-kind].part-tile,.nudge');
   if(!target)return;
   const box=target.getBoundingClientRect();
@@ -578,7 +582,6 @@ function adjust(e){
     if(first)checkpoint();
     load.pitch=v;changed(false);$('#hz').textContent=v+' Hz';
   }
-  if(scene==='bike'&&input.closest('#bike'))bikeInput(input);
 }
 function attach(){
   document.addEventListener('pointerdown',pointerDown);
@@ -610,4 +613,105 @@ function attach(){
 function init(){
   restore();setup();powerStation();status();render();attach();
 }
+
+
+import {buildBike,handleBike as bikeAction,stopBike as bikeStop} from './bike.js';
+function bikeLab(){
+  buildBike(activeMission?activeMission.kit:profiles[player].bike,{
+    save:settings=>{
+      if(activeMission)activeMission.kit=settings;
+      else profiles[player].bike=settings;
+      persist();
+    },modal:dialogBox,notify,
+    mission:()=>activeMission,guide:renderMissionGuide,
+    check:(k,ride)=>checkMission({k,ride})
+  });
+}
+
+import {lessons} from './lessons.js';
+import {bikeSettings} from './bike-model.js';
+
+let workBeforeMission=null;
+function challenges(){
+  const profile=profiles[player];
+  $('#challenges').innerHTML=`
+    <div class="mission-intro">
+      <div><h2>Challenges</h2><p>Pick any experiment. Earn a star for each one.</p></div>
+      <div class="mission-info"><span>${star} ${profile.stars.length} / ${lessons.length}</span><button class="secondary" data-action="profiles">${profile.id} ${icon('down',18)}</button></div>
+    </div>
+    <div class="challenge-list">${lessons.map((m,i)=>{
+      const done=profile.stars.includes(m.id);
+      const picture=m.bike?`<div class="bike-pic">${icon('bike',60)}</div>`:illustration(m.picture,'challenge-'+i,true,true);
+      return `<button class="challenge ${done?'won':''}" data-action="mission" data-id="${m.id}">
+        <span class="mission-art">${picture}</span>
+        <span class="mission-text"><strong>${i+1}. ${m.title}</strong><span>${m.goal}</span></span>
+        <span class="mission-mark">${done?star+'<span class="sr">Completed</span>':icon('next',18)}</span></button>`;
+    }).join('')}</div>`;
+}
+function renderMissionGuide(){
+  const m=activeMission;
+  if(!m)return;
+  const parent=m.bike?'#bike-guide':'#guide';
+  if(m.complete){
+    const last=lessons.at(-1).id===m.id;
+    $(parent).innerHTML=buddy('win')+`<div class="bubble task success" role="status">
+      <div><strong>${star} ${m.title} complete!</strong><p>${m.learned}</p></div>
+      <div class="task-controls">
+        <button class="primary" data-action="nextMission">${last?'Stars':'Next'} ${icon('next',16)}</button>
+        <button class="round" data-action="leaveMission" aria-label="Back to challenges">${icon('close',18)}</button>
+      </div></div>`;
+    return;
+  }
+  const over=!m.bike&&result.trip;
+  const title=over?(result.short?'Short circuit!':'Turn the voltage down!'):m.title;
+  const copy=over?(result.short?'Use Undo to remove the last wire or switch.':'A part got too much voltage. Power is paused.'):m.goal;
+  $(parent).innerHTML=buddy(over?'sad':'happy')+`
+    <div class="bubble task ${over?'warning':''}"><div><strong>${title}</strong><p>${copy}</p></div>
+    <div class="task-controls">
+      <button class="secondary" data-action="hint">Hint</button>
+      <button class="round" data-action="leaveMission" aria-label="Exit challenge">${icon('close',18)}</button>
+    </div></div>`;
+}
+function startMission(id){
+  const m=lessons.find(l=>l.id===id);
+  if(!m)return;
+  switchScene(m.bike?'bike':'bench');
+  workBeforeMission={circuit,history,future,page};
+  activeMission={...m,kit:m.bike?bikeSettings(m.start()):null};
+  if(m.bike){bikeLab();return}
+  history=[];future=[];page=0;partsBox();
+  circuit=m.start();selectedPin=null;render();audio();
+}
+function exitMission(){
+  if(!activeMission)return;
+  if(activeMission.bike)bikeStop();
+  ({circuit,history,future,page}=workBeforeMission);
+  page=Math.min(page,partPages().length-1);partsBox();
+  workBeforeMission=null;activeMission=null;selectedPin=null;
+  render();audio();
+}
+function missionHint(){
+  if(activeMission.bike)bikeStop();
+  dialogBox(activeMission.title,`
+    <div class="explain">${buddy()}<div><p>${activeMission.hint}</p></div></div>
+    <div class="button-row">
+      <button class="secondary" data-action="mission" data-id="${activeMission.id}">Start over</button>
+      <button class="primary" data-action="dismiss">Try it</button></div>`);
+}
+
+// The lesson has a temporary circuit or bike. Only its star belongs to the
+// child's main project. Let children continue experimenting after a win.
+function checkMission(rideState){
+  if(!activeMission||activeMission.complete)return false;
+  const m=activeMission;
+  const achieved=m.bike?rideState&&m.won(rideState):!result.trip&&m.won(circuit,result);
+  if(!achieved)return false;
+  m.complete=true;
+  const stars=profiles[player].stars;
+  if(!stars.includes(m.id))stars.push(m.id);
+  persist();status();renderMissionGuide();
+  if(sound)clickSound(true);
+  return true;
+}
+
 init();
