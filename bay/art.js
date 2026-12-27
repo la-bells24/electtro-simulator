@@ -1,10 +1,11 @@
 import {at, duck, edge, gleam, lightDefs, many, pip, rocks, sky, tower} from './scenery.js';
 import {energyArt} from './energy-art.js';
 import {harborArt} from './harbor-art.js';
+import {towerArt} from './tower-art.js';
 import {models, trial} from './simulation.js';
 import {readKit} from './controls.js';
 
-const scenes = {...energyArt, ...harborArt};
+const scenes = {...energyArt, ...harborArt, ...towerArt};
 
 // Scope paint servers to each illustration, including previews behind a modal.
 function svg(body, box, prefix, className) {
@@ -33,8 +34,8 @@ export function painter(root, id) {
   set.bars = level => {
     for (const bar of bars) bar.setAttribute('fill',level > +bar.dataset.bar/5 ? '#62ffae' : '#426583');
   };
-  set.blades = width => {
-    for (const blade of blades) blade.setAttribute('transform', `scale(${width} 1)`);
+  set.blades = (width, angle) => {
+    for (const blade of blades) blade.setAttribute('transform', angle == null ? `scale(${width} 1)` : `rotate(${angle}) scale(${width})`);
   };
   return (kit, state, readings, reduce = false) =>
     scenes[id].paint(set, kit, state, readings, reduce ? 0 : state.time, reduce);
