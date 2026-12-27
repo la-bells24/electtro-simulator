@@ -182,8 +182,3 @@ export function batteryMeter(x, y, scale) {
     ${many(5, i=>`<rect data-bar="${i}" x="-19" y="${34-14*i}" width="38" height="10" rx="3" fill="#58ffaa" stroke="none"/>`)}
   </g>`);
 }
-export function meterBars(root, amount) {
-  root.querySelectorAll('[data-bar]').forEach(bar=>{
-    bar.setAttribute('fill', amount > +bar.dataset.bar/5 ? '#62ffae' : '#426583');
-  });
-}
