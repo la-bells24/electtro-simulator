@@ -289,6 +289,7 @@ function change(field, value) {
   if (state.done || state.failed) retry();
   kit = readKit(model,{...kit,[field]:value});
   book.settings[chapter.id] = startingKit(model,kit);
+  model.adjust?.(state,field);
   // Changing the signal while paused also breaks a lock or a flash.
   if (chapter.id==='radio' || model.flashes) model.step(state,kit,model.read(kit,state),0);
   if (state.halt && kit.throttle !== 'full') state.halt = '';

@@ -47,6 +47,7 @@ export const magnet = {
   },
   panel(s, k, r) {
     const tip = r.trip ? 'The safety switch stopped the current. Lower the voltage or add more turns.' :
+      s.dropped && r.force < 0.8 ? 'The key slipped! Bring the pull back to 0.8 N and the winch will try again.' :
       s.caught && r.force >= 0.8 ? 'The key is sticking! Keep the current flowing as the winch winds up.' :
       !r.amps ? 'Switch the coil back on by raising the voltage.' :
       k.core === 0.1 ? 'Try a metal core. It carries more of the magnetic field to the key.' :
@@ -92,8 +93,9 @@ export const drone = {
     if (s.height === 8 || s.height === 0) s.speed = 0;
     s.angle += dt * Math.sqrt(r.watts) * 2;
     const steady = k.flight === 'hover' && r.lift >= r.weight && Math.abs(s.speed) < 0.1;
-    s.hold = steady && s.height >= 5 && s.height <= 7 ? Math.min(2, s.hold + dt) : 0;
-    s.done = s.hold >= 2;
+    s.hold = steady && s.height >= 5 && s.height <= 7 ? s.hold + dt : 0;
+    s.done = s.hold >= 2 - 1e-9;
+    if (s.done) s.hold = 2;
   },
   panel(s, k, r) {
     const tip = r.lift <= r.weight ? 'Lift must beat the weight. Use wider propellers and give the motors enough power.' :
@@ -103,7 +105,7 @@ export const drone = {
       'Choose Up. When the lamp reaches the green band, switch to Hover.';
     return {progress: s.hold / 2, label: 'Height', value: fixed(s.height, 2) + ' m',
       stats: [fixed(r.lift) + ' N', fixed(r.weight) + ' N', Math.round(r.watts) + ' W'], tip,
-      note: 'Hover ' + fixed(s.hold) + ' / 2 s'};
+      note: 'Hover ' + Math.floor(s.hold*10)/10 + ' / 2 s'};
   }
 };
 

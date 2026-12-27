@@ -66,8 +66,9 @@ export const radio = {
     return {signal, noise, clipped, clear, weather, soup};
   },
   step(s, k, r, dt) {
-    s.lock = r.clear ? Math.min(3, s.lock + dt) : 0;
-    s.done = s.lock >= 3;
+    s.lock = r.clear ? s.lock + dt : 0;
+    s.done = s.lock >= 3 - 1e-9;
+    if (s.done) s.lock = 3;
   },
   panel(s, k, r) {
     const tip = k.station !== 96 ?
@@ -77,7 +78,7 @@ export const radio = {
       r.clipped ? 'The wave is too big for the speaker. Turn down the gain.' :
       r.signal < 0.54 ? 'The signal is faint. Raise the aerial or turn up the gain.' :
       'That’s Pip! Hold the dial still while we catch her message.';
-    return {progress: s.lock / 3, label: 'Clear signal', value: fixed(s.lock) + ' / 3 s',
+    return {progress: s.lock / 3, label: 'Clear signal', value: Math.floor(s.lock*10)/10 + ' / 3 s',
       stats: [pct(r.signal), pct(r.noise), r.clear ? 'Clear' : r.clipped ? 'Clipped' : r.signal < 0.54 ? 'Faint' : 'Fuzzy'], tip};
   }
 };
@@ -100,6 +101,11 @@ export const wind = {
   ],
   meters: ['Rotor speed', 'Electric power', 'Stored'],
   initial: () => ({energy: 0, omega: 0, angle: 0}),
+  adjust(s, field) {
+    // Stop the hub when fitting a new rotor. A wider rotor must pick up
+    // speed from rest instead of inheriting the little rotor's high rpm.
+    if (field === 'diameter') s.omega = 0;
+  },
   read(k, s) {
     const radius = k.diameter / 2;
     const available = 0.5 * 1.225 * Math.PI * radius ** 2 * k.wind ** 3;

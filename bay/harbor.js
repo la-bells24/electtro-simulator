@@ -73,7 +73,10 @@ export const boat = {
     const tide = k.tide * (1 - fraction(s.distance - 10, 4));
     const water = s.speed + tide;
     const drag = 7.5 * water ** 2;
-    const thrust = Math.min(0.49 * k.motor * k.prop, 0.7 * k.motor / Math.max(water, 0.1));
+    // A tug propeller has more starting thrust. A fast one turns a larger
+    // fraction of motor power into useful thrust once the boat is moving.
+    const efficiency = k.prop > 1 ? 0.6 : k.prop < 1 ? 0.8 : 0.7;
+    const thrust = Math.min(0.49 * k.motor * k.prop, efficiency * k.motor / Math.max(water, 0.1));
     const brake = k.throttle === 'stop', slow = k.throttle === 'slow';
     const force = brake ? -95 : slow ? limit(drag + 170 * (0.95 - s.speed), -95, thrust) : thrust;
     const power = Math.max(0, force / thrust) * k.motor;
