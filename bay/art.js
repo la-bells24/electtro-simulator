@@ -1,9 +1,10 @@
 import {at, duck, edge, gleam, lightDefs, many, pip, rocks, sky, tower} from './scenery.js';
 import {energyArt} from './energy-art.js';
+import {harborArt} from './harbor-art.js';
 import {models, trial} from './simulation.js';
 import {readKit} from './controls.js';
 
-const scenes = {...energyArt};
+const scenes = {...energyArt, ...harborArt};
 
 // Scope paint servers to each illustration, including previews behind a modal.
 function svg(body, box, prefix, className) {
