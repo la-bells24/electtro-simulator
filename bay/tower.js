@@ -1,4 +1,4 @@
-import {choices, slider, limit, fixed, pct, degrees, volts, voltLabels} from './controls.js';
+import {choices, lever, slider, limit, fixed, pct, degrees, volts, voltLabels} from './controls.js';
 
 // An idealized magnetic circuit. Fixed core and leakage losses are folded
 // into a core factor. A current cutout protects the coil above 2 A.
@@ -71,7 +71,7 @@ export const drone = {
       'This pack can supply up to 12 amps. More volts mean more watts at that current. The motors also have their own power limit.'),
     choices('diameter', 'Propellers', 10, [10, 15, 20], ['10 cm', '15 cm', '20 cm'],
       'Wide propellers move more air. That gives more lift from the same power.'),
-    choices('flight', 'Flight control', 'up', ['down', 'hover', 'up'], ['Down', 'Hover', 'Up'],
+    lever('flight', 'Flight control', 'up', ['down', 'hover', 'up'], ['Down', 'Hover', 'Up'],
       'Up adds lift and Down reduces it. Hover tells the controller to slow the drone and balance its weight.')
   ],
   meters: ['Max lift', 'Weight', 'Motor power'],

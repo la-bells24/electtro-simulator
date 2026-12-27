@@ -1,4 +1,4 @@
-import {choices, limit, fixed, fraction, volts, voltLabels} from './controls.js';
+import {choices, lever, limit, fixed, fraction, volts, voltLabels} from './controls.js';
 
 // The pack weighs 392.4 N. A geared drum has a linear torque/speed curve.
 // The hoist brake holds the load when the motor cannot lift it. The trolley
@@ -14,7 +14,7 @@ export const crane = {
       'A small drum pulls the rope harder. A large drum reels in more rope every turn.'),
     choices('ropes', 'Rope strands', 1, [1, 2, 4], ['1 rope', '2 ropes', '4 ropes'],
       'Pulleys let several strands share the weight. With two strands the drum winds twice as much rope for the same lift.'),
-    choices('lever', 'Crane lever', 'lift', ['lift', 'cross', 'lower'], ['Lift', 'Across', 'Lower'],
+    lever('lever', 'Crane lever', 'lift', ['lift', 'cross', 'lower'], ['Lift', 'Across', 'Lower'],
       'Use Lift until the pack clears the rail. Move it across to the boat and then lower it into the slot.')
   ],
   meters: ['Max pull', 'Pack weight', 'Height'],
@@ -64,7 +64,7 @@ export const boat = {
       'The tug propeller gives a strong push at low speed. The fast propeller works best when the boat is already moving.'),
     choices('tide', 'Tide', 1.6, [0, 0.8, 1.6], ['Calm', 'Mild', 'Strong'],
       'The tide runs towards the start. The first half of the crossing is exposed. The island shelters the second half.'),
-    choices('throttle', 'Throttle', 'full', ['stop', 'slow', 'full'], ['Brake', 'Slow', 'Full'],
+    lever('throttle', 'Throttle', 'full', ['stop', 'slow', 'full'], ['Brake', 'Slow', 'Full'],
       'The brake slows the boat. Slow uses a speed control to stay near 0.95 meters per second. Switch to it by the yellow buoy.')
   ],
   meters: ['Dock speed', 'Motor power', 'Battery left'],

@@ -1,5 +1,7 @@
 // Line icons and original vector characters for the lab.
 const paths = {
+  book:'<path d="M12 6Q7 2 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 2Zm0 0v14"/>',
+  pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
   bench:'<path d="M14 6.5a5.5 5.5 0 0 0-6.9-4l3.6 3.6-3.6 3.6-3.6-3.6a5.5 5.5 0 0 0 6.7 7.1l7.6 7.6a2.4 2.4 0 0 0 3.4-3.4l-7.6-7.6a5 5 0 0 0 .4-3.3Z"/><path d="m13.8 8.3 4.1-4.1L21 3l-1 3.2-4.7 4.7M8 13l-5 5a2 2 0 0 0 3 3l5-5"/>',
   bike:'<circle cx="5.1" cy="15.75" r="4.05"/><circle cx="18.9" cy="15.75" r="4.05"/><path d="M5 16l4.3-8H16l-5 8H5Zm6 0L8 5M6 5h4m9 11-4-12h3.5q2 0 1 2"/>',
   challenge:'<path d="M6.5 3h11v4c0 4-2 7-5.5 7s-5.5-3-5.5-7V3ZM6 5H2v1c0 3 2 5 5 5m11-6h4v1c0 3-2 5-5 5m-5 3v4m-5 3h10l-2-3H9Z"/>',

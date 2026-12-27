@@ -10,6 +10,11 @@ export const voltLabels = volts.map(v => v + ' V');
 export function choices(id, label, initial, values, names, fact) {
   return {id, label, initial, fact, values, names};
 }
+// Movement commands belong to one crossing, flight or lift. A new attempt
+// keeps the chosen equipment but should never start on Lower, Brake or Hover.
+export function lever(...args) {
+  return {...choices(...args), lever: true};
+}
 export function slider(id, label, initial, min, max, step, unit, fact) {
   return {id, label, initial, fact, min, max, step, unit};
 }
@@ -21,6 +26,13 @@ export function readKit(model, source) {
     const valid = values ? values.includes(value) :
       Number.isFinite(value) && value >= min && value <= max && Number.isInteger((value - min) / step);
     kit[id] = valid ? value : initial;
+  }
+  return kit;
+}
+export function startingKit(model, source) {
+  const kit = readKit(model, source);
+  for (const field of model.controls) {
+    if (field.lever) kit[field.id] = field.initial;
   }
   return kit;
 }

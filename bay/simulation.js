@@ -1,7 +1,7 @@
 import {solar, radio, wind} from './energy.js';
 import {crane, boat, pump} from './harbor.js';
 import {magnet, drone, lighthouse} from './tower.js';
-import {readKit} from './controls.js';
+import {startingKit} from './controls.js';
 import {chapters} from './story.js';
 
 export const models = {solar, radio, wind, crane, boat, pump, magnet, drone, lighthouse};
@@ -11,7 +11,7 @@ export function readBay(saved) {
   const settings = {}, completed = [];
   for (const {id} of chapters) {
     if (Array.isArray(saved?.completed) && saved.completed.includes(id)) completed.push(id);
-    if (saved?.settings?.[id]) settings[id] = readKit(models[id], saved.settings[id]);
+    if (saved?.settings?.[id]) settings[id] = startingKit(models[id], saved.settings[id]);
   }
   return {completed, settings};
 }

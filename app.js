@@ -1,6 +1,6 @@
 import { PARTS, bench, solve, applyPower, canBurn, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=wires-20261226';
 import { illustration } from './art.js?v=wires-20261226';
-import { icon, star, boxIcon, buddy } from './icons.js?v=wires-20261226';
+import { icon, star, boxIcon, buddy } from './icons.js?v=lantern-1';
 import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=wires-20261226';
 import { setLead, removeLead, contactAt, STEP_MS } from './leads.js?v=wires-20261226';
 import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=wires-20261226';
@@ -267,7 +267,7 @@ function restore(){
     return {id,build:readBench(r?.build)||bench(),
       saved:Array.isArray(r?.saved)?r.saved.map(readBench).filter(Boolean).slice(0,8):[],
       stars:Array.isArray(r?.stars)?lessons.map(m=>m.id).filter(s=>r.stars.includes(s)):[],
-      bike:bikeSettings(r?.bike)};
+      bike:bikeSettings(r?.bike),bay:readBay(r?.bay)};
   });
   circuit=clone(profiles[player].build);
 }
@@ -285,6 +285,7 @@ function status(){
 }
 function audio(){playCircuit(circuit,result,sound&&scene==='bench'&&!document.hidden)}
 function dialogBox(title,content,cls=''){
+  if(scene==='bay')stopBay();
   dialog.className=cls;
   dialog.innerHTML=`<div class="modal-top"><h2 id="dialog-title">${title}</h2><button data-action="dismiss" aria-label="Close" class="round">${icon('close')}</button></div>`+content;
   if(!dialog.open)dialog.showModal();
@@ -589,18 +590,27 @@ function help(){
     <li>${icon('tune')}<span><b>Check wires.</b> Tap a wire. In the picture, pull it left to loosen it or push it right to tighten. Try Cable to change the length and thickness.</span></li>
     <li>${icon('energy')}<span><b>Test probes.</b> Tap the yellow meter. Pick two dots or tap a wire. Read volts with the power on. Switch it off before checking resistance.</span></li>
     <li>${icon('bike')}<span><b>Bike Lab</b> lets you fit a motor kit and test your ride. Try <b>Challenges</b> to win stars.</span></li>
+    <li>${icon('book')}<span><b>Story Labs</b> has nine machines. Help Sparky bring Pip home and light a lantern for each lab. You can change the controls while a machine runs.</span></li>
     </ul><p class="safety">Play on the screen. Never connect real wires to a wall socket or a battery by yourself. Ask a grown-up for help.</p>
     <div class="button-row"><button class="secondary" data-action="profiles">Players</button><button class="primary" data-action="dismiss">Got it!</button></div>`);
 }
 function players(){
-  dialogBox('Choose a player',`<p>Each player has a workbench, bike and stars on this device.</p><div class="profiles">${profiles.map((profile,i)=>`<button data-action="player" data-i="${i}" aria-pressed="${player===i}">${buddy()}<strong>${profile.id}</strong><span>${star} ${profile.stars.length}</span></button>`).join('')}</div>`);
+  dialogBox('Choose a player',`<p>Each player keeps a workbench, bike, story and stars on this device.</p><div class="profiles">${profiles.map((profile,i)=>`<button data-action="player" data-i="${i}" aria-pressed="${player===i}">${buddy()}<strong>${profile.id}</strong><span>${star} ${profile.stars.length}</span></button>`).join('')}</div>`);
 }
 
-function switchScene(next){
+function switchScene(next,labId){
   if(activeMission)exitMission();
   if(scene==='bike')bikeStop();
+  if(scene==='bay')stopBay();
+  const hash=location.hash.slice(1);
+  if(next==='bay'){
+    const target=isLab(labId)?'story/'+labId:'story';
+    if(hash!==target)window.history.pushState(null,'','#'+target);
+  }else if(hash==='story'||hash.startsWith('story/')){
+    window.history.replaceState(null,'',location.pathname+location.search);
+  }
   resetInspector();scene=next;scheduleSimulation();
-  for(const id of ['bench','bike','challenges'])$('#'+id).hidden=scene!==id;
+  for(const id of ['bench','bike','challenges','bay'])$('#'+id).hidden=scene!==id;
   for(const nav of $$('nav button')){
     if(nav.dataset.action===next)nav.setAttribute('aria-current','page');
     else nav.removeAttribute('aria-current');
@@ -609,6 +619,7 @@ function switchScene(next){
   if(scene==='bench')render();
   if(scene==='bike')bikeLab();
   if(scene==='challenges')challenges();
+  if(scene==='bay')bayLab(labId);
   status();audio();
   window.scrollTo({top:0,behavior:'instant'});
 }
@@ -617,7 +628,8 @@ function dispatch(btn,event){
   const {action,kind,mode,id}=btn.dataset;
   const i=Number(btn.dataset.i);
   const profile=profiles[player];
-  if(action==='bench'||action==='challenges'||action==='bike'){
+  if(action==='bayLab'){switchScene('bay',id);return}
+  if(action==='bench'||action==='challenges'||action==='bike'||action==='bay'){
     event.preventDefault();switchScene(action);return;
   }
   switch(action){
@@ -761,7 +773,7 @@ function dispatch(btn,event){
       const next=lessons[lessons.findIndex(m=>m.id===activeMission.id)+1];
       if(next)startMission(next.id);else switchScene('challenges');break;
     }
-    default:if(scene==='bike')bikeAction(btn);
+    default:if(scene==='bike')bikeAction(btn);else if(scene==='bay')bayAction(btn);
   }
 }
 function openSwitch(){
@@ -925,11 +937,11 @@ function attach(){
     dispatch(btn,e);
   });
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){silence();if(scene==='bike')bikeStop()}
+    if(document.hidden){silence();if(scene==='bike')bikeStop();if(scene==='bay')stopBay()}
     else audio();
     scheduleSimulation();
   });
-  window.addEventListener('pagehide',()=>{silence();if(scene==='bike')bikeStop()});
+  window.addEventListener('pagehide',()=>{silence();if(scene==='bike')bikeStop();if(scene==='bay')stopBay()});
   dialog.addEventListener('click',e=>{
     if(e.target!==dialog)return;
     const b=dialog.getBoundingClientRect();
@@ -940,7 +952,8 @@ function attach(){
 function followLessonLink(){
   const id=location.hash.slice(1);
   if(lessons.some(m=>m.id===id))startMission(id);
-  else if(activeMission)switchScene('bench');
+  else if(id==='story'||id.startsWith('story/'))switchScene('bay',id.slice(6));
+  else if(activeMission||scene==='bay')switchScene('bench');
 }
 function init(){
   restore();setup();powerStation();status();render();attach();
@@ -950,6 +963,8 @@ function init(){
 
 
 import {buildBike,handleBike as bikeAction,stopBike as bikeStop} from './bike.js?v=wires-20261226';
+import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=lantern-1';
+import {isLab,readBay} from './bay/simulation.js';
 function bikeLab(){
   buildBike(activeMission?activeMission.kit:profiles[player].bike,{
     save:settings=>{
@@ -960,6 +975,13 @@ function bikeLab(){
     mission:()=>activeMission,guide:renderMissionGuide,
     check:(k,ride)=>checkMission({k,ride})
   });
+}
+function bayLab(labId){
+  buildBay(profiles[player].bay,{
+    player:profiles[player].id,
+    save:persist,modal:dialogBox,
+    effect:kind=>{if(sound)kind==='won'?continuityBeep():clickSound(true)}
+  },labId);
 }
 
 import {lessons} from './lessons.js?v=wires-20261226';
