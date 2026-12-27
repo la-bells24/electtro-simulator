@@ -145,7 +145,7 @@ export function pip(x, y, scale = 1, lit = false) {
     ${many(3,i=>`<circle cx="${i*31}" cy="${-31-i*3}" r="7" fill="#24618b" stroke-width="3.7"/>`)}
     <path d="M67-64v-14l13-5" fill="none"/>
     <circle cx="82" cy="-84" r="12" fill="${lit?'#ffffcc':'#ffe275'}"/>
-    ${lit?'<circle cx="83" cy="-84" r="45" stroke="none" fill="url(#halo)"/>':''}
+    ${lit?'<circle class="bay-hello" cx="83" cy="-84" r="49" stroke="none" fill="url(#halo)"/>':''}
     <path d="M-122 0q25-13 48-2t46-1q25-9 47-1t45 0q22-10 51 0m-162 16h60m12-2h10m54-3h25" fill="none" stroke="#a7ebff" stroke-width="6"/>
   </g>`);
 }

@@ -6,7 +6,7 @@ const mu = 4 * Math.PI * 1e-7;
 export const magnet = {
   go: 'Go fishing', goal: 'Pull the iron key up with at least 0.8 N.',
   hint: 'Try 500 turns on an iron core. Lower the magnet to a 5 mm gap and give it 6 V. Keep it on until the key is up.',
-  lesson: 'Current in each loop adds to the magnetic field. An iron core concentrates it. Even a little more space between the magnet and key can make the pull much weaker.',
+  lesson: 'Amps (A) tell us how much current flows. Every loop adds to the magnetic field. Halve the gap and watch the pull, measured in newtons (N), grow four times as strong.',
   controls: [
     choices('turns', 'Coil turns', 100, [100, 250, 500], ['100', '250', '500'],
       'More turns give more loops to make the field. The extra wire also adds resistance, so less current flows at the same voltage.'),
@@ -64,7 +64,7 @@ export const magnet = {
 export const drone = {
   go: 'Take off', goal: 'Climb to 5–7 m. Hover there for 2 seconds.',
   hint: 'Try four 60 W motors, a 24 V pack and 20 cm propellers. Start on Up. Tap Hover near 5 m. Use Down if you fly too high.',
-  lesson: 'A hovering drone still uses power. Its propellers push air down just hard enough to balance the weight of the drone and its lamp.',
+  lesson: 'Lift and weight are forces, measured in newtons (N). To hover, the propellers have to lift exactly as hard as gravity pulls down. Watch how many watts that takes.',
   controls: [
     choices('motor', 'Each motor', 30, [30, 60, 90], ['30 W', '60 W', '90 W'],
       'Four motors share the work. A bigger motor can turn its propeller harder if the battery can supply enough power.'),
@@ -115,7 +115,7 @@ const code = ['short', 'short', 'long'];
 export const lighthouse = {
   go: 'Power on', goal: 'Aim at Pip. Send short, short, long.',
   hint: 'Set 12 V, choose Spot and aim down 18°. Switch on. When Pip can see you, send Short, Short, Long. Tap Clear to try again.',
-  lesson: 'A lens sends the same light into a smaller patch. It looks brighter there, but you have to aim it carefully. Switching the light on and off carries a message.',
+  lesson: 'Lux (lx) measures how much light falls on a spot. Pip needs at least 2 lx. A narrow beam lights a smaller patch more brightly, so aim it carefully before you send a message.',
   controls: [
     choices('voltage', 'Lamp supply', 6, [6, 9, 12], ['6 V', '9 V', '12 V'],
       'This lamp is rated for 12 volts. Doubling the voltage across a fixed resistance makes four times the electrical power.'),

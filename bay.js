@@ -1,8 +1,8 @@
-import {icon, buddy} from './icons.js?v=lantern-1';
+import {icon, buddy} from './icons.js?v=lantern-20261227';
 import {story, chapters, chapterById} from './bay/story.js';
 import {models, trial, advance, nextLab} from './bay/simulation.js';
 import {readKit, startingKit} from './bay/controls.js';
-import {artwork, painter, paintPreview, cover} from './bay/art.js';
+import {artwork, storyArt, painter, paintPreview, cover} from './bay/art.js';
 
 const root = document.getElementById('bay');
 const $ = selector => root.querySelector(selector);
@@ -61,30 +61,43 @@ function hub() {
   for (const c of chapters) paintPreview($(`.bay-card[data-id="${c.id}"]`), c.id);
 }
 
-// The book opens to the prologue. Each solved chapter adds its missing
-// scene to the book. All labs are playable directly, in any order.
+// Reading a chapter never changes the trial behind it. The pictures and the
+// second half of each chapter become available in the book as the labs are won.
 function showPage(page) {
-  const c = chapters[page-1], ending = page === chapterCount + 1;
-  if (ending && nextLab(book.completed)) return;
-  const title = ending ? 'A letter for you' : c ? c.title : story.title;
-  const image = c ? artwork(c.id, 'book') : cover(ending ? chapterCount : 0,'book-cover');
-  const lines = c ? [c.before,...(done(c)?[c.after]:[])] : ending ? story.ending : story.opening;
-  const target = c || chapters[0];
-  const play = `<button class="primary" data-action="bayLab" data-id="${target.id}">${target.name} ${icon('next',18)}</button>`;
-  const previous = page ? `<button class="secondary" data-action="bayRead" data-page="${page-1}" aria-label="Previous page">${icon('back',18)}</button>` : '';
-  const forward = (!c && !ending && done(chapters[0])) || (c && done(c) && (page<chapterCount || !nextLab(book.completed)));
-  actions.modal(title, `<div class="bay-page">
-    <figure>${image}</figure>
-    <div class="bay-page-label">${c?'Chapter '+page+' · '+c.name:ending?'All nine lanterns lit':'Lantern Night'}</div>
-    ${lines.map(line=>`<p>${line}</p>`).join('')}
-    <div class="bay-book-buttons">${previous}
-      ${ending?`<button data-action="bay" class="primary">All labs ${icon('check',18)}</button>` :
-        forward?`<button class="secondary" data-action="bayLab" data-id="${target.id}">Replay lab</button>
-          <button class="primary" data-action="bayRead" data-page="${page+1}">${page===chapterCount?'Ending':'Next'} ${icon('next',18)}</button>` :
-        target===chapter?'<button class="primary" data-action="dismiss">Back to lab</button>':play}
-    </div>
-  </div>`, 'bay-book');
-  if (c) paintPreview(document.querySelector('dialog .bay-page'),c.id);
+  const c = chapters[page-1], last = chapterCount + 2;
+  if (!Number.isInteger(page) || page < 0 || page > last) return;
+  if (page > chapterCount && nextLab(book.completed)) return;
+  const back = page ? `<button class="secondary" data-action="bayRead" data-page="${page-1}" aria-label="Previous page">${icon('back',18)}</button>` : '';
+  const forward = label => `<button class="primary" data-action="bayRead" data-page="${page+1}">${label} ${icon('next',18)}</button>`;
+  const play = target => target === chapter ?
+    '<button class="primary" data-action="dismiss">Back to lab</button>' :
+    `<button class="primary" data-action="bayLab" data-id="${target.id}">${target.name} ${icon('next',18)}</button>`;
+  function spread(title, label, image, lines, buttons) {
+    actions.modal(title, `<div class="bay-page">
+      <figure>${image}</figure>
+      <div class="bay-page-label">${label}</div>
+      ${lines.map(line=>`<p>${line}</p>`).join('')}
+      <div class="bay-book-buttons">${back}${buttons}</div>
+    </div>`, 'bay-book');
+  }
+  if (page === 0) {
+    const start = done(chapters[0]) ? forward('Next') : play(chapters[0]);
+    spread(story.title,'Lantern Night',storyArt('opening'),story.opening,start);
+  } else if (c) {
+    const lines = done(c) ? [c.before,c.after] : [c.before];
+    let buttons = play(c);
+    if (done(c) && (page < chapterCount || !nextLab(book.completed))) {
+      const replay = `<button class="secondary" data-action="bayLab" data-id="${c.id}">Replay lab</button>`;
+      buttons = replay + forward(page===chapterCount?'Ending':'Next');
+    }
+    spread(c.title,'Chapter '+page+' · '+c.name,artwork(c.id,'book'),lines,buttons);
+    paintPreview(document.querySelector('dialog .bay-page'),c.id);
+  } else if (page === last) {
+    spread('To the light keeper','A message from the ducklings',storyArt('letter'),story.letter,
+      `<button data-action="bay" class="primary">All labs ${icon('check',18)}</button>`);
+  } else {
+    spread('A letter for you','All nine lanterns lit',cover(chapterCount,'book-cover'),story.ending,forward('Open letter'));
+  }
 }
 
 function control(field) {
@@ -105,7 +118,7 @@ function control(field) {
 
 function signalButtons() {
   return `<div class="bay-control bay-signal" role="group" aria-label="Signal">
-    <div class="bay-field-label"><span>Signal</span><span id="bay-pattern" aria-label="Two short and one long flash"></span></div>
+    <div class="bay-field-label"><span>Signal</span><span id="bay-pattern" role="img"></span></div>
     <div class="choices">${['Short','Long','Clear'].map(word=>`<button data-action="baySignal" data-signal="${word.toLowerCase()}">${word}</button>`).join('')}</div>
   </div>`;
 }
@@ -175,6 +188,7 @@ function refreshControls() {
 }
 
 function controlsStatus() {
+  if (!running) actions.silence();
   const run = $('[data-action=bayRun]');
   const label = running ? 'Pause' : state.done ? 'Try again' : state.failed ? 'Recharge' : state.time ? 'Resume' : model.go;
   run.innerHTML = icon(running?'pause':state.done||state.failed?'reset':'play',18) + label;
@@ -205,7 +219,7 @@ function showSignal(readings) {
   const key = state.sent.length + ':' + sent.join();
   if (pattern.dataset.key !== key) {
     pattern.dataset.key = key;
-    pattern.setAttribute('aria-label',sent.length?sent.join(', '):'No flashes sent');
+    pattern.setAttribute('aria-label',sent.length?'Signal: '+sent.join(', '):'No flashes sent');
     pattern.innerHTML = [0,1,2].map(i=>`<i class="${sent[i]||'blank'}${i<state.sent.length?' seen':''}"></i>`).join('');
   }
   const lock = !running || !readings.visible || sent.length >= 3;
@@ -219,7 +233,16 @@ function setText(node, text) {
 }
 function paint() {
   const readings = model.read(kit,state);
+  if (running && chapter.id==='radio') {
+    const hiss = readings.clipped ? 1 : Math.min(1,readings.noise/(readings.signal+0.01));
+    const t = state.lock;
+    actions.signal(hiss,readings.clear && (t<0.42 || (t>=0.68 && t<1.1) || (t>=1.36 && t<2.51)));
+  }
+  if (running && model.flashes) actions.signal(null,state.remaining>0);
   const panel = model.panel(state,kit,readings);
+  if (model.flashes && !running && readings.visible) {
+    panel.tip = state.time ? 'Tap Resume to send your flashes.' : 'The beam is on target! Tap Power on to send your flashes.';
+  }
   draw(kit,state,readings,reduce.matches);
   setText($('#bay-label'),panel.label);
   setText($('#bay-value'),panel.value);
@@ -247,6 +270,7 @@ function update(time) {
     }
     controlsStatus();
     paint();
+    $('.bay-guide').scrollIntoView({block:'nearest',behavior:'instant'});
     return;
   }
   if (time - painted >= (reduce.matches ? 125 : 1000/60 - 1)) {
@@ -280,6 +304,10 @@ function run() {
   painted = 0;
   controlsStatus();
   paint();
+  // On short phones, keep the picture and lever in view after fitting parts.
+  const main = $('.bay-main');
+  const target = main.offsetHeight <= innerHeight ? main : $('.bay-stage');
+  target.scrollIntoView({block:'nearest',behavior:'instant'});
   frame = requestAnimationFrame(update);
 }
 

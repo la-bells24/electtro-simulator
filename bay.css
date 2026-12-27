@@ -55,7 +55,13 @@
   content:"";position:absolute;inset:-2px 77% -2px -140%;
   background:linear-gradient(90deg,#142a62 20%,#1e3875 80%,#1e3875ee 86%,#1e387500 100%)
 }
-.bay-cover-art .pip-bob {animation:pip-rock 4s ease-in-out infinite;transform-origin:52% 77%}
+.bay-cover-art .pip-bob,.bay-page .pip-bob {animation:pip-rock 4s ease-in-out infinite;transform-origin:52% 77%}
+.bay-cover-art .bay-hello,.bay-page .bay-hello {animation:bay-hello 6s linear infinite}
+.bay-page .bike-hello {animation-delay:-3s}
+@keyframes bay-hello {
+  0%,6%,12%,18%,24%,42% {opacity:1}
+  8%,10%,20%,22%,44%,98% {opacity:.07}
+}
 @keyframes pip-rock {
   0%,100% {transform:translateY(1px) rotate(-.6deg)}
   50% {transform:translateY(-4px) rotate(.5deg)}
@@ -360,4 +366,15 @@
   .bay-guide .bubble button svg {display:none}
   .bay-meters>span {font-size:10.5px}
   .bay-book-buttons button {font-size:14px;padding:0 8px}
+}
+@media (max-height:700px) {
+  .bay-book {max-height:94dvh;padding:12px 14px}
+  .bay-book .modal-top,.bay-page figure {margin-bottom:9px}
+  .bay-page figure {max-height:30dvh;width:100%}
+  .bay-page-label {margin-bottom:5px}
+  .bay-page p {margin-bottom:7px;line-height:1.35}
+  .bay-book-buttons {
+    margin-top:6px;position:sticky;bottom:-12px;background:white;
+    padding:8px 0 12px;margin-bottom:-12px;box-shadow:0 -4px 5px #ffffffdd
+  }
 }

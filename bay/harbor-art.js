@@ -69,7 +69,7 @@ function craneScene() {
       ${many(2,i=>at(i?39:-39,-17,0.4,pulley))}
       <g data-bit="wheel">${pulley}</g>
       <g data-bit="cargo">
-        <g ${edge}><path d="M0-63v7a9 9 0 1 0 12 10" fill="none" stroke-width="7"/>
+        <g data-bit="hook" ${edge}><path d="M0-63v7a9 9 0 1 0 12 10" fill="none" stroke-width="7"/>
           <path d="M-26-81h52L15-58h-30Z" fill="url(#amber)"/>
           <path d="M-18-76l9 13m4-13 9 13m4-13 9 13" stroke-width="5"/>
         </g>
@@ -86,7 +86,9 @@ function drawCrane(a,k,s,r,t) {
   a('trolley','transform',`translate(${cx} 89)`);
   a('cargo','transform',`translate(0 ${cy-89})`);
   a('wheel','transform',`rotate(${s.angle * 180 / Math.PI}) scale(${0.55+k.drum*0.045})`);
-  a('ropes','d',many(k.ropes, i => `M${(i-(k.ropes-1)/2)*12} 0V${cy-167}`));
+  const release = s.done ? 64 : 0;
+  a('hook','transform',`translate(0 ${-release})`);
+  a('ropes','d',many(k.ropes, i => `M${(i-(k.ropes-1)/2)*12} 0V${cy-167-release}`));
   a('ropes','stroke-dashoffset',s.angle*3);
   a('landing','opacity',s.across > 0.9 ? 0 : 0.68+0.24*Math.sin(t*4));
 }
@@ -111,7 +113,6 @@ function boatScene() {
         <path d="m585 187-26 0 10-12m-10 12 10 12" fill="none" stroke="#edff8a"/>
       </g>
     </g>
-    <g data-bit="buoy">${buoy}</g>
     <g data-bit="tide" fill="none" stroke="#adf4ff" stroke-width="5" stroke-linecap="round">
       ${many(14,i=>`<path d="M${i*93-160} ${331+(i*17)%74}h-56m12-9-12 9 12 9"/>`)}
     </g>
@@ -127,12 +128,14 @@ function boatScene() {
         <path d="M-166 47q-25-19-54 1t-80-4m109 18h-40m-13-1h-8m47-30h-23" stroke-dasharray="19 9"/>
         <path d="M119 47q32-23 49-8m-40 16h50m-39-26 12-9m18 36h17"/>
       </g>
-    </g>`;
+    </g>
+    <g data-bit="buoy">${buoy}</g>`;
 }
 function drawBoat(a,k,s,r,t,reduce) {
   a('boat','transform',`translate(275 ${258+Math.sin(t*2.6)*3}) scale(1.08)`);
   a('shore','transform',`translate(${(24-s.distance)*40} 0)`);
-  a('buoy','transform',`translate(${275+(16-s.distance)*40} ${334+Math.sin(t*3.7)*4})`);
+  // The bow reaches the marker just as the Slow cue appears at 16 metres.
+  a('buoy','transform',`translate(${450+(16-s.distance)*40} ${375+Math.sin(t*3.7)*4})`);
   a('wake','opacity',Math.min(1,s.speed/2));
   a('wake','stroke-dashoffset',t*55);
   a('prop','transform',`rotate(${reduce?0:s.propAngle*180/Math.PI}) scale(${Math.sqrt(k.prop)})`);

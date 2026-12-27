@@ -2,6 +2,7 @@ import {at, duck, edge, gleam, lightDefs, many, pip, rocks, sky, tower} from './
 import {energyArt} from './energy-art.js';
 import {harborArt} from './harbor-art.js';
 import {towerArt} from './tower-art.js';
+import {pierScene, letterScene} from './book-art.js';
 import {models, trial} from './simulation.js';
 import {readKit} from './controls.js';
 
@@ -16,6 +17,9 @@ function svg(body, box, prefix, className) {
 export function artwork(id, kind = 'stage') {
   const {scene, closeup} = scenes[id];
   return svg(scene(), kind === 'tile' ? closeup : '0 0 900 420', kind+'-'+id, 'bay-drawing');
+}
+export function storyArt(kind = 'opening') {
+  return svg(kind === 'letter' ? letterScene() : pierScene(), '0 0 900 420', 'story-' + kind, 'bay-drawing');
 }
 
 // Cache nodes once per scene. The simulation never replaces a focused button,
@@ -69,7 +73,7 @@ export function cover(completed = 0, prefix = 'bay-cover') {
     <g class="pip-bob">${pip(home?604:451,333,1.28,true)}
       ${at(home?767:610,176,1.18,gleam)}${at(home?715:556,152,0.57,gleam)}
     </g>
-    ${home ? many(9, i=>duck(406-i*49,344+Math.sin(i*1.54)*10,0.81, i===8)) :
+    ${home ? many(9, i=>duck(435-i*48,344+Math.sin(i*1.54)*10,0.77, i===8)) :
        `${at(610,299,0.7,gleam)}${at(677,354,0.62,gleam)}${at(228,344,0.8,gleam)}
        <path d="M55 325h90m121 61h85m190-21h52m20 0h13" fill="none" stroke="#aecff5" stroke-width="5" stroke-linecap="round"/>`}
     ${many(3,i=>at(246+47*i,126-i*17,0.62+i*0.07,

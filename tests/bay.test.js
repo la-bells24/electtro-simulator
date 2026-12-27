@@ -27,6 +27,36 @@ test('Bring Pip Home has nine ordered, linked labs', () => {
   assert.equal(nextLab(chapters.map(c=>c.id)), undefined);
 });
 
+test('Every hint leads to a win, a full progress bar and a frozen final reading', () => {
+  for (const [id,model] of Object.entries(models)) {
+    const state = trial(model), kit = {...kits[id]};
+    const play = seconds => advance(model,kit,state,seconds);
+    if (id==='crane') {
+      play(3);
+      kit.lever='cross';
+      play(3);
+      kit.lever='lower';
+    }
+    if (id==='boat') {
+      play(6);
+      kit.throttle='slow';
+    }
+    if (id==='drone') {
+      play(4.2);
+      kit.flight='hover';
+    }
+    if (id==='lighthouse') {
+      for (const flash of ['short','short','long']) model.signal(state,flash);
+    }
+    play(15);
+    assert.equal(state.done,true,id);
+    assert.equal(model.panel(state,kit,model.read(kit,state)).progress,1,id);
+    const end=structuredClone(state);
+    play(5);
+    assert.deepEqual(state,end);
+  }
+});
+
 test('Crane, pump, magnet and drone protect against impossible loads', () => {
   const crane = trial(models.crane);
   advance(models.crane,{voltage:12,drum:10,ropes:1,lever:'lift'},crane,10);

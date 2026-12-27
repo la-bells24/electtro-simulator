@@ -15,6 +15,22 @@ async function check(browser, size) {
   page.on('pageerror', e=>errors.push(e.stack));
   page.on('console', m=>{if (m.type()==='error') errors.push(m.text())});
   page.on('response', r=>{if (!r.ok() && r.status()!==304) errors.push(r.status()+' '+r.url())});
+  if (browserType==='chromium') await page.addInitScript(()=>{
+    // Observe the real Web Audio sources, including their short fade-outs.
+    const sources = new Set();
+    for (const type of [AudioBufferSourceNode,OscillatorNode]) {
+      const start = type.prototype.start;
+      type.prototype.start = function(...args) {
+        sources.add(this);
+        this.addEventListener('ended',()=>sources.delete(this),{once:true});
+        return start.apply(this,args);
+      };
+    }
+    window.storySounds = ()=>[...sources].filter(s=>s.loop || s.frequency?.value===690).length;
+  });
+  async function hear(count) {
+    if (browserType==='chromium') await page.waitForFunction(n=>window.storySounds()===n,count);
+  }
   const el = s=>page.locator(s).filter({visible:true}).first();
   const text = s=>el(s).innerText();
   const click = async s=>{
@@ -119,15 +135,22 @@ async function check(browser, size) {
     await run();
     await finish('solar');
 
+    await run();
+    await hear(1);
+    await act('sound');
+    await hear(0);
+    await act('sound');
+    await hear(1);
     await select('aerial',1);
     await select('filter',0.4);
     await select('gain',2);
     await slide('station',96);
-    await run();
+    await hear(2);
     await page.waitForFunction(()=>document.querySelector('#bay progress').value>0.06);
     await click('.bay-meters');
     await act('dismiss');
     await status('paused');
+    await hear(0);
     await click('[data-field=station][data-dir="1"]');
     assert.equal(await progress(),0);
     await click('[data-field=station][data-dir="-1"]');
@@ -196,6 +219,7 @@ async function check(browser, size) {
     await select('lens',3);
     await slide('aim',18);
     await signal('short');
+    await hear(1);
     await signal('clear');
     assert.equal(await page.locator('#bay-pattern .blank').count(),3);
     for(const f of ['long','short','short']) await signal(f);
@@ -203,11 +227,16 @@ async function check(browser, size) {
     assert.equal(await progress(),0);
     for(const f of ['short','short','long']) await signal(f);
     await finish('lighthouse');
+    await hear(0);
     await click('.bay-guide .primary');
     assert.match(await text('dialog'),/A letter for you/);
-    assert.match(await text('dialog'),/footprints/);
     await fits();
     await snap('ending');
+    await click('dialog .primary');
+    assert.match(await text('dialog'),/footprints/);
+    assert.equal(await page.locator('dialog .bay-print').count(),9);
+    await fits();
+    await snap('letter');
     await click('dialog .primary');
     assert.equal(await page.locator('.bay-card.solved').count(),9);
     await snap('home');
@@ -223,6 +252,7 @@ async function check(browser, size) {
     }
     await click('dialog .primary');
     assert.match(await text('#dialog-title'),/A letter for you/);
+    await click('dialog .primary');
     await click('dialog .primary');
     await click('.bay-card[data-id=drone]');
     assert.equal(await pressed('flight'),'up');

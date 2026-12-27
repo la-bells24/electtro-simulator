@@ -11,8 +11,12 @@ export const story = {
     'Two short flashes. One long. This time the whole bay can see them.',
     'Pip comes round the headland. Nine ducklings paddle in a perfect line behind her. Well, almost perfect. The last one is going backwards.',
     'A mother duck barrels down the pier. She counts eight heads. The backwards one bumps into her tail. Nine!',
-    '“One last letter,” says Pip. On the envelope, in wobbly writing, are the words TO THE LIGHT KEEPER. Sparky hands it to you.',
-    'Inside are nine muddy little footprints. And underneath them, two dots and a long, happy smudge.'
+    '“One last letter,” says Pip. On the envelope, in wobbly writing, are the words TO THE LIGHT KEEPER. Sparky hands it to you.'
+  ],
+  letter: [
+    'Inside are nine muddy little footprints. And underneath them, two dots and a long, happy smudge.',
+    'Sparky blinks his little bike light. Two short flashes, one long.',
+    'This time, Pip is close enough to blink back.'
   ]
 };
 

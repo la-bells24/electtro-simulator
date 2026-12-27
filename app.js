@@ -1,6 +1,6 @@
 import { PARTS, bench, solve, applyPower, canBurn, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=wires-20261226';
 import { illustration } from './art.js?v=wires-20261226';
-import { icon, star, boxIcon, buddy } from './icons.js?v=lantern-1';
+import { icon, star, boxIcon, buddy } from './icons.js?v=lantern-20261227';
 import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=wires-20261226';
 import { setLead, removeLead, contactAt, STEP_MS } from './leads.js?v=wires-20261226';
 import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=wires-20261226';
@@ -122,7 +122,7 @@ function render(full=true,tick=false){
   }
   scheduleSimulation();
 }
-import {enableAudio,playCircuit,silence,clickSound,popSound,continuityBeep} from './audio.js?v=wires-20261226';
+import {enableAudio,playCircuit,playSignal,silence,clickSound,popSound,continuityBeep} from './audio.js?v=lantern-20261227';
 const dialog=$('dialog');
 const clone=value=>JSON.parse(JSON.stringify(value));
 let tipIndex=0, timer, activeMission=null;
@@ -605,7 +605,10 @@ function switchScene(next,labId){
   const hash=location.hash.slice(1);
   if(next==='bay'){
     const target=isLab(labId)?'story/'+labId:'story';
-    if(hash!==target)window.history.pushState(null,'','#'+target);
+    if(hash!==target){
+      if(hash.startsWith('story/')&&!isLab(hash.slice(6)))window.history.replaceState(null,'','#'+target);
+      else window.history.pushState(null,'','#'+target);
+    }
   }else if(hash==='story'||hash.startsWith('story/')){
     window.history.replaceState(null,'',location.pathname+location.search);
   }
@@ -788,7 +791,7 @@ let gesture=null,ignoreClickUntil=0, holdTimer;
 function pointerDown(e){
   if(e.button!==0||!e.isPrimary)return;
   if(sound)enableAudio();
-  audio();
+  if(scene==='bench')audio();
   ignoreClickUntil=0;
   const target=e.target.closest('#dial,[data-pin],[data-kind].part-tile,.nudge,.wire-cutaway');
   if(!target)return;
@@ -963,7 +966,7 @@ function init(){
 
 
 import {buildBike,handleBike as bikeAction,stopBike as bikeStop} from './bike.js?v=wires-20261226';
-import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=lantern-1';
+import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=lantern-20261227';
 import {isLab,readBay} from './bay/simulation.js';
 function bikeLab(){
   buildBike(activeMission?activeMission.kit:profiles[player].bike,{
@@ -980,6 +983,7 @@ function bayLab(labId){
   buildBay(profiles[player].bay,{
     player:profiles[player].id,
     save:persist,modal:dialogBox,
+    silence,signal:(level,on)=>{if(sound)playSignal(level,on)},
     effect:kind=>{if(sound)kind==='won'?continuityBeep():clickSound(true)}
   },labId);
 }

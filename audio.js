@@ -52,6 +52,48 @@ export function silence(){
   if(!context)return;
   for(const key of active.keys())stop(context.currentTime,key);
 }
+
+// Filtered static and a single test tone let children hear Pip's signal
+// emerge from the interference. Both use the workbench's mute/stop path.
+function radioHiss(){
+  const source=context.createBufferSource(), filter=context.createBiquadFilter();
+  const gain=context.createGain();
+  const noise=context.createBuffer(1,context.sampleRate,context.sampleRate);
+  const samples=noise.getChannelData(0);
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+  source.buffer=noise;
+  source.loop=true;
+  filter.type='lowpass';
+  filter.frequency.value=3100;
+  gain.gain.value=0;
+  source.connect(filter).connect(gain).connect(master);
+  source.start();
+  return {wave:source,nodes:[source],gain};
+}
+export function playSignal(level,flashing){
+  if(!context||document.hidden)return;
+  const t=context.currentTime;
+  if(level!=null){
+    if(!active.has('hiss'))active.set('hiss',radioHiss());
+    const hiss=active.get('hiss');
+    if(hiss.level!==level){
+      hiss.level=level;
+      hiss.gain.gain.setTargetAtTime(level*.29,t,.025);
+    }
+  }
+  if(!active.has('signal')){
+    if(!flashing)return;
+    const tone=voice('signal','sine');
+    tone.wave.frequency.value=690;
+    active.set('signal',tone);
+  }
+  const tone=active.get('signal');
+  if(tone.on!==flashing){
+    tone.on=flashing;
+    tone.gain.gain.setTargetAtTime(flashing ? .17 : 0,t,.009);
+  }
+}
+
 export function playCircuit(circuit,result,audible){
   if(!context)return;
   if(!audible||document.hidden){silence();return}

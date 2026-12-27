@@ -5,7 +5,7 @@ import {choices, slider, limit, fixed, pct, degrees} from './controls.js';
 export const solar = {
   go: 'Charge', goal: 'Store 60 J in the radio battery.',
   hint: 'Try 3 panels, a 60° tilt and clear skies. Turn the radio off while it charges.',
-  lesson: 'A panel makes the most power when sunlight hits it straight on. Turn the radio off and more of that power goes into the battery.',
+  lesson: 'A watt (W) is one joule (J) of energy each second. Point the panels at the sun, then turn the radio off. Watch how many more joules the battery gets each second.',
   controls: [
     choices('panels', 'Solar panels', 1, [1, 2, 3], ['1 panel', '2 panels', '3 panels'],
       'Each panel can make up to 6 watts. The panels are wired in parallel so their currents add together.'),
@@ -43,7 +43,7 @@ export const solar = {
 export const radio = {
   go: 'Listen', goal: 'Tune to 96 MHz. Stay clear for 3 seconds.',
   hint: 'Raise the tall aerial. Pick the narrow filter and 2× gain. Tune to 96 MHz, then listen.',
-  lesson: 'The aerial catches lots of signals. Tuning picks a station, a filter keeps its neighbours out and too much gain can distort the sound.',
+  lesson: 'The aerial catches lots of stations. A filter keeps the neighbours out. Listen for two short beeps and one long one as Pip’s signal rises above the noise.',
   controls: [
     choices('aerial', 'Aerial', 0.28, [0.28, 0.6, 1], ['Short', 'Half', 'Tall'],
       'This aerial picks up more of the radio wave as you extend it. A weak signal can get lost in the hiss.'),
@@ -88,7 +88,7 @@ export const radio = {
 export const wind = {
   go: 'Generate', goal: 'Store 6,000 J in the boat battery.',
   hint: 'Use the 4 m rotor and a 20° blade angle. Connect the high load in a strong wind.',
-  lesson: 'The rotor can spin without making electrical power if the generator is disconnected. A load slows it down and lets energy flow into the pack.',
+  lesson: 'RPM counts turns per minute. With the generator off, the blades can spin quickly but make no power. Connect a load and watch the speed fall as the battery fills.',
   controls: [
     choices('diameter', 'Rotor width', 2, [2, 3, 4], ['2 m', '3 m', '4 m'],
       'Twice the width sweeps through four times as much air. A bigger rotor can catch more power.'),

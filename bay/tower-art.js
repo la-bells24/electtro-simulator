@@ -101,6 +101,7 @@ function droneScene() {
       ${many(9,i=>`<path d="M126 ${360-i*30}h${i%2?21:29}" stroke="${i>=5&&i<=7?'#8affdf':'#e9f6ff'}"/>`)}
       <path data-bit="pointer" d="M165 0l25-12v24Z" fill="#ffd453"/>
       <ellipse data-bit="shadow" cx="365" cy="386" rx="110" ry="9" stroke="none" fill="#132849" opacity=".55"/>
+      <path data-bit="delivery" fill="none" stroke="#fff2ab" stroke-width="4" stroke-dasharray="7 6"/>
       <g data-bit="drone">
         <g data-bit="air" fill="none" stroke="#b8faff" stroke-width="5" stroke-dasharray="12 19">
           ${many(3,i=>`<path d="M${85+i*20}-38v80M${-85-i*20}-38v80"/>`)}
@@ -124,6 +125,11 @@ function drawDrone(a,k,s,r,t,reduce) {
   const y = 360-s.height*30;
   a('pointer','transform',`translate(0 ${y})`);
   a('drone','transform',`translate(365 ${y})`);
+  // Slide the lamp along the tower's cable during the steady hover.
+  const travel = reduce ? 0 : s.hold / 2;
+  a('delivery','opacity',travel>0 && !s.done ? 0.9 : 0);
+  a('delivery','d',`M365 ${y}L708 114`);
+  a('payload','transform',`translate(${343*travel} ${(114-y)*travel}) scale(${1-0.2*travel})`);
   a('payload','opacity',s.done?0:1);
   a('installed','opacity',s.done?1:0);
   a('air','opacity',s.time && !s.done?Math.min(0.76,r.watts/360):0);

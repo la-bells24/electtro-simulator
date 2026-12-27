@@ -6,7 +6,7 @@ import {choices, lever, limit, fixed, fraction, volts, voltLabels} from './contr
 export const crane = {
   go: 'Start crane', goal: 'Lift the 40 kg pack, slide across, then lower it.',
   hint: 'Set 24 V, a 5 cm drum and 2 ropes. Start on Lift. At the top choose Across. Over the boat choose Lower.',
-  lesson: 'A small drum or extra rope strands let a motor lift a heavier load. They also make it travel more slowly.',
+  lesson: 'Newtons (N) measure a push or pull. The crane’s pull must beat the weight. A smaller drum or more rope strands can lift a heavier load, but the rope moves more slowly.',
   controls: [
     choices('voltage', 'Motor supply', 12, volts, voltLabels,
       'More voltage increases how hard this motor can turn. A brake holds the pack safely if the motor stalls.'),
@@ -56,7 +56,7 @@ export const crane = {
 export const boat = {
   go: 'Cast off', goal: 'Cross 24 m. Dock at 1.2 m/s or less.',
   hint: 'Use 360 W, the cruise propeller and a calm tide. Travel at Full. At the yellow buoy, switch to Slow for a gentle landing.',
-  lesson: 'The propeller pushes water back to move the boat forward. Water pushes back harder as speed rises. Slowing early gives the boat room to stop.',
+  lesson: 'At 1 m/s, the boat travels one metre each second. The propeller pushes water back to move the boat forward. Even after you slow the motor, the boat keeps gliding.',
   controls: [
     choices('motor', 'Boat motor', 180, [180, 360, 540], ['180 W', '360 W', '540 W'],
       'A stronger motor can push harder against a tide. Running at full power drains the battery faster.'),
@@ -117,7 +117,7 @@ export const boat = {
 export const pump = {
   go: 'Pump out', goal: 'Empty 60 L of water from the workshop.',
   hint: 'Close the leak. Use a 24 V motor, the 36 mm hose and the lowest outlet.',
-  lesson: 'Lifting water takes energy. Raising the outlet leaves less pressure to drive water along the hose. A wider hose lets more water through.',
+  lesson: 'Compare litres per second (L/s). If the pump removes 5 L each second and the leak adds 2 L, the water level falls by 3 L each second. A wider hose lets more water through.',
   controls: [
     choices('voltage', 'Pump motor', 12, volts, voltLabels,
       'A faster pump can push water higher. If it spins too slowly the water never reaches the outlet.'),
