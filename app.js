@@ -41,7 +41,7 @@ function setup(){
   $('#sound').innerHTML=icon('audio');
   partsBox();
 }
-import { powerStation, updateSupply, drawDevices, updateDevices, drawCircuit, updateWireReadings, pinName, previewWire, showBurst, showReplacement } from './bench-view.js?v=wires-20261226';
+import { powerStation, updateSupply, drawDevices, updateDevices, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, showBurst, showReplacement } from './bench-view.js?v=readings-20261227';
 
 let selectedPin=null, selectedWire=null, cableDraft=null, probes=null;
 let simulationStep=0, simulationTimer=null, scopeTimer=null, wiggleTimer=null, wireWiggle=null;
@@ -108,7 +108,7 @@ function render(full=true,tick=false){
       .map(([ic,name],i)=>`<button class="meter" data-action="meter" data-i="${i}"><i>${icon(ic,32)}</i><span>${name}<strong></strong></span></button>`).join('')+
       `<button class="open-meter" data-action="probes" aria-label="Test probes" title="Use multimeter probes">${meterIcon}<span>Probes</span></button>`;
   }
-  const values=[voltage(result.voltage),decimal(result.current,3)+' A',decimal(result.power,2)+' W'];
+  const values=supplyReadings();
   $$('#meters strong').forEach((el,i)=>el.textContent=values[i]);
   if(!tick||applied.burnt.length||before.trip!==result.trip||before.short!==result.short)guide();
   if(dialog.open){
@@ -231,7 +231,8 @@ function guide(){
     title='You made a circuit!';copy='White dots show the direction of current. Tap a wire to check its connection.';action='wireList';label='Wires';
   }else if(wiring==='series'&&loads.length>1){
     title='One path in series';
-    copy='The same current flows through every part. They share '+voltage(volts)+' between them.';
+    copy=result.loss>0?'The amps match everywhere. Some of the voltage drops across the wires.':
+      'The same current flows through every part. They share '+voltage(volts)+' between them.';
     action='meter';label='See volts';
   }else if(result.current<1e-6){
     title='No current is flowing';copy=off>=0?'Tap a part to turn it back on.':'Try raising the voltage. An LED needs enough push to light up.';
@@ -357,7 +358,8 @@ function repairPrompt(i){
     <div class="repair-parts">${illustration(p.kind,'old',true,true,true)}
       ${icon('next',32)}${illustration(p.kind,'new',true)}</div>
     <p>This <b>${voltage(spec.volts)} ${name}</b> got <b>${failureVolts(p)}</b>.
-    ${p.kind==='led'?'The LED got too hot and stopped working.':'The tiny wire inside got too hot and broke.'}</p>
+    ${p.kind==='led'?'The LED got too hot and stopped working.':'The tiny wire inside got too hot and broke.'}
+    The gap stops current, so this light now uses 0 W.</p>
     <p>${high?'Lower the supply to protect the new '+name+'.':'The supply is set to '+voltage(circuit.voltage)+'. Your wires can stay in place.'}</p>
     <button class="primary wide" data-action="${high?'repairVoltage':'replace'}" data-i="${i}">
       ${icon(high?'bolt':'reset',20)} ${high?'Set to '+voltage(limit):'Replace '+name}
@@ -430,7 +432,9 @@ function connect(pin){
 }
 function focusPin(i){$('[data-pin="'+i+'"]')?.focus({preventScroll:true})}
 
-const numberAmps=n=>Math.abs(n)<1e-7?'0 A':Math.abs(n)<.1?decimal(Math.abs(n)*1000,1)+' mA':decimal(Math.abs(n),3)+' A';
+function supplyReadings(){
+  return partReadings({volts:result.voltage,amps:result.current,watts:result.power});
+}
 function details(i){
   const p=circuit.loads[i], spec=PARTS[p.kind];
   const speaker=p.kind==='speaker'?`<div class="adjust"><label for="pitch">Pitch <output id="hz">${p.pitch||440} Hz</output></label>
@@ -455,20 +459,21 @@ function updatePartDetails(){
   const i=Number(live.dataset.index),p=circuit.loads[i],r=result.parts[i],spec=PARTS[p.kind];
   const rotor=spec.rpm?`<div class="reading">${icon('reset')} ${r.rpm?Math.abs(r.rpm)+' rpm · '+(r.rpm<0?'Reverse':'Forward'):'Stopped'}</div>`:'';
   const note=r.over?'Too much voltage. The supply cut the power.':r.reversed?'Swap the wires. This part only works one way.':
-    !p.on?'This switch is open.':r.running?'Working':r.amps?'Needs more voltage to start.':'No current';
-  live.innerHTML=`<div class="part-readings"><span>Voltage<b>${voltage(r.volts)}</b></span><span>Current<b>${numberAmps(r.amps)}</b></span><span>Power<b>${decimal(r.watts,3)} W</b></span></div>
+    !p.on?'The open switch stops current.':r.running?'Working':r.amps?'Needs more voltage to start.':'No current';
+  const [volts,amps,watts]=partReadings(r);
+  live.innerHTML=`<div class="part-readings"><span>Voltage<b>${volts}</b></span><span>Current<b>${amps}</b></span><span>Power<b>${watts}</b></span></div>
     <div class="reading-row"><span>${note}</span>${rotor}</div>`;
 }
 function meterInfo(i=0){
   const info=[
     ['Voltage','Volts (V) tell us how hard the supply pushes charge. A poor connection can use up some of the voltage before it reaches a part.'],
     ['Current','Amps (A) tell us how much charge flows each second. Try a loose connection. When the two ends lose contact, the current through that wire falls to zero.'],
-    ['Power','Watts (W) tell us how fast a part uses energy. A bad contact can turn some of the supply’s power into heat.']
+    ['Power','Watts (W) tell us how fast a part uses energy. Multiply its volts by its amps to find watts. A loose wire can turn some power into heat.']
   ];
   dialogBox(info[i][0],`<p>${info[i][1]}</p><table>
     <thead><tr><th>Part</th><th>Volts</th><th>Amps</th><th>Watts</th></tr></thead>
     <tbody id="meter-data" data-meter="${i}"></tbody></table>
-    <p class="small">Readings are rounded. A wire can have voltage across a gap even when no current flows.</p>
+    <p class="small">Readings are rounded. A gap can have voltage across it even when no current flows.</p>
     <button class="secondary wide" data-action="probes">${icon('energy')} Use test probes</button>
     <button class="primary wide" data-action="dismiss">Back to my circuit</button>`);
   updateMeterTable();
@@ -476,10 +481,9 @@ function meterInfo(i=0){
 function updateMeterTable(){
   const table=$('#meter-data');
   const i=Number(table.dataset.meter);
-  const values=p=>[decimal(p.volts)+' V',numberAmps(p.amps),decimal(p.watts,3)+' W'];
-  const rows=circuit.loads.map((p,j)=>[PARTS[p.kind].name,...values(result.parts[j])]);
-  for(const w of result.leads)if(w.cable||fault(w)&&!findingBreak())rows.push(['Wire '+(w.index+1)+' · '+wireTitle(circuit,w),...values(w)]);
-  rows.push(['Supply',...values({volts:result.voltage,amps:result.current,watts:result.power})]);
+  const rows=circuit.loads.map((p,j)=>[PARTS[p.kind].name,...partReadings(result.parts[j])]);
+  for(const w of result.leads)if(w.cable||fault(w)&&!findingBreak())rows.push(['Wire '+(w.index+1)+' · '+wireTitle(circuit,w),...partReadings(w)]);
+  rows.push(['Supply',...supplyReadings()]);
   table.innerHTML=rows.map(row=>'<tr>'+row.map((x,j)=>`<td class="${i+1===j?'highlight':''}">${x}</td>`).join('')+'</tr>').join('');
 }
 
@@ -492,7 +496,7 @@ function useProbes(){
   selectedPin=null;
   probes=newMeter(activeMission?.meter);
   render(false);
-  $('#probe-panel').scrollIntoView({block:'nearest',behavior:'instant'});
+  keepExperimentVisible();
 }
 function probeAction(pin){
   if(!probes)return;
@@ -521,7 +525,7 @@ function inspectWire(index){
 }
 // On short phones keep the parts, tool, and challenge goal together.
 function keepExperimentVisible(){
-  const panel=$(activeMission?'#guide':'#wire-panel').getBoundingClientRect();
+  const panel=$(activeMission?'#guide':probes?'#probe-panel':'#wire-panel').getBoundingClientRect();
   const stage=$('#stage').getBoundingClientRect();
   if(panel.bottom>innerHeight-6||stage.top<0)
     window.scrollBy({top:Math.min(panel.bottom-innerHeight+6,stage.top+(activeMission?20:8)),behavior:'instant'});
@@ -584,8 +588,9 @@ function help(){
     <li>${icon('plus')}<span><b>Pick a part.</b> Tap or drag up to four parts from the box. Use the arrows to find more.</span></li>
     <li>${icon('bolt')}<span><b>Change the voltage.</b> Turn the dial, tap + and −, or tap the big number for the slider.</span></li>
     <li>${icon('reset')}<span><b>POP!</b> A bulb or LED burns out above its limit. Turn down the voltage and tap <b>Replace</b> to fit a new one.</span></li>
-    <li>${icon('power')}<span><b>Tap a part</b> to turn it on or off. Tap its name to see readings or change a setting.</span></li>
-    <li>${icon('parallel')}<span><b>Parallel</b> gives each part its own path. <b>Series</b> makes a single loop.</span></li>
+    <li>${icon('power')}<span><b>Tap a part</b> to turn it on or off. Tap its name to change a setting.</span></li>
+    <li>${icon('energy')}<span><b>Read the numbers</b> under each part. V means volts, A means amps and W means watts. Multiply volts by amps to find watts.</span></li>
+    <li>${icon('parallel')}<span><b>Parallel</b> gives each part its own path. With good wires, the volts match. <b>Series</b> makes a single loop. The amps match all the way around.</span></li>
     <li>${icon('wire')}<span><b>Wire it</b> lets you join two dots. Remove a wire from its Cable menu.</span></li>
     <li>${icon('tune')}<span><b>Check wires.</b> Tap a wire. In the picture, pull it left to loosen it or push it right to tighten. Try Cable to change the length and thickness.</span></li>
     <li>${icon('energy')}<span><b>Test probes.</b> Tap the yellow meter. Pick two dots or tap a wire. Read volts with the power on. Switch it off before checking resistance.</span></li>
@@ -779,6 +784,13 @@ function dispatch(btn,event){
     default:if(scene==='bike')bikeAction(btn);else if(scene==='bay')bayAction(btn);
   }
 }
+function handleClick(e){
+  const btn=e.target.closest('[data-action]');
+  if(!btn||btn.disabled)return;
+  if(performance.now()<ignoreClickUntil&&e.detail>0){ignoreClickUntil=0;return}
+  if(sound||btn.dataset.action==='sound')enableAudio();
+  dispatch(btn,e);
+}
 function openSwitch(){
   const i=circuit.loads.findIndex(p=>p.kind==='toggle'&&p.on);
   if(i>=0)togglePart(i);
@@ -932,13 +944,13 @@ function attach(){
   document.addEventListener('keydown',keyDown);
   document.addEventListener('input',adjust);
   document.addEventListener('change',()=>{activeInput=null});
-  document.addEventListener('click',e=>{
-    const btn=e.target.closest('[data-action]');
-    if(!btn||btn.disabled)return;
-    if(performance.now()<ignoreClickUntil&&e.detail>0){ignoreClickUntil=0;return}
-    if(sound||btn.dataset.action==='sound')enableAudio();
-    dispatch(btn,e);
+  // A direct listener lets touch browsers recognize the wire as a tap target
+  // instead of redirecting a precise tap to a nearby part or caption.
+  $('#wires').addEventListener('click',e=>{
+    e.stopPropagation();
+    handleClick(e);
   });
+  document.addEventListener('click',handleClick);
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){silence();if(scene==='bike')bikeStop();if(scene==='bay')stopBay()}
     else audio();

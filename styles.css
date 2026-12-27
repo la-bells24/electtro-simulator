@@ -119,9 +119,23 @@ main{padding-block:var(--space)}
 .device{--moving:0;--glow:0;display:flex;justify-content:center;container-type:inline-size}
 .device .item{inset:0 0 9%;width:100%;height:100%;border-radius:32%}
 .device .drawing{width:100%;height:100%;filter:drop-shadow(0px 5px 0 #132c501a)}
-.device .caption{top:calc(100% + 6px);gap:4px;padding:6px 11px 7px;background:#fff;border-radius:14px;color:var(--ink);white-space:nowrap;box-shadow:0 2px 0 #d7e6fa;border:1.6px solid #d0e1f6}
-.caption strong{font:550 clamp(13px,8.4cqw,19px) var(--round)}
+.device .caption{top:calc(100% + var(--caption-gap));width:var(--caption-width);height:var(--caption-height);container-type:inline-size;
+  z-index:2;display:flex;flex-direction:column;gap:3px;padding:4px;background:#fff;border-radius:13px;color:var(--ink);white-space:nowrap;box-shadow:0 2px 0 #d7e6fa;border:1.6px solid #c8def6}
+.caption-name{display:flex;align-items:center;justify-content:center;gap:4px;line-height:1}
+.caption strong{font:600 clamp(11px,9cqw,18px)/1.1 var(--round)}
 .caption svg{stroke-width:3;color:#56769a}
+.part-values{display:flex;width:100%;gap:3px;font:900 clamp(10.5px,7.6cqw,16px)/1.1 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.part-values span{flex:1 0 auto;text-align:center;padding:4px 0;border-radius:7px}
+.part-values [data-quantity=volts]{background:#fff1c1;color:#834900}
+.part-values [data-quantity=amps]{background:#deefff;color:#0757ad}
+.part-values [data-quantity=watts]{background:#f0e7ff;color:#6532b4}
+.stack-values .device .caption{border-radius:10px;padding:3px;gap:3px}
+.stack-values .caption-name strong{font-size:clamp(10px,17cqw,14px)}
+.stack-values .part-values{flex-direction:column;gap:2px;font-size:clamp(10.5px,18cqw,13px)}
+.stack-values .part-values span{padding:2px 0;border-radius:5px}
+@container (max-width:87px){
+  .caption-name .icon{display:none}
+}
 .remove{width:30px;height:30px;right:-8px;top:-3px;border-radius:50%;background:white;box-shadow:0 2px #d3e3f7;border:1.6px solid #d2e3f7;color:#476586}
 .remove svg{stroke-width:3}
 .off-marker{display:none;bottom:23%;border-radius:30px;font-weight:900;background:#253e60;color:white;padding:4px 9px;align-items:center;gap:4px}
@@ -202,7 +216,6 @@ main{padding-block:var(--space)}
   .edits button span{display:none}
   .modes button{padding-inline:9px}
   .modes button svg{width:16px}.meter{gap:8px}
-  .caption{padding:4px 7px}
 }
 @media(max-height:735px) and (min-width:881px){
   :root{--bar:68px;--space:14px}
@@ -270,10 +283,8 @@ main{padding-block:var(--space)}
   .tip-next{width:29px;height:29px}.tip-next svg{width:17px}
   .bubble button:not(.tip-next){font-size:14px;height:36px;padding:0 9px}
   .device .remove{width:25px;height:25px;right:-5px;top:-4px}
-  .device .caption{padding:4px 6px;gap:1px;top:calc(100% + 2px);border-radius:9px}
+  .device .caption{padding:3px;gap:3px;border-radius:10px}
   .device .caption svg{width:13px}
-  [data-count="4"] .caption strong{font-size:clamp(10px,2.75vw,13px)}
-  [data-count="4"] .caption svg{display:none}
   [data-count="4"] .remove{width:21px;height:21px;top:-17px}
   [data-count="3"] .remove{top:-10px}
   #meters{padding:8px 0;gap:0;border-radius:13px}
@@ -436,7 +447,7 @@ tr:last-child td{font-weight:950}
 
 /* A single pop leaves a broken, non-conducting bulb in the same socket. */
 .burnt .item .drawing{filter:drop-shadow(0 5px 0 #1224441f)}
-.device .repair{background:#fff1d4;border:2px solid #ffb43f;color:#983b00;box-shadow:0 3px #f0ba68;gap:6px}
+.device .repair{background:#fff1d4;border:2px solid #ffb43f;color:#983b00;box-shadow:0 3px #f0ba68}
 .device .repair svg{color:#b34900;stroke-width:2.65}
 .device .repair:hover{background:#ffe09a;color:#783000;border-color:#ef870c}
 .burn-burst{position:absolute;width:100%;aspect-ratio:1;top:-9%;overflow:visible;pointer-events:none;z-index:3;animation:popFade 1.5s ease-in-out both}
@@ -478,11 +489,6 @@ tr:last-child td{font-weight:950}
 .repair-parts>.icon{color:var(--blue)}
 .repair-parts+p{margin-bottom:10px}
 .bubble.burn-note .secondary{background:#ffdc88;border-color:#ebaa35;color:#7d3304;box-shadow:0 2px #eeb04f}
-@container (max-width:115px){
-  .device .caption{padding:4px;gap:1px}
-  .device .caption strong{font-size:clamp(10px,11.3cqw,13px)}
-  .device .caption .icon{display:none}
-}
 @media(prefers-reduced-motion:reduce){
   .burn-burst .smoke,.burn-burst .ember,.burn-burst .shockwave{display:none}
 }

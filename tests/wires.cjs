@@ -41,6 +41,7 @@ async function run(browser,size){
   const text=s=>el(s).innerText();
   const action=a=>click('[data-action="'+a+'"]');
   const check=(s,expected)=>text(s).then(t=>assert.equal(t,expected,s));
+  const partValues=i=>page.locator('.device[data-index="'+i+'"] .part-values span').allTextContents();
   const timers=async count=>assert.equal(await page.evaluate(()=>liveTimers()),count,'active wire timers');
   const testPin=n=>click('[data-test-pin="'+n+'"]');
   const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('spark-lab-v1')).profiles[0].build);
@@ -101,8 +102,17 @@ async function run(browser,size){
     await check('#wire-amps','0.5 A');await check('#wire-heat','0 W');await timers(1);
     await drag(.72,.5,async()=>{
       await check('#wire-state','Weak contact');
-      const value=parseFloat(await text('#wire-amps'));
-      assert.ok(value>0&&value<.5);
+      // Touch events can keep arriving during the drag. Compare both
+      // displays in one browser frame so they describe the same contact.
+      const [wire,volts,amps,watts]=await page.evaluate(()=>[
+        document.querySelector('#wire-amps').textContent,
+        ...Array.from(document.querySelectorAll('.device[data-index="0"] .part-values span'),el=>el.textContent)
+      ]);
+      assert.equal(amps,wire);
+      assert.ok(parseFloat(amps)>0&&parseFloat(amps)<.5);
+      assert.ok(parseFloat(volts)>0&&parseFloat(volts)<12);
+      assert.ok(parseFloat(watts)>0&&parseFloat(watts)<6);
+      assert.deepEqual(await partValues(1),['12 V','0.25 A','3 W']);
       assert.ok(parseFloat(await text('#wire-heat'))>0);
     });
     await timers(2);
@@ -124,7 +134,10 @@ async function run(browser,size){
     await action('dismiss');
     await drag(.62,.17);await timers(1);await check('#wire-state','Unplugged');
     await check('#wire-drop','12 V');await check('#wire-amps','0 A');
+    assert.deepEqual(await partValues(0),['0 V','0 A','0 W']);
+    assert.deepEqual(await partValues(1),['12 V','0.25 A','3 W']);
     await drag(.2,.76);await check('#wire-state','Tight connection');await check('#wire-amps','0.5 A');
+    assert.deepEqual(await partValues(0),['12 V','0.5 A','6 W']);
     await click('[data-contact="loose"]');await action('save');await action('saveNew');
     await page.reload();await timers(1);
     await click('.wire-flag');await check('.wire-cutaway strong','Wiggle!');
@@ -145,6 +158,7 @@ async function run(browser,size){
     await click('[data-field="area"][data-value="0.05"]');
     await check('#cable-ohms','56.4 Ω');await action('applyCable');
     await check('#wire-ohms','56.4 Ω');
+    assert.deepEqual(await partValues(0),['3.58 V','0.149 A','0.535 W']);
     await action('closeWire');await timers(0);
     await click('.open-meter');await check('#test-value','12.00 V');
     await testPin(2);await testPin(3);await check('#test-value','3.58 V');

@@ -4,6 +4,23 @@
 
 Build a circuit, turn the dial, and watch the parts respond. This is a screen-only playground for children. Ask an adult for help with real electronics.
 
+## Compare series and parallel
+
+Every part on the workbench shows **volts (V)** in yellow, **amps (A)** in blue and **watts (W)** in purple. The three large meters below the circuit show the supply readings. Tap one to compare all the parts and see any power lost in the wires.
+
+Try the starter circuit at 12 V. Tap **Series** and **Parallel** to switch between these readings.
+
+| Wiring | Part | Volts | Amps | Watts |
+| --- | --- | ---: | ---: | ---: |
+| Parallel | Big bulb | 12 V | 0.5 A | 6 W |
+| Parallel | Desk fan | 12 V | 0.25 A | 3 W |
+| Series | Big bulb | 4 V | 0.167 A | 0.667 W |
+| Series | Desk fan | 8 V | 0.167 A | 1.333 W |
+
+In parallel, both parts get the full 12 V through the short starter wires. Their currents add up to 0.75 A. In series, the same current passes through both parts and their voltages add up to 12 V. Multiply volts by amps to get watts. The simulator calculates power before rounding the numbers for display.
+
+Try switching off the bulb. Voltage can still appear across the gap, but the bulb draws 0 A and uses 0 W. Watch what happens to the fan in each mode.
+
 ## Bring Pip Home
 
 On Lantern Night, Sparky flashes his bike light at Pip, the little mail boat. Two short flashes, one long. Pip always blinks back. Tonight the lighthouse is dark, and a faint light is blinking far out in the fog.
@@ -54,7 +71,7 @@ Try the same two **small** bulbs in series at 12 V on the workbench. Each gets 6
 ## Explore
 
 - **Workbench** has a 0–48 V DC supply, 16 parts, and room for four parts at a time. Tap parts to add them. Use automatic series or parallel wiring, or join the terminals by hand in **Wire it**.
-- Tap the voltage display to use presets and a slider. The orange dial also works with the arrow keys. Tap a part’s name for readings or adjustments. The three meters show readings for the whole circuit and for each part.
+- Tap the voltage display to use presets and a slider. The orange dial also works with the arrow keys. Tap a part’s name or its numbers for details and adjustments.
 - **Bike Lab** lets you add a motor, battery, and controller. Change gears and slopes to see how the speed, torque, and estimated range change.
 - **Story Labs** has nine machines to try on Lantern Night. You can hear Pip’s radio signal and the lighthouse flashes. All the clues are also visible with sound off.
 - **Challenges** offers 18 experiments with hints and stars. Challenge circuits are separate from the main workbench.

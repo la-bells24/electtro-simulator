@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PARTS, bench, part, solve, applyPower, safeVoltage, repairLimit, readBench, removePart} from '../circuit.js';
+import {partReadings} from '../bench-view.js';
 import {advance, attached, bikeSettings, estimate} from '../bike-model.js';
 import {lessons} from '../lessons.js';
 
@@ -8,6 +9,27 @@ function near(actual,expected,tolerance=1e-6) {
   assert.ok(Math.abs(actual-expected)<tolerance,`Expected ${expected}, got ${actual}`);
 }
 const hand=(keys,pairs,v=12)=>({...bench(keys,v,'wire'),wires:pairs});
+
+test('Readings distinguish a tiny current from a gap and use magnitudes for reversed wires',()=>{
+  const c=bench(['led','resistor','resistor','resistor'],2,'series');
+  for(const p of c.loads.slice(1))p.ohms=192;
+  assert.deepEqual(partReadings(solve(c).parts[1]),['0.06 V','<0.001 A','<0.001 W']);
+  c.loads[1].on=false;
+  assert.deepEqual(partReadings(solve(c).parts[1]),['2 V','0 A','0 W']);
+  const reversed=hand(['motor'],[[0,3],[1,2]],6);
+  assert.deepEqual(partReadings(solve(reversed).parts[0]),['6 V','0.4 A','2.4 W']);
+});
+
+test('Two matching bulbs share the voltage in series and split the supply current in parallel',()=>{
+  const c=bench(['bulb','bulb'],6,'series');
+  const series=solve(c);
+  for(const p of series.parts)assert.deepEqual(partReadings(p),['3 V','0.1 A','0.3 W']);
+  c.wiring='parallel';
+  const parallel=solve(c);
+  for(const p of parallel.parts)assert.deepEqual(partReadings(p),['6 V','0.2 A','1.2 W']);
+  near(parallel.current,.4);
+  near(parallel.power,2.4);
+});
 
 test('Starter circuit matches the workbench illustration',()=>{
   const r=solve(bench());

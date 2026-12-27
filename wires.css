@@ -310,3 +310,13 @@
   .wire-scope .scope-plot{height:26px}
   .bench-main{gap:7px}
 }
+
+/* Fit the parts, their live readings, and the supply above any open tool. */
+@media(max-width:590px){
+  .bench-main .board{flex:1 0 auto}
+  #stage{min-height:365px}
+  #stage.stack-values{min-height:390px}
+}
+@media(max-width:590px) and (max-height:680px){
+  .board.inspecting #stage:not(.stack-values){min-height:336px}
+}
