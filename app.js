@@ -1,20 +1,16 @@
 import { PARTS, bench, solve, applyPower, canBurn, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=wires-20261226';
-import { illustration } from './art.js?v=wires-20261226';
-import { icon, star, boxIcon, buddy } from './icons.js?v=lantern-20261227';
-import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=wires-20261226';
+import { illustration } from './art.js?v=workshop-20261229';
+import { icon, star, buddy } from './icons.js?v=lantern-20261227';
+import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=workshop-20261229';
 import { setLead, removeLead, contactAt, STEP_MS } from './leads.js?v=wires-20261226';
-import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=wires-20261226';
+import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=workshop-20261229';
+
+import {buildMeters,updateMeters} from './instruments.js?v=workshop-20261229';
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const storeKey='spark-lab-v1';
-let circuit=bench(), result=solve(circuit), page=0, sound=true;
-const pocket=matchMedia('(max-width:730px)');
-function partPages(){
-  const size=pocket.matches?4:8;
-  return Array.from({length:Math.ceil(Object.keys(PARTS).length/size)},(_,i)=>Object.keys(PARTS).slice(i*size,(i+1)*size));
-}
-pocket.addEventListener('change',()=>{page=0;partsBox()});
+let circuit=bench(), result=solve(circuit), sound=true;
 let history=[], future=[], scene='bench';
 const decimal=(n,d=2)=>String(Number(n.toFixed(d)));
 const voltage=v=>decimal(v,1)+' V';
@@ -22,26 +18,48 @@ const voltage=v=>decimal(v,1)+' V';
 const failureVolts=p=>voltage(p.burntAt)===voltage(PARTS[p.kind].volts)?
   'over '+voltage(PARTS[p.kind].volts):voltage(p.burntAt);
 
-function partsBox() {
-  const pages=partPages();
-  $('#page-number').textContent=(page+1)+' / '+pages.length;
-  $('#parts').innerHTML=pages[page].map(key=>{
-    const p=PARTS[key];
-    return `<button data-action="add" data-kind="${key}" class="part-tile" title="Add ${p.name}">
-      <span class="plus">${icon('plus',15)}</span>
-      ${illustration(key,'tile-'+key,true)}
-      <strong>${p.name}</strong><small>${p.type==='resistor'?p.ohms+' Ω':p.type==='switch'?'On / Off':voltage(p.volts)}</small>
-    </button>`;
-  }).join('');
+function partsBox(open){
+  const box=$('#toolbox');
+  if(!open&&box.hidden)return;
+  if(open&&!$('#parts').children.length){
+    $('#parts').innerHTML=Object.entries(PARTS).map(([key,p])=>{
+      const rating=p.type==='resistor'?p.ohms+' Ω':p.type==='switch'?'On / Off':voltage(p.volts);
+      return `<button data-action="add" data-kind="${key}" class="part-tile" title="Add ${p.name}">
+        ${illustration(key,'tile-'+key,true)}
+        <strong>${p.name}</strong><small>${rating}</small>
+      </button>`;
+    }).join('');
+  }
+  const restoreFocus=!open&&box.contains(document.activeElement);
+  $('#parts-key').setAttribute('aria-expanded',String(open));
+  box.hidden=!open;
+  if(open){
+    box.scrollTop=0;
+    box.querySelector('.part-tile').focus({preventScroll:true});
+    box.scrollIntoView({block:'nearest'});
+  }else if(restoreFocus)$('#parts-key').focus({preventScroll:true});
+}
+
+// Engraved component keys give quick access to common experiments.
+function quickParts(){
+  const bulb='<circle cx="20" cy="13" r="10"/><path d="m13 6 14 14M27 6 13 20M1 13h9m20 0h9"/>';
+  return [
+    ['bulb','6 V bulb',bulb],['lamp','12 V bulb',bulb],
+    ['motor','Motor','<circle cx="20" cy="13" r="11"/><path d="M1 13h8m22 0h8M15 18V8l5 7 5-7v10"/>'],
+    ['fan','Fan','<circle cx="20" cy="13" r="11"/><circle cx="20" cy="13" r="2"/>'+[0,120,240].map(a=>`<path transform="rotate(${a} 20 13)" fill="currentColor" d="M19 11Q14 5 20 5Q25 5 21 11Z"/>`).join('')]
+  ].map(([key,label,drawing])=>`<button class="part-tile" data-action="add" data-kind="${key}" title="Add ${PARTS[key].name}" aria-label="Add ${PARTS[key].name}, ${PARTS[key].volts} volts">
+    <svg viewBox="0 0 40 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${drawing}</svg>
+    <span>${label}</span></button>`).join('');
 }
 function setup(){
   $$('[data-icon]').forEach(btn=>btn.insertAdjacentHTML('afterbegin',icon(btn.dataset.icon)));
-  $('#box-title').insertAdjacentHTML('afterbegin',boxIcon);
+  $('#quick-parts').innerHTML=quickParts();
+  $('.open-meter').innerHTML=meterIcon+'<span>Probes</span>';
+  $('#meters').innerHTML=buildMeters();
   $('#score').innerHTML=star+'<span>0</span>';
   $('#sound').innerHTML=icon('audio');
-  partsBox();
 }
-import { powerStation, updateSupply, drawDevices, updateDevices, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, showBurst, showReplacement } from './bench-view.js?v=readings-20261227';
+import { powerStation, updateSupply, drawDevices, updateDevices, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, showBurst, showReplacement } from './bench-view.js?v=workshop-20261229';
 
 let selectedPin=null, selectedWire=null, cableDraft=null, probes=null;
 let simulationStep=0, simulationTimer=null, scopeTimer=null, wiggleTimer=null, wireWiggle=null;
@@ -103,13 +121,7 @@ function render(full=true,tick=false){
   if(probes){
     probes.reading=readProbes(circuit,result,probes,{step:simulationStep,wiggle:wireWiggle},()=>{if(sound)continuityBeep()});
   }
-  if(!$('#meters').children.length){
-    $('#meters').innerHTML=[['bolt','Voltage'],['current','Current'],['energy','Power']]
-      .map(([ic,name],i)=>`<button class="meter" data-action="meter" data-i="${i}"><i>${icon(ic,32)}</i><span>${name}<strong></strong></span></button>`).join('')+
-      `<button class="open-meter" data-action="probes" aria-label="Test probes" title="Use multimeter probes">${meterIcon}<span>Probes</span></button>`;
-  }
-  const values=supplyReadings();
-  $$('#meters strong').forEach((el,i)=>el.textContent=values[i]);
+  updateMeters($('#meters'),result,supplyReadings());
   if(!tick||applied.burnt.length||before.trip!==result.trip||before.short!==result.short)guide();
   if(dialog.open){
     updateList(result);
@@ -218,8 +230,8 @@ function guide(){
     action='wireTools';label='Inspect';tone='warning';
   }else if(wiring==='wire'&&result.current<1e-6){
     title='Build a loop';
-    copy='Tap + and a red dot. Then join the blue dot to −. Tap a wire to inspect it.';
-    if(result.parts.some(p=>p.reversed))copy='This part only works one way. Swap the wires on its red and blue dots.';
+    copy='Tap + and a red dot. Then join the black dot to −. Tap a wire to inspect it.';
+    if(result.parts.some(p=>p.reversed))copy='This part only works one way. Swap the wires on its red and black dots.';
     if(circuit.wires.length){action='wireList';label='Wires'}
     else{action='wireHelp';label='Show me'}
   }else if(wiring==='series'&&off>=0){
@@ -566,7 +578,7 @@ function wireList(){
 function wireHelp(){
   dialogBox('Make a loop',`<div class="explain">${illustration('lamp','how',true)}<p>Start with a big bulb. The two wires give the current a way out and a way back.</p></div>
     <ol><li>Tap the supply’s red +, then the bulb’s red dot.</li>
-    <li>Tap the bulb’s blue dot, then the supply’s blue −.</li>
+    <li>Tap the bulb’s black dot, then the supply’s black −.</li>
     <li>Turn on the power at 12 V. Watch it glow!</li></ol>
     <p class="small">You can also drag between two dots. Tap a wire to inspect it.</p>
     <button class="primary wide" data-action="wireStart">Try with one bulb</button>`);
@@ -585,7 +597,7 @@ function myBuilds(){
 function help(){
   dialogBox('How to play',`<div class="explain">${buddy()}<p>Hi, I’m Sparky! You can start with a circuit or build your own.</p></div>
     <ul class="steps">
-    <li>${icon('plus')}<span><b>Pick a part.</b> Tap or drag up to four parts from the box. Use the arrows to find more.</span></li>
+    <li>${icon('plus')}<span><b>Pick a part.</b> Tap + Parts to see all 16 parts. Tap a part to add it or drag it onto the desk. You can use four at once.</span></li>
     <li>${icon('bolt')}<span><b>Change the voltage.</b> Turn the dial, tap + and −, or tap the big number for the slider.</span></li>
     <li>${icon('reset')}<span><b>POP!</b> A bulb or LED burns out above its limit. Turn down the voltage and tap <b>Replace</b> to fit a new one.</span></li>
     <li>${icon('power')}<span><b>Tap a part</b> to turn it on or off. Tap its name to change a setting.</span></li>
@@ -593,7 +605,7 @@ function help(){
     <li>${icon('parallel')}<span><b>Parallel</b> gives each part its own path. With good wires, the volts match. <b>Series</b> makes a single loop. The amps match all the way around.</span></li>
     <li>${icon('wire')}<span><b>Wire it</b> lets you join two dots. Remove a wire from its Cable menu.</span></li>
     <li>${icon('tune')}<span><b>Check wires.</b> Tap a wire. In the picture, pull it left to loosen it or push it right to tighten. Try Cable to change the length and thickness.</span></li>
-    <li>${icon('energy')}<span><b>Test probes.</b> Tap the yellow meter. Pick two dots or tap a wire. Read volts with the power on. Switch it off before checking resistance.</span></li>
+    <li>${icon('energy')}<span><b>Test probes.</b> Tap Probes. Pick two dots or tap a wire. Read volts with the power on. Switch it off before checking resistance.</span></li>
     <li>${icon('bike')}<span><b>Bike Lab</b> lets you fit a motor kit and test your ride. Try <b>Challenges</b> to win stars.</span></li>
     <li>${icon('book')}<span><b>Story Labs</b> has nine machines. Help Sparky bring Pip home and light a lantern for each lab. You can change the controls while a machine runs.</span></li>
     </ul><p class="safety">Play on the screen. Never connect real wires to a wall socket or a battery by yourself. Ask a grown-up for help.</p>
@@ -604,6 +616,7 @@ function players(){
 }
 
 function switchScene(next,labId){
+  partsBox(false);
   if(activeMission)exitMission();
   if(scene==='bike')bikeStop();
   if(scene==='bay')stopBay();
@@ -647,12 +660,9 @@ function dispatch(btn,event){
       if(activeMission)exitMission();
       player=i;persistPlayer();break;
     case 'mode':changeMode(mode);break;
-    case 'prevParts':case 'nextParts':{
-      const count=partPages().length;
-      page=(page+(action==='nextParts'?1:-1)+count)%count;
-      partsBox();break;
-    }
-    case 'add':insert(kind);break;
+    case 'parts':partsBox($('#toolbox').hidden);break;
+    case 'closeParts':partsBox(false);break;
+    case 'add':partsBox(false);insert(kind);break;
     case 'replace':
       replaceLight(i);
       if(event.detail===0&&!dialog.open)$('.item[data-i="'+i+'"]')?.focus({preventScroll:true});
@@ -785,6 +795,7 @@ function dispatch(btn,event){
   }
 }
 function handleClick(e){
+  if(!e.target.closest("#toolbox,#parts-key"))partsBox(false);
   const btn=e.target.closest('[data-action]');
   if(!btn||btn.disabled)return;
   if(performance.now()<ignoreClickUntil&&e.detail>0){ignoreClickUntil=0;return}
@@ -796,8 +807,8 @@ function openSwitch(){
   if(i>=0)togglePart(i);
 }
 function persistPlayer(){
-  circuit=clone(profiles[player].build);history=[];future=[];page=0;selectedPin=null;tipIndex=0;
-  persist();partsBox();switchScene(scene);notify('Welcome, '+profiles[player].id+'!');
+  circuit=clone(profiles[player].build);history=[];future=[];selectedPin=null;tipIndex=0;
+  persist();switchScene(scene);notify('Welcome, '+profiles[player].id+'!');
 }
 let gesture=null,ignoreClickUntil=0, holdTimer;
 function pointerDown(e){
@@ -824,7 +835,10 @@ function pointerDown(e){
     g.type='wire';g.pin=Number(pin);
     target.setPointerCapture(e.pointerId);
   }else if(kind){
-    if(pocket.matches&&e.pointerType==='touch'){gesture=null;return}
+    // A finger must still be able to scroll through a tall parts box.
+    if(e.pointerType==='touch'&&target.closest('#toolbox.scrollable')){
+      gesture=null;return;
+    }
     g.type='part';g.kind=kind;
     target.setPointerCapture(e.pointerId);
   }else{
@@ -867,19 +881,23 @@ function pointerMove(e){
   if(g.type==='wire')previewWire(g.pin,e.clientX,e.clientY);
   if(g.type==='part'){
     if(!g.ghost){
+      if(g.target.closest('#toolbox'))$('#toolbox').classList.add('drag-out');
       g.ghost=document.createElement('div');g.ghost.className='dragging';
       g.ghost.innerHTML=illustration(g.kind,'drag',true);
       document.body.appendChild(g.ghost);
     }
     g.ghost.style.left=e.clientX+'px';g.ghost.style.top=e.clientY+'px';
     const over=document.elementFromPoint(e.clientX,e.clientY);
-    $('.board').classList.toggle('drop',!!over?.closest('.board'));
+    $('.board').classList.toggle('drop',!!over?.closest('.desk'));
   }
 }
 function pointerUp(e){
   const g=gesture;if(!g||g.id!==e.pointerId)return;
   gesture=null;clearTimeout(holdTimer);g.ghost?.remove();$('.board').classList.remove('drop');
   $('#loose-wire')?.remove();
+  // Find the actual drop target before revealing the drawer above the desk.
+  const over=g.moved?document.elementFromPoint(e.clientX,e.clientY):null;
+  if(g.type==='part')$('#toolbox').classList.remove('drag-out');
   if(g.type==='contact'&&g.moved&&result.leads[selectedWire]?.key===g.key){
     const pull=wireWiggle?.pull;
     wireWiggle=null;
@@ -895,12 +913,12 @@ function pointerUp(e){
   }
   if(g.moved&&g.type!=='hold'){
     ignoreClickUntil=performance.now()+300;
-    const over=document.elementFromPoint(e.clientX,e.clientY);
     if(g.type==='wire'){
       const end=over?.closest('[data-pin]');
       if(end&&Number(end.dataset.pin)!==g.pin){selectedPin=g.pin;connect(Number(end.dataset.pin))}
     }
-    if(g.type==='part'&&over?.closest('.board')){
+    if(g.type==='part'&&over?.closest('.desk')){
+      partsBox(false);
       const slot=over.closest('.device')?.dataset.index;
       insert(g.kind,slot==null?null:Number(slot));
     }
@@ -915,6 +933,7 @@ function keyDown(e){
     if(e.key==='Enter')chooseVoltage();
   }
   if(dialog.open||scene!=='bench')return;
+  if(e.key==='Escape'&&!$('#toolbox').hidden){partsBox(false);return}
   if(e.key==='Escape'&&selectedPin!=null){
     selectedPin=null;render(false);
   }
@@ -963,6 +982,10 @@ function attach(){
     if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeDialog();
   });
   new ResizeObserver(redrawCircuit).observe($('#stage'));
+  const box=$('#toolbox');
+  const fitBox=new ResizeObserver(()=>box.classList.toggle('scrollable',box.scrollHeight>box.clientHeight));
+  fitBox.observe(box);
+  fitBox.observe($('#parts'));
 }
 function followLessonLink(){
   const id=location.hash.slice(1);
@@ -1000,7 +1023,7 @@ function bayLab(labId){
   },labId);
 }
 
-import {lessons} from './lessons.js?v=wires-20261226';
+import {lessons} from './lessons.js?v=workshop-20261229';
 import {bikeSettings} from './bike-model.js?v=wires-20261226';
 
 let workBeforeMission=null;
@@ -1081,10 +1104,10 @@ function startMission(id){
   const m=lessons.find(l=>l.id===id);
   if(!m)return;
   switchScene(m.bike?'bike':'bench');
-  workBeforeMission={circuit,history,future,page,simulationStep};
+  workBeforeMission={circuit,history,future,simulationStep};
   activeMission={...m,kit:m.bike?bikeSettings(m.start()):null};
   if(m.bike){bikeLab();return}
-  history=[];future=[];page=0;partsBox();
+  history=[];future=[];
   circuit=m.start();selectedPin=null;simulationStep=0;
   selectedWire=m.inspect??null;
   if(m.meter)probes=newMeter(m.meter);
@@ -1097,8 +1120,7 @@ function exitMission(){
   if(location.hash==='#'+activeMission.id)window.history.replaceState(null,'',location.pathname+location.search);
   if(activeMission.bike)bikeStop();
   resetInspector();
-  ({circuit,history,future,page,simulationStep}=workBeforeMission);
-  page=Math.min(page,partPages().length-1);partsBox();
+  ({circuit,history,future,simulationStep}=workBeforeMission);
   workBeforeMission=null;activeMission=null;selectedPin=null;
   render();audio();
 }

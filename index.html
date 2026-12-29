@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#eff6ff">
+  <meta name="theme-color" content="#d5c1aa">
   <meta name="description" content="Build a circuit, ride an e-bike and help Sparky bring Pip home in nine illustrated electronics labs for kids.">
   <meta property="og:title" content="Spark Lab · Electronics playground">
   <meta property="og:description" content="Build circuits, test an e-bike and rescue a mail boat with nine hands-on Story Labs.">
@@ -17,21 +17,23 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preload" href="./assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles.css?v=readings-20261227">
-  <link rel="stylesheet" href="./wires.css?v=readings-20261227">
-  <link rel="stylesheet" href="./bike.css?v=wires-20261226">
-  <link rel="stylesheet" href="./bay.css?v=lantern-20261227">
-  <script type="module" src="./app.js?v=readings-20261227"></script>
+  <link rel="preload" href="./assets/real/bench-backdrop.webp" as="image">
+  <link rel="stylesheet" href="./styles.css?v=workshop-20261229">
+  <link rel="stylesheet" href="./wires.css?v=workshop-20261229">
+  <link rel="stylesheet" href="./bike.css?v=workshop-20261229">
+  <link rel="stylesheet" href="./bay.css?v=workshop-20261229">
+  <link rel="stylesheet" href="./workbench.css?v=workshop-20261229">
+  <script type="module" src="./app.js?v=workshop-20261229"></script>
 </head>
 <body>
 <header>
   <div class="shell topbar">
     <h1><a class="brand" href="./" data-action="bench" aria-label="Spark Lab home"><img src="./assets/bolt.svg" width="52" height="52" alt=""><span>Spark <b>Lab</b></span></a></h1>
     <nav aria-label="Choose an activity">
-      <button data-action="bench" data-icon="bench" aria-current="page">Workbench</button>
-      <button data-action="bike" data-icon="bike">Bike Lab</button>
-      <button data-action="challenges" data-icon="challenge">Challenges</button>
-      <button data-action="bay" data-icon="book">Story Labs</button>
+      <button data-action="bench" aria-current="page">Workbench</button>
+      <button data-action="bike">Bike Lab</button>
+      <button data-action="challenges">Challenges</button>
+      <button data-action="bay">Story Labs</button>
     </nav>
     <div class="actions">
       <button id="score" data-action="challenges" title="Your challenge stars"></button>
@@ -42,18 +44,8 @@
 </header>
 <main class="shell">
   <section id="bench" aria-label="Electronics workbench">
-    <aside class="toolbox panel">
-      <div class="box-top"><h2 id="box-title">Parts box</h2>
-        <div class="paging">
-          <button data-action="prevParts" data-icon="back" aria-label="Previous parts" title="Previous parts"></button>
-          <span id="page-number"></span>
-          <button data-action="nextParts" data-icon="next" aria-label="More parts" title="More parts"></button>
-        </div>
-      </div>
-      <div id="parts"></div>
-    </aside>
-    <div class="bench-main">
-      <section class="panel board" aria-label="Circuit">
+    <section class="board" aria-label="Circuit">
+      <div class="desk">
         <div class="tools">
           <div class="modes" role="group" aria-label="Wiring">
             <button data-action="mode" data-mode="parallel" data-icon="parallel">Parallel</button>
@@ -76,12 +68,28 @@
           <svg id="test-leads" aria-hidden="true" hidden></svg>
           <div id="empty" hidden></div>
         </div>
+      </div>
+      <div class="console">
+        <div id="meters" role="group" aria-label="Supply readings"></div>
         <section id="wire-panel" aria-label="Wire inspector" hidden></section>
         <section id="probe-panel" aria-label="Multimeter" hidden></section>
-        <div id="meters"></div>
-      </section>
-      <div id="guide" aria-live="polite" aria-atomic="true"></div>
-    </div>
+        <div class="bench-controls">
+          <div class="keys" role="group" aria-label="Add a part or measure the circuit">
+            <div id="quick-parts"></div>
+            <button class="open-meter" data-action="probes" aria-label="Test probes" title="Use multimeter probes"></button>
+            <button id="parts-key" data-action="parts" aria-expanded="false" aria-controls="toolbox">+ Parts</button>
+          </div>
+          <aside class="toolbox" id="toolbox" aria-labelledby="box-title" hidden>
+            <div class="box-top">
+              <h2 id="box-title">Parts box</h2>
+              <button data-action="closeParts" data-icon="close" aria-label="Close parts box"></button>
+            </div>
+            <div id="parts"></div>
+          </aside>
+          <div id="guide" aria-live="polite" aria-atomic="true"></div>
+        </div>
+      </div>
+    </section>
   </section>
   <section id="bike" aria-label="Bike Lab" hidden></section>
   <section id="challenges" aria-label="Challenges" hidden></section>

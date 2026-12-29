@@ -31,14 +31,20 @@ async function check(browser,size){
     assert.equal(await text('#volts'),v.toFixed(1));
   };
   const part=async key=>{
-    const btn='[data-kind="'+key+'"].part-tile';
-    for(let i=0;i<4&&!await el(btn).isVisible();i++)await act('nextParts');
-    await click(btn);
+    await click('#parts-key');
+    assert.equal(await page.locator('#parts .part-tile').count(),16);
+    await click('#parts [data-kind="'+key+'"]');
+    assert.equal(await el('#parts-key').getAttribute('aria-expanded'),'false');
   };
   const connect=async (a,b)=>{
     await click('[data-pin="'+a+'"]');await click('[data-pin="'+b+'"]');
   };
   const partReadings=i=>page.locator('.device[data-index="'+i+'"] .part-values [data-quantity]').allTextContents();
+  const meters=()=>page.locator('#meters .meter').evaluateAll(buttons=>buttons.map(button=>[
+    button.querySelector('strong').textContent,
+    Number(button.querySelector('.scale text:last-child').textContent),
+    parseFloat(button.querySelector('.needle').style.transform.slice(7))
+  ]));
   const unpowered=['0 V','0 A','0 W'];
   const starter=async()=>{
     await count(2);assert.equal(await text('#volts'),'12.0');
@@ -53,6 +59,38 @@ async function check(browser,size){
     await page.goto(base,{waitUntil:'domcontentloaded',timeout:30000});
     await page.evaluate(()=>document.fonts.ready);
     await starter();await starCount(0);
+    assert.deepEqual(await meters(),[['12 V',15,30],['0.75 A',1,25],['9 W',10,40]]);
+    assert.equal(await page.locator('#meters .digits').count(),3);
+    await el('#parts-key').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await el('#parts .part-tile').evaluate(b=>b===document.activeElement),true);
+    await page.keyboard.press('Escape');
+    assert.equal(await el('#parts-key').evaluate(b=>b===document.activeElement),true);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    assert.equal(await el('#parts-key').getAttribute('aria-expanded'),'false');
+    await click('#quick-parts [data-kind=fan]');await count(3);
+    assert.deepEqual(await meters(),[['12 V',15,30],['1 A',1,50],['12 W',20,10]]);
+    await act('undo');await starter();
+    if(!touch){
+      async function dragPart(from,to){
+        const start=await el(from).boundingBox(),end=await el(to).boundingBox();
+        await page.mouse.move(start.x+start.width/2,start.y+start.height/2);
+        await page.mouse.down();
+        await page.mouse.move(end.x+end.width/2,end.y+end.height/2,{steps:10});
+        await page.mouse.up();
+      }
+      // Drop where the open drawer would otherwise cover the empty mat.
+      await act('clear');
+      await click('#parts-key');
+      await dragPart('#parts [data-kind=lamp]','#empty');
+      await count(1);
+      assert.equal(await el('#parts-key').getAttribute('aria-expanded'),'false');
+      await dragPart('#quick-parts [data-kind=fan]','.device .item');
+      await count(1);
+      assert.equal(await el('.device').getAttribute('data-part'),'fan');
+      await act('save');await act('starter');await starter();
+    }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await mode('series');
     assert.equal(await text('#meters .meter:nth-child(2) strong'),'0.167 A');
@@ -77,6 +115,7 @@ async function check(browser,size){
     await click('.repair');await starter();
     await voltage(0);assert.equal(await text('.meter strong'),'0 V');await click('#dial');await voltage(12);
     await click('#power');assert.equal(await el('#power').getAttribute('aria-checked'),'false');
+    assert.deepEqual(await meters(),[['0 V',15,-50],['0 A',1,-50],['0 W',10,-50]]);
     assert.deepEqual(await partReadings(0),unpowered);
     assert.deepEqual(await partReadings(1),unpowered);
     await click('#power');

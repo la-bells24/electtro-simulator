@@ -4,9 +4,11 @@
 
 Build a circuit, turn the dial, and watch the parts respond. This is a screen-only playground for children. Ask an adult for help with real electronics.
 
+Use the four quick keys for bulbs, a motor or a fan. Tap **+ Parts** to open the drawer with all 16 parts. Tap a part to add it, or drag it onto the mat. Dropping one onto another swaps them. Press Escape to close the drawer.
+
 ## Compare series and parallel
 
-Every part on the workbench shows **volts (V)** in yellow, **amps (A)** in blue and **watts (W)** in purple. The three large meters below the circuit show the supply readings. Tap one to compare all the parts and see any power lost in the wires.
+Every part on the workbench shows **volts (V)** in yellow, **amps (A)** in blue and **watts (W)** in purple. The three meters show the supply readings with a moving needle and matching digits. The scale expands automatically for larger readings. Tap one to compare all the parts and see any power lost in the wires.
 
 Try the starter circuit at 12 V. Tap **Series** and **Parallel** to switch between these readings.
 
@@ -48,13 +50,13 @@ Each solved chapter lights one lantern. Open the **Storybook** to read it again.
 1. Tap **Try it** under the starter circuit. The loose wire feeds the big bulb. Watch the bulb change while the desk fan keeps spinning.
 2. Drag the wire left inside the picture of the screw. The green line shows the current. The meter also shows how much voltage is lost and how much power becomes heat in the wire.
 3. Leave the wire halfway out. Tap **Wiggle** to make or break contact for a moment. Push the wire back in or tap **Tighten**. The lamp now draws a steady 0.5 A.
-4. On the workbench, tap the supply’s blue terminal and choose **Unplug**. Both parts stop because they share this wire. Tap **Plug in** to restore the path.
+4. On the workbench, tap the supply’s black terminal and choose **Unplug**. Both parts stop because they share this wire. Tap **Plug in** to restore the path.
 
 Tap **Cable** to change the metal, length and thickness, or break the wire and fit a replacement. Try [the slow motor](https://la-bells24.github.io/electtro-simulator/#long-cable) to see the effect of a long cable.
 
 ## Use the multimeter
 
-Tap the yellow meter on the workbench. Tap two metal dots to place the red and black probes, or tap a wire to test both ends.
+Tap **Probes** on the workbench. Tap two metal dots to place the red and black probes, or tap a wire to test both ends.
 
 1. **DC V** shows the voltage at the red probe minus the voltage at the black probe. **Swap** reverses the sign. Try [measuring one bulb](https://la-bells24.github.io/electtro-simulator/#voltmeter) in a pair.
 2. **Ω** checks resistance with the supply switched off. A path of 2 Ω or less lights the meter and makes a short beep when sound is on. **OL** means there is no conducting path at the meter’s test voltage. Connected parts can give current another route, so the reading includes every path between the probes.
@@ -71,7 +73,7 @@ Try the same two **small** bulbs in series at 12 V on the workbench. Each gets 6
 ## Explore
 
 - **Workbench** has a 0–48 V DC supply, 16 parts, and room for four parts at a time. Tap parts to add them. Use automatic series or parallel wiring, or join the terminals by hand in **Wire it**.
-- Tap the voltage display to use presets and a slider. The orange dial also works with the arrow keys. Tap a part’s name or its numbers for details and adjustments.
+- Tap the voltage display to use presets and a slider. The black dial also works with the arrow keys. Tap a part’s name or its numbers for details and adjustments.
 - **Bike Lab** lets you add a motor, battery, and controller. Change gears and slopes to see how the speed, torque, and estimated range change.
 - **Story Labs** has nine machines to try on Lantern Night. You can hear Pip’s radio signal and the lighthouse flashes. All the clues are also visible with sound off.
 - **Challenges** offers 18 experiments with hints and stars. Challenge circuits are separate from the main workbench.

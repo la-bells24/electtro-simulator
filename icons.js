@@ -37,13 +37,6 @@ export function icon(name, size=22) {
 }
 
 export const star = `<svg class="star" aria-hidden="true" viewBox="0 0 40 40"><path fill="#ffb417" stroke="#a55713" stroke-width="2.5" d="M17.5 4q2.5-4.3 5 0l4 8.4 9.2 1.4q4.6 1.1 1 5l-6.3 6.5 1.4 9q.1 4-4 2.1L20 32l-8.3 4.4q-4.3 1.8-3.9-2.5l1.6-8.8-6.6-6.6q-3-3.8 1.5-4.8l9-1.3Z"/><path fill="#ffde47" d="m20 3 5 10.8 11.6 2-9 7.8-8 3.9-10 4L11 25l-8-9 11.7-2.2Z"/><path stroke="white" stroke-width="2.5" stroke-linecap="round" d="m19.8 8.5-2.3 5"/></svg>`;
-export const boxIcon=`<svg aria-hidden="true" viewBox="0 0 64 54" width="32" height="29" stroke="#1b3356" stroke-width="3.5" stroke-linejoin="round">
- <path fill="#80a1c4" d="M19 16V8a5 5 0 0 1 5-5h16a5 5 0 0 1 5 5v8h-7v-6H26v6Z"/>
- <rect x="5" y="15" width="54" height="36" rx="6" fill="#ff623e"/>
- <path d="M6 41q6 3 14 3h29q7 0 9-3v4q0 5-5 5H10q-4 0-4-5Z" stroke="none" fill="#d93925"/>
- <path fill="#ff8853" d="M9 14h46q6 0 6 6v10H3V20q0-6 6-6Z"/>
- <path d="M10 21h21" stroke="white" stroke-linecap="round"/>
- <rect x="26" y="25" width="12" height="12" rx="2.5" fill="#ffcf45"/></svg>`;
 
 export function buddy(face='happy') {
   const eyes=face==='win'?'<path d="M43 55q5-9 10-1m15 0q5-9 10-1" fill="none" stroke="#5ff4ff" stroke-width="4.5"/>':

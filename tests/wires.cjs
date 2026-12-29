@@ -201,9 +201,9 @@ async function run(browser,size){
     }
     await direct('broken-wire');
     await click('.wire-flag');await click('.wire-cutaway');
-    await page.waitForFunction(()=>document.querySelector('.device .rotor').getAnimations()[0]?.playbackRate>.8);
+    await page.waitForFunction(()=>document.querySelector('.device .rotor').getAnimations().find(a=>a.animationName==='rotate')?.playbackRate>.8);
     await click('[data-contact="open"]');
-    await page.waitForFunction(()=>document.querySelector('.device .rotor').getAnimations()[0]?.playbackRate===0);
+    await page.waitForFunction(()=>document.querySelector('.device .rotor').getAnimations().find(a=>a.animationName==='rotate')?.playbackRate===0);
     await out();
     await direct('switch');
     await click('#power');await click('.open-meter');

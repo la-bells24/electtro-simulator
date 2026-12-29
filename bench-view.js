@@ -1,5 +1,6 @@
 import {icon} from './icons.js?v=wires-20261226';
-import {illustration,burstArt} from './art.js?v=wires-20261226';
+import {illustration,burstArt,terminals} from './art.js?v=workshop-20261229';
+import {setDisplay} from './instruments.js?v=workshop-20261229';
 import {connections, PARTS, plus, minus, clamp} from './circuit.js?v=wires-20261226';
 import {POS_RAIL,NEG_RAIL} from './leads.js?v=wires-20261226';
 const $=s=>document.querySelector(s);
@@ -8,39 +9,36 @@ const $=s=>document.querySelector(s);
 function dialTicks(){
   return Array.from({length:25},(_,i)=>{
     const angle=-132+i*11;
-    return `<path d="M50 3v${i%3===0?7:4}" transform="rotate(${angle} 50 50)" stroke="#2e476a" stroke-width="${i%3===0?3:1.8}" stroke-linecap="round"/>`;
+    return `<path d="M50 3v${i%3===0?7:4}" transform="rotate(${angle} 50 50)" stroke="#231b15" stroke-width="${i%3===0?3:1.8}" stroke-linecap="round"/>`;
   }).join('');
 }
 export function powerStation(){
   $('#supply').innerHTML=`
     <div class="case">
-      <div class="case-top"><i></i><b>DC SUPPLY</b><i></i></div>
-      <div class="gauge">
-        <button id="dial-display" data-action="voltage" aria-label="Choose a voltage"><span id="volts"></span><small>V</small></button>
-        <button data-action="power" role="switch" aria-label="DC power" id="power">${icon('power')}<b>ON</b></button>
+      <b class="case-top">DC POWER SUPPLY</b>
+      <button data-action="power" role="switch" aria-label="DC power" id="power"><span aria-hidden="true">I</span><b>ON</b></button>
+      <button id="dial-display" class="readout" data-action="voltage" aria-label="Choose a voltage"><span class="sr" id="volts"></span><small aria-hidden="true">V</small></button>
+      <div class="dial">
+        <svg viewBox="0 0 100 100" aria-hidden="true">${dialTicks()}</svg>
+        <div class="knob"><i></i></div>
+        <div id="dial" tabindex="0" role="slider" aria-label="Voltage dial" aria-valuemin="0" aria-valuemax="48"></div>
       </div>
-      <div class="regulator">
-        <button class="nudge" data-action="lower" aria-label="Decrease voltage">${icon('minus')}</button>
-        <div class="dial">
-          <svg viewBox="0 0 100 100">${dialTicks()}</svg>
-          <div class="knob"><i></i></div>
-          <div id="dial" tabindex="0" role="slider" aria-label="Voltage dial" aria-valuemin="0" aria-valuemax="48"></div>
-        </div>
-        <button class="nudge" data-action="raise" aria-label="Increase voltage">${icon('plus')}</button>
-      </div>
-      <div class="case-bottom"><i></i><b>0 – 48 V</b><i></i></div>
+      <div class="case-bottom">0 – 48 V DC</div>
+      <button class="nudge" data-action="lower" aria-label="Decrease voltage">${icon('minus')}</button>
+      <button class="nudge" data-action="raise" aria-label="Increase voltage">${icon('plus')}</button>
     </div>`;
 }
 export function updateSupply(circuit,result){
   const {voltage,power}=circuit;
   $('#power').setAttribute('aria-label','DC power '+(power?'ON':'OFF'));
-  $('#volts').textContent=voltage.toFixed(1);
+  setDisplay($('#volts'),voltage.toFixed(1));
   $('#dial-display').setAttribute('aria-label',voltage.toFixed(1)+'V, choose a voltage');
   $('#dial').setAttribute('aria-valuenow',voltage);
   $('#dial').setAttribute('aria-valuetext',voltage+' volts');
   $('.knob').style.setProperty('--angle',-132+voltage*5.5+'deg');
   $('#power').setAttribute('aria-checked',String(power));
   $('#power b').textContent=power?'ON':'OFF';
+  $('#power span').textContent=power?'I':'O';
   $('#supply').classList.toggle('tripped',result.trip);
   $('.nudge[data-action=lower]').disabled=voltage===0;
   $('.nudge[data-action=raise]').disabled=voltage===48;
@@ -58,7 +56,7 @@ export function drawDevices(circuit){
         ${illustration(kind,'device-'+i,false,on)}
         <span class="off-marker">${icon('power',15)} Off</span>
       </button>`;
-    return `<div class="device${burntAt?' burnt':''}" data-index="${i}">
+    return `<div class="device${burntAt?' burnt':''}" data-index="${i}" data-part="${kind}">
       ${item}
       <button class="caption${burntAt?' repair':''}" data-action="${burntAt?'replace':'details'}" data-i="${i}"
         title="${label}">
@@ -73,7 +71,7 @@ export function drawDevices(circuit){
     </div>`;
   }).join('');
   $('#empty').hidden=!!circuit.loads.length;
-  $('#empty').innerHTML=`<div>${icon('plus',34)}</div><strong>Add a part</strong><span>Pick one from the parts box.</span>`;
+  $('#empty').innerHTML=`<div>${icon('plus',34)}</div><strong>Add a part</strong><span>Tap + Parts to choose one.</span>`;
 }
 
 // Keep the same units on every part so children can compare columns directly.
@@ -92,7 +90,8 @@ export function partReadings({volts,amps,watts}){
 const rotors=new WeakMap();
 function updateRotor(device,rpm){
   if(rpm)device.style.setProperty('--dir',rpm>0?'normal':'reverse');
-  const spin=device.querySelector('.rotor')?.getAnimations?.()[0];
+  // The blades also have a blur transition, which can appear first.
+  const spin=device.querySelector('.rotor')?.getAnimations?.().find(a=>a.animationName==='rotate');
   if(!spin?.updatePlaybackRate)return;
   const target=rpm?Math.max(.125,Math.abs(rpm)/1380):0;
   const state=rotors.get(spin);
@@ -124,7 +123,6 @@ export function updateDevices(circuit,result){
     dev.classList.toggle('too-high',over);
     dev.style.setProperty('--moving',running?1:0);
     dev.style.setProperty('--glow',Math.pow(strength,1.42));
-    dev.style.setProperty('--led-halo',strength*.19);
     if(spec.rpm)updateRotor(dev,rpm);
     dev.style.setProperty('--lift-time',Math.min(10,2/Math.max(.05,strength))+'s');
     const name=spec.name;
@@ -152,74 +150,61 @@ function place(el,x,y,w,h){
 }
 function layout(circuit){
   const stage=$('#stage'),W=stage.clientWidth,H=stage.clientHeight,n=circuit.loads.length;
-  // Stacking the readings can increase the height, so only width should
-  // decide orientation. Otherwise a resize could toggle both repeatedly.
-  const upright=W<560;
-  const sx0=W*.06;
-  const deskSupply=clamp(Math.min(H*.6,W*(n>=3?.225:.246)),157,296);
-  const left=upright?12:sx0+deskSupply+W*.066,right=upright?W-12:W*.974;
+  const upright=W<640;
+  const panelWidth=clamp(Math.min(H*.87,W*(n>2 ? .26 : .303)),171,550);
+  const s=upright?Math.min(W*.57,H*(n>2 ? .425 : .46),280):panelWidth;
+  const sh=s*.925;
+  const sx=upright?(W-s)/2:W*.053;
+  const left=upright?12:sx+s+W*.043, right=upright?W-12:W*.968;
   const slot=(right-left)/Math.max(1,n);
-  // Reserve a lane for the return wires and a fixed space for the readings.
-  // Values can change every tick without moving the pins or the other parts.
-  const labelWidth=Math.min(upright?178:216,slot-(upright?14:22));
-  // Keep long values such as "<0.001 W" readable on narrow slots.
-  const stacked=labelWidth<146;
-  const labelHeight=stacked?86:labelWidth<186?56:64;
-  const labelGap=upright?3:5;
+  const labelWidth=Math.min(upright?192:259,slot-(upright?12:19));
+  // Two large parts still have room for one horizontal reading strip on a
+  // 320px phone. Stack narrower strips to leave room for decimal readings.
+  const stacked=labelWidth<135;
+  const labelHeight=stacked?84:labelWidth<160?52:59, labelGap=upright?2:6;
   stage.classList.toggle('stack-values',stacked);
+  stage.classList.toggle('vertical',upright);
   stage.style.setProperty('--caption-width',labelWidth+'px');
   stage.style.setProperty('--caption-height',labelHeight+'px');
   stage.style.setProperty('--caption-gap',labelGap+'px');
-  const top=upright&&n===4?34:26;
-  const available=H-top-labelGap-labelHeight-(upright?34:32);
-  const s=upright?clamp(Math.min(available*.52,W*.56),122,225):deskSupply;
-  const sh=s*1.18;
-  const d=upright?Math.min(slot*.83,available-sh,212):Math.min(H*.54,slot*.755,W*.25,282,available);
-  const sx=upright?(W-s)/2:sx0,sy=upright?H-sh-14:(H-sh)*.44;
+  const top=upright?(n>2?34:24):Math.max(30,H*.085);
+  const bottom=upright?sh+31:Math.max(36,H*.09);
+  const room=H-top-labelGap-labelHeight-bottom;
+  const d=Math.min(slot*(upright ? .9 : .89),room,upright?260:490);
+  const y=top+(room-d)*(upright ? .5 : .55);
+  const sy=upright?H-sh-9:Math.max(0,(H-sh)*.32);
   place($('#supply'),sx,sy,s,sh);
-  const y=upright?top+(available-d-sh)*.5:Math.max(top,(H-d-labelHeight-labelGap)*.46);
-  const pins=upright?
-    [[sx,sy+sh*.36],[sx+s,sy+sh*.36]]:
-    [[sx+s*.99,sy+sh*.26],[sx+s*.99,sy+sh*.726]];
+  // The left and right sockets exchange polarity on a phone so the leads
+  // can travel around the supply without crossing the adjustment dial.
+  const socket=positive=>[sx+s*(positive===upright ? .386 : .608),sy+sh*.816];
+  const pins=[socket(true),socket(false)];
   for(let i=0;i<n;i++){
     const x=left+slot*(i+.5)-d*.5;
     const box=$('.device[data-index="'+i+'"]');
     place(box,x,y,d,d);
-    pins.push([x+.165*d,y+.832*d],[x+.835*d,y+.832*d]);
+    const [a,b]=terminals(circuit.loads[i].kind);
+    pins.push([x+a*d,y+b*d],[x+(1-a)*d,y+b*d]);
   }
-  $('#stage').classList.toggle('vertical',upright);
-  if(n===0){
+  if(!n){
     if(upright)place($('#empty'),0,0,W,sy);
     else place($('#empty'),left,0,right-left,H);
   }
   return {W,H,n,d,s,sx,sy,sh,y,upright,pins,slot,labelWidth,labelBottom:y+d+labelHeight+labelGap};
 }
 const colors={
- red:['#912b31','#fa5348','#ffb6a5'],blue:['#11458e','#2479ef','#82cbff'],
- green:['#006854','#12bc92','#8affde'],gold:['#8b4c10','#f7a71b','#ffe677']
+  red:['#630e08','#d82315','#ff9f8d'],black:['#0c0808','#28242a','#aaa4a4'],
+  green:['#09392b','#16805a','#ade9bb'],gold:['#6b3b06','#d88a19','#ffe0a1']
 };
-function rounded(points,r=19){
-  let d='M'+points[0].join(' ');
-  const offset=([x,y],[X,Y],value)=>[x+(X-x)*value,y+(Y-y)*value].join(' ');
-  for(let i=1;i<points.length-1;i++){
-    const a=points[i-1], b=points[i], c=points[i+1];
-    const u=Math.hypot(a[0]-b[0],a[1]-b[1]),v=Math.hypot(b[0]-c[0],b[1]-c[1]);
-    if(!u||!v)continue;
-    const radius=Math.min(r,u/2,v/2);
-    d+=' L'+offset(b,a,radius/u)+' Q'+b.join(' ')+' '+offset(b,c,radius/v);
-  }
-  return d+' L'+points.at(-1).join(' ');
-}
 function cable(d,color,width,index=null,branches=[],reverse=false){
   const [dark,body,shine]=colors[color];
   const stroke=(c,w,extra='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" ${extra}/>`;
   const route=index==null?'':`data-lead="${index}" data-branches="${branches.join(',')}" data-sign="${reverse?-1:1}"`;
   return `<g class="cable" ${route}>
-   ${stroke('#15396020',width+2,'transform="translate(0 3)"')}
-   ${index==null?'':stroke('#58bbfe',width+10,'class="wire-halo"')}
-   ${stroke(dark,width+2)}${stroke(body,width-1.2)}
-   ${stroke(shine,1.8,'transform="translate(0 -1.9)" opacity=".6"')}
-   ${index==null?'':stroke('white',width*.46,'class="flow"')}
+   ${stroke('#16080050',width+3,'transform="translate(-1 4)"')}
+   ${index==null?'':stroke('#ffe3a0',width+10,'class="wire-halo"')}
+   ${stroke(dark,width+2)}${stroke(body,width-1.3,'transform="translate(0 -.45)"')}
+   ${stroke(shine,width*.22,'transform="translate(-.7 -1.6)" opacity=".65"')}
+   ${index==null?'':stroke('#fff8e6',width*.29,'class="flow"')}
    ${index==null?'':stroke('transparent',Math.max(20,width+13),`class="wire-hit" data-action="inspectWire" data-wire="${index}"`)}
    </g>`;
 }
@@ -250,77 +235,111 @@ export function updateWireReadings(result,selectedWire=null,conceal=false){
   });
 }
 
-// Parallel paths share a rail until their junction. Draw the common line
-// once, with the sum of the branch currents moving in the supply direction.
-function automatic(geo,circuit,result,width){
-  const {pins,H,W,n,d,y,sy,upright,slot,labelWidth,labelBottom}=geo;
+// Supply leads start at the visible sockets. Leave the control face clear
+// by bowing the leads down before they meet the front or rear of the mat.
+function feed(geo,positive,end,through=false){
+  const {pins,s,sx,sy,sh,H,W,upright}=geo;
+  const [x,y]=pins[positive?0:1],[X,Y]=end;
+  const lower=Math.min(H-6,sy+sh*1.062);
+  if(upright){
+    const lane=positive?11:W-11;
+    const radius=Math.min(32,Math.abs(X-lane),Math.abs(y-Y)/2);
+    return `M${x} ${y} C${x} ${lower} ${lane} ${lower} ${lane} ${y}
+      V${Y+radius} Q${lane} ${Y} ${lane+Math.sign(X-lane)*radius} ${Y} H${X}`;
+  }
+  if(!positive)return `M${x} ${y} C${x} ${H*.98} ${sx+s*.61} ${Y} ${sx+s*.91} ${Y} S${X-(X-sx-s)*.32} ${Y-3} ${X} ${Y}`;
+  const elbow=sx+s+Math.max(10,W*.014);
+  if(!through)return `M${x} ${y} C${x+s*.11} ${lower+s*.11} ${X-(X-x)*.33} ${Y-s*.12} ${X} ${Y}`;
+  return `M${x} ${y} C${x} ${lower+s*.04} ${elbow} ${lower} ${elbow} ${y-s*.04}
+    C${elbow} ${y*.45} ${elbow-W*.015} ${Y} ${X} ${Y}`;
+}
+// The path from a junction to a terminal stays outside the part's own
+// reading plate. This matters for a tall plate in a narrow four-part build.
+function laneX(geo,i,positive){
+  const center=(geo.pins[plus(i)][0]+geo.pins[minus(i)][0])/2;
+  const gap=Math.min(geo.slot*.5-(positive?3:1),Math.max(geo.labelWidth*.5+8,geo.d*.44));
+  return clamp(center+(positive?-gap:gap),12,geo.W-12);
+}
+function railY(geo,positive){
+  return positive?Math.max(10,geo.y*.44):geo.upright?geo.sy-8:Math.min(geo.H-14,Math.max(geo.H*.921,geo.labelBottom+20));
+}
+function tail(geo,i,positive,from,terminal){
+  const [x,y]=from,[X,Y]=terminal;
+  const lane=laneX(geo,i,positive);
+  const h=Y-y,w=X-lane,reach=Math.min(Math.abs(h)*.4,geo.slot*.23);
+  if(Math.abs(x-lane)<1){
+    return ` C${x} ${y+h*.37} ${lane-w*.18} ${Y} ${X} ${Y}`;
+  }
+  return ` C${x+(lane-x)*.4} ${y} ${lane} ${y-Math.sign(h)*3} ${lane} ${y+Math.sign(h)*reach}
+    S${lane-w*.26} ${Y} ${X} ${Y}`;
+}
+function automatic(geo,circuit,width){
+  const {pins,n,upright,d,slot}=geo;
   if(!n)return '';
   const series=circuit.wiring==='series';
-  let output='';
-  const top=Math.max(10,Math.min(y*.42,y-11)),
-        low=upright?sy-7:Math.min(H-12,Math.max(H*.896,labelBottom+17));
+  let output='',junctions='';
   const order=Array.from({length:n},(_,i)=>i);
-  const rail=(positive)=>{
-    const source=pins[positive?0:1],color=positive?'red':'blue';
+  function rail(positive){
+    const color=positive?'red':'black';
     const seq=series?[positive?0:n-1]:!positive&&upright?[...order].reverse():order;
-    const routeY=positive?top:low;
+    const routeY=railY(geo,positive);
     let last;
-    const nodes=[];
-    for(let k=0;k<seq.length;k++){
-      const i=seq[k],end=pins[positive?plus(i):minus(i)];
+    for(const [k,i] of seq.entries()){
+      const end=pins[positive?plus(i):minus(i)];
       const index=series?(positive?0:n):2*i+(positive?0:1);
-      const commonIndex=2*n+(positive?0:1);
-      const edge=positive?end[0]-Math.min(slot*.113,d*.177):
-        end[0]+Math.max(Math.min(slot*.078,d*.121),labelWidth/2+(upright?7:11)-.335*d);
-      const bend=positive?Math.max(12,edge):Math.min(W-12,edge);
-      const junction=[bend,routeY];
-      let common;
-      if(k===0){
-        const x=upright?(positive?10:W-10):source[0]+W*.046;
-        common=[source,[x,source[1]],[x,routeY]];
-      }else common=[last];
-      common.push(junction);
-      const tail=[junction,[bend,end[1]],end];
-      if(k===seq.length-1){
-        output+=cable(rounded([...common,...tail.slice(1)],22),color,width,index,[],!positive);
-      }else{
-        output+=cable(rounded(common,22),color,width,commonIndex,seq.slice(k),!positive);
-        output+=cable(rounded(tail,15),color,width,index,[],!positive);
-        nodes.push(junction);
+      if(seq.length===1&&(upright||positive)){
+        output+=cable(feed(geo,positive,end),color,width,index,[],!positive);
+        continue;
       }
-      last=junction;
+      // One real, tappable junction per branch, plus an unbroken curve
+      // to the last part. Each shared section carries the remaining current.
+      const lane=laneX(geo,i,positive);
+      const offset=k===seq.length-1?Math.min(slot*.22,Math.abs(routeY-end[1])*.58):0;
+      const node=[lane+(!positive&&upright?offset:-offset),routeY];
+      const run=k===0?feed(geo,positive,node,true):
+        `M${last} C${last[0]+(node[0]-last[0])*.38} ${routeY-5} ${node[0]-(node[0]-last[0])*.31} ${routeY+4} ${node}`;
+      const branch=tail(geo,i,positive,node,end);
+      if(k===seq.length-1)output+=cable(run+branch,color,width,index,[],!positive);
+      else{
+        output+=cable(run,color,width,2*n+(positive?0:1),seq.slice(k),!positive);
+        output+=cable('M'+node+branch,color,width,index,[],!positive);
+        if(!k)geo.rails.push({pin:positive?POS_RAIL:NEG_RAIL,point:node});
+        junctions+=`<g transform="translate(${node})"><circle r="${width*.83}" fill="${colors[color][1]}" stroke="${colors[color][0]}" stroke-width="2"/><circle r="${width*.39}" fill="#cda677" stroke="#604327" stroke-width="1"/><path d="M-2 1 2-1" stroke="#352619" stroke-width="1.5"/></g>`;
+      }
+      last=node;
     }
-    if(nodes.length)geo.rails.push({pin:positive?POS_RAIL:NEG_RAIL,point:nodes[0]});
-    for(const [x,y] of nodes)output+=`<circle cx="${x}" cy="${y}" r="${width*.8}" fill="${colors[color][1]}" stroke="${colors[color][0]}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${width*.29}" fill="white"/>`;
-  };
+  }
   rail(true);
   if(series)for(let i=0;i<n-1;i++){
-    const a=pins[minus(i)],b=pins[plus(i+1)],gap=(b[0]-a[0])*.3;
-    output+=cable(`M${a} C${a[0]+gap} ${a[1]+8} ${b[0]-gap} ${b[1]+8} ${b}`,'green',width,i+1);
+    const a=pins[minus(i)],b=pins[plus(i+1)],gap=(b[0]-a[0])*.33;
+    output+=cable(`M${a} C${a[0]+gap} ${a[1]+d*.08} ${b[0]-gap} ${b[1]-d*.12} ${b}`,'green',width,i+1);
   }
   rail(false);
-  return output;
+  return output+junctions;
 }
-function manual(geo,circuit,result,width){
-  const {W,H,pins,sy,y,d,upright,labelWidth}=geo;
+function manual(geo,circuit,width){
+  const {pins,d,s}=geo;
   return circuit.wires.map(([a,b],i)=>{
     const [x1,y1]=pins[a],[x2,y2]=pins[b];
-    const color=a===0||b===0?'red':a===1||b===1?'blue':i%2?'green':'gold';
-    let path;
-    if(a<2||b<2){
-      const from=a<2?a:b, to=from===a?b:a, [x,y0]=pins[from],[X,Y]=pins[to];
-      const side=upright?(from?W-10:10):x+W*.045;
-      const level=from===0?Math.max(9,y*.38):upright?sy-8:H-16;
-      const clearance=from===1?Math.max(d*.165,labelWidth/2+(upright?7:11)-.335*d):d*.165;
-      const entry=clamp(X+(to%2===0?-1:1)*clearance,12,W-12);
-      const route=to<2?[pins[0],[side,pins[0][1]],[side,pins[1][1]],pins[1]]:
-      [[x,y0],[side,y0],[side,level],[entry,level],[entry,Y],[X,Y]];
-      path=rounded(from===a?route:route.reverse(),16);
+    const color=a===0||b===0?'red':a===1||b===1?'black':i%2?'green':'gold';
+    let path,reverse=false;
+    if(a<2&&b<2){
+      path=`M${x1} ${y1}c0 ${s*.192} ${x2-x1} ${s*.192} ${x2-x1} 0`;
+    }else if(a<2||b<2){
+      const source=a<2?a:b,to=a<2?b:a,positive=source===0;
+      const index=Math.floor(to/2)-1;
+      const side=to%2===0;
+      const Y=railY(geo,positive);
+      const node=[laneX(geo,index,side),Y];
+      const outer=positive?to===plus(0):to===minus(geo.n-1);
+      path=geo.upright&&outer?feed(geo,positive,pins[to]):
+        feed(geo,positive,node,true)+tail(geo,index,side,node,pins[to]);
+      reverse=b<2;
     }else{
-      const dip=(Math.abs(x1-x2)<d*.6?.06:.31)*d;
+      const dip=Math.min(d*.15,Math.abs(x1-x2)*.3);
       path=`M${x1} ${y1} C${x1} ${y1+dip} ${x2} ${y2+dip} ${x2} ${y2}`;
     }
-    return cable(path,color,width,i);
+    return cable(path,color,width,i,[],reverse);
   }).join('');
 }
 export const pinName=(circuit,i)=>(i<=1?'Supply':PARTS[circuit.loads[Math.floor(i/2)-1].kind].name+' '+Math.floor(i/2))+(i%2?' negative':' positive');
@@ -328,18 +347,18 @@ export function drawCircuit(circuit,result,selected=null,selectedWire=null,conce
   if(!$('#stage').clientWidth)return;
   const geo=layout(circuit);
   const {pins,W,d,s,n}=geo;
-  const width=clamp(W/110,5.5,10);
+  const width=clamp(W/121,5,15);
   const hand=circuit.wiring==='wire';
   const probing=$('#stage').classList.contains('probing');
   $('#stage').classList.toggle('manual',hand);
   $('#stage').dataset.count=n;
   geo.rails=[];
-  $('#wires').innerHTML=hand?manual(geo,circuit,result,width):automatic(geo,circuit,result,width);
+  $('#wires').innerHTML=hand?manual(geo,circuit,width):automatic(geo,circuit,width);
   const links=connections(circuit).flat();
   const flags=[];
   $('#pins').innerHTML=pins.map(([x,y],i)=>{
-    const source=i<=1, size=source?clamp(s*.125,22,34):clamp(d*.121,hand?17:13,32);
-    const hit=Math.min(48,source?51:d*.49);
+    const source=i<=1, size=source?clamp(s*.121,22,58):clamp(d*.097,hand?18:14,38);
+    const hit=source?Math.min(s*.174,Math.max(47,size)):Math.min(48,d*.43);
     const lead=result.leads.find(w=>w.a===i||w.b===i);
     const clickable=probing||hand||lead;
     const action=probing?'testPin':hand?'pin':'inspectWire';
@@ -377,7 +396,7 @@ export function previewWire(from,x,y){
   const x1=pin.x+pin.width/2-rect.left,y1=pin.y+pin.height/2-rect.top;
   const path=`M${x1} ${y1} Q${(x1+x-rect.left)/2} ${Math.max(y1,y-rect.top)+25} ${x-rect.left} ${y-rect.top}`;
   $('#loose-wire')?.remove();
-  $('#wires').insertAdjacentHTML('beforeend','<g id="loose-wire">'+cable(path,from%2?'blue':'red',6)+'</g>');
+  $('#wires').insertAdjacentHTML('beforeend','<g id="loose-wire">'+cable(path,from%2?'black':'red',6)+'</g>');
 }
 
 export function showBurst(index) {

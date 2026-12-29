@@ -23,7 +23,7 @@ export function wireTitle(c,w){
 }
 export function leadColor(w){
   if(w.from===0||w.to===0)return 'red';
-  if(w.from===1||w.to===1)return 'blue';
+  if(w.from===1||w.to===1)return 'black';
   return w.key.startsWith('series')||w.index%2?'green':'gold';
 }
 export function wireStatus(w){
@@ -35,10 +35,10 @@ export function wireStatus(w){
 
 // The jacket, exposed strands and screw move independently inside the cutaway.
 export function terminalArt(prefix='joint'){
-  return `<svg class="terminal-art" aria-hidden="true" viewBox="0 0 196 92" fill="none" stroke="#19395c" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+  return `<svg class="terminal-art" aria-hidden="true" viewBox="0 0 196 92" fill="none" stroke="#372517" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
     <defs>
       <linearGradient id="${prefix}-clamp-steel" x2="0" y2="1">
-        <stop stop-color="#fff"/><stop offset=".5" stop-color="#cee2fa"/><stop offset="1" stop-color="#83a2cc"/>
+        <stop stop-color="#fff"/><stop offset=".5" stop-color="#e0d8c9"/><stop offset="1" stop-color="#807363"/>
       </linearGradient>
       <linearGradient id="${prefix}-clamp-brass" x2="0" y2="1">
         <stop stop-color="#ffe28b"/><stop offset=".45" stop-color="#ffb642"/><stop offset="1" stop-color="#ea8013"/>
@@ -48,11 +48,11 @@ export function terminalArt(prefix='joint'){
         <stop offset="1" stop-color="#f4531a" stop-opacity="0"/>
       </radialGradient>
     </defs>
-    <ellipse cx="145" cy="82" rx="47" ry="6" stroke="none" fill="#becee8"/>
-    <rect x="95" y="25" width="94" height="56" rx="10" fill="#3365ab"/>
-    <rect x="95" y="21" width="94" height="53" rx="10" fill="#68aaf0"/>
-    <path d="M105 28h74" stroke="#bbecff"/>
-    <rect x="99" y="37" width="78" height="28" rx="4" fill="#203752"/>
+    <ellipse cx="145" cy="82" rx="47" ry="6" stroke="none" fill="#af8259"/>
+    <rect x="95" y="25" width="94" height="56" rx="10" fill="#67513d"/>
+    <rect x="95" y="21" width="94" height="53" rx="10" fill="url(#${prefix}-clamp-steel)"/>
+    <path d="M105 28h74" stroke="#fff7dd"/>
+    <rect x="99" y="37" width="78" height="28" rx="4" fill="#332418"/>
     <path d="M101 56h72v8h-72Z" fill="url(#${prefix}-clamp-brass)" stroke-width="2"/>
     <g class="clamp-tip">
       <path d="M67 43l83-1q12 7 0 14H67Z" fill="#f39849"/>
@@ -60,24 +60,24 @@ export function terminalArt(prefix='joint'){
       <path d="M70 52h82" stroke="#c15a2c" stroke-width="2"/>
       <path d="M1 35h77q12 13 0 28H1" fill="var(--jacket)"/>
       <path d="M3 41h71" stroke="white" opacity=".58"/>
-      <path d="M4 57h70" stroke="#0d3155" opacity=".28"/>
+      <path d="M4 57h70" stroke="#291604" opacity=".28"/>
       <path d="M78 35q-8 13 0 28" stroke-width="3"/>
       <path d="M49 49H18m7-6-7 6 7 6m18-12 7 6-7 6" stroke="white" stroke-width="3"/>
     </g>
     <ellipse cx="124" cy="53" rx="43" ry="28" fill="url(#${prefix}-joint-heat)" stroke="none" opacity="var(--heat,0)"/>
     <g class="clamp-head">
       <rect x="123" y="21" width="30" height="26" rx="4" fill="url(#${prefix}-clamp-steel)"/>
-      <path d="M124 28l28 5m-28 2 28 5" stroke-width="2.5" stroke="#466381"/>
+      <path d="M124 28l28 5m-28 2 28 5" stroke-width="2.5" stroke="#624d3b"/>
       <rect x="112" y="37" width="53" height="11" rx="4" fill="url(#${prefix}-clamp-brass)" stroke-width="3"/>
       <rect x="115" y="12" width="46" height="17" rx="6" fill="url(#${prefix}-clamp-steel)"/>
-      <path d="M135 12v8h6v-8" stroke-width="3" fill="#506f90"/>
+      <path d="M135 12v8h6v-8" stroke-width="3" fill="#5b4833"/>
       <path d="M121 17h7" stroke="#fff" stroke-width="3"/>
     </g>
     <g class="clamp-zap" stroke="#ed8a00" stroke-width="4">
       <path d="M88 20l-3-10m-9 14-7-7m9 56-6 9m19-8-1 12"/>
     </g>
-    <path class="clamp-break" d="m49 30-9 16 13 6-12 16" stroke="#19395c" stroke-width="12"/>
-    <path class="clamp-break" d="m49 30-9 16 13 6-12 16" stroke="#f3f8ff" stroke-width="7"/>
+    <path class="clamp-break" d="m49 30-9 16 13 6-12 16" stroke="#372517" stroke-width="12"/>
+    <path class="clamp-break" d="m49 30-9 16 13 6-12 16" stroke="#fff4e3" stroke-width="7"/>
   </svg>`;
 }
 

@@ -3,18 +3,15 @@ import {PARTS,resistanceBetween,clamp} from './circuit.js?v=wires-20261226';
 import {POS_RAIL,NEG_RAIL} from './leads.js?v=wires-20261226';
 
 const $=s=>document.querySelector(s);
-export const meterIcon=`<svg class="meter-art" viewBox="0 0 60 60" aria-hidden="true" width="42" height="42" fill="none" stroke="#1b3859" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
- <path d="M22 43Q2 55 4 38V25M39 44q20 13 17-9V20" stroke-width="2.5"/>
- <path d="M5 15v12" stroke="#ed433e" stroke-width="6"/><path d="M5 7v6M56 4v9"/>
- <path d="M56 12v12" stroke-width="6"/>
- <rect x="11" y="5" width="38" height="50" rx="7" fill="#ff9d14"/>
- <rect x="11" y="3" width="38" height="48" rx="7" fill="#ffcc3c"/>
- <rect x="16" y="10" width="28" height="14" rx="3" fill="#d6faee"/>
- <path d="M20 18h6l3-4 3 6 3-4h4" stroke-width="1.8"/>
- <circle cx="30" cy="37" r="8" fill="#486180"/>
- <path d="M27 41l6-8" stroke="#fff"/>
- <circle cx="17" cy="45" r="1.8" fill="#f35531" stroke-width="1.5"/>
- <circle cx="43" cy="45" r="1.8" fill="#173456" stroke-width="1.5"/>
+export const meterIcon=`<svg class="meter-art" viewBox="0 0 60 60" aria-hidden="true" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M18 45Q4 53 5 37V21M42 45q14 8 13-8V21" stroke-width="2"/>
+ <rect x="10" y="5" width="40" height="50" rx="7" fill="#d6c0a2" stroke="#241a13"/>
+ <rect x="14" y="9" width="32" height="15" rx="2" fill="#f4ead8" stroke="#6b4b31"/>
+ <path d="M18 19h6l3-5 3 7 3-5h5" stroke="#241a13" stroke-width="1.8"/>
+ <path d="M18 38q12-13 24 0" stroke="#241a13"/>
+ <path d="M30 38l7-10" stroke="#c94b14" stroke-width="2.8"/>
+ <circle cx="30" cy="38" r="4.2" fill="#241a13"/>
+ <circle cx="17" cy="47" r="2" fill="#c94b14"/><circle cx="43" cy="47" r="2" fill="#241a13"/>
 </svg>`;
 export const newMeter=(mode='volts')=>({mode,pins:[0,1],next:0,beep:false});
 const socketName=(c,n)=>{
@@ -80,47 +77,71 @@ export function readProbes(circuit,result,probe,instant,beep){
   return v;
 }
 
-// Flexible insulated leads run to the actual positions of the selected
-// terminal buttons. The overlay never intercepts a tap or creates a wire.
+// Pass a flexible lead through the gaps between the reading plates and the
+// supply. Rounding each bend keeps short sections from doubling back.
+function probePath(points){
+  let d='M'+points[0];
+  for(let i=1;i<points.length-1;i++){
+    const [x,y]=points[i];
+    function toward([a,b]){
+      const t=Math.min(.48,24/(Math.hypot(a-x,b-y)||1));
+      return [x+t*(a-x),y+t*(b-y)];
+    }
+    d+=' L'+toward(points[i-1])+' Q'+points[i]+' '+toward(points[i+1]);
+  }
+  return d+' L'+points.at(-1);
+}
+
+// Probes are above the wires but never intercept a tap on a terminal.
 export function drawProbes(probe){
-  const svg=$('#test-leads');
-  if(!probe||!$('#stage').clientWidth)return;
-  const stage=$('#stage').getBoundingClientRect();
+  const svg=$('#test-leads'),stage=$('#stage').getBoundingClientRect();
+  if(!probe||!stage.width)return;
   const box=$('.test-case').getBoundingClientRect();
-  const W=stage.width,H=stage.height;
+  const {width:W,height:H}=stage;
   const vertical=$('#stage').classList.contains('vertical');
   const supply=$('#supply').getBoundingClientRect();
   const terminal=n=>$('[data-test-pin="'+n+'"]').getBoundingClientRect();
   svg.innerHTML=probe.pins.map((pin,i)=>{
     const pos=terminal(pin),x=pos.x+pos.width/2-stage.x,y=pos.y+pos.height/2-stage.y;
-    const size=clamp(W/810,.65,1.12);
-    const red=!i, color=red?'#ee4141':'#2b3c55',shade=red?'#912234':'#101f36';
-    // Point outwards from a part even after the two probes are swapped.
-    // On a phone the supply is below the parts. Route around its sides.
-    const dir=probe.pins[0]===probe.pins[1]?(red?-1:1):pin<2&&!vertical?1:pin%2?1:-1;
-    const angle=Math.asin(clamp((dir===1?W-x-9:x-9)/(61*size),0,.53));
-    const endX=x+dir*61*size*Math.sin(angle),endY=y+61*size*Math.cos(angle);
-    const startX=box.left-stage.left+(red?.27:.74)*box.width;
-    const bend=clamp(endX+dir*27,8,W-8);
-    let curve;
-    if(vertical){
-      const left=pin<2?pin===0:x<W/2;
-      const lane=left?supply.left-stage.left-30-(red?11:0):supply.right-stage.left+30+(red?0:11);
-      const elbow=Math.max(endY+16,supply.top-stage.top-13);
-      const base=H-(red?6:12);
-      curve=`M${startX} ${H+2} Q${startX} ${base} ${startX+(lane-startX)*.16} ${base}
-        C${lane} ${base} ${lane} ${base} ${lane} ${base-36}
-        L${lane} ${elbow+18} C${lane} ${elbow-7} ${bend} ${endY+16} ${endX} ${endY}`;
+    const red=!i,color=red?'#ed3825':'#383333',shade=red?'#7b1709':'#130f0c';
+    const source=pin<2,rail=pin>=POS_RAIL;
+    const same=probe.pins[0]===probe.pins[1];
+    const side=pin%2?1:-1;
+    const dir=same?(red?-1:1):source&&!vertical?-side:side;
+    const jack=box.left-stage.left+(red===vertical ? .27 : .74)*box.width;
+    const size=clamp(W/1000,.64,1.12);
+    let dx,dy=56*size;
+    const route=[];
+    if(source){
+      // A supply socket already sits just above the meter in portrait.
+      dy=Math.min(dy,(H-y)*.61);
+      dx=dir*dy*.41;
     }else{
-      const lane=pin<2?supply.right-stage.left+(red?57:34):bend;
-      curve=`M${startX} ${H+2} C${startX} ${H-46} ${lane} ${H+18} ${endX} ${endY}`;
+      const plate=$('.caption[data-i="'+(rail?0:Math.floor(pin/2)-1)+'"]').getBoundingClientRect();
+      const edge=dir<0?plate.left-stage.x-6:plate.right-stage.x+6;
+      const lane=clamp(rail?x+dir*12:edge,6,W-6);
+      const below=plate.bottom-stage.y+(red?7:14);
+      dy=Math.min(dy,rail?26:Math.max(8,(plate.top-stage.y-y)*.6));
+      dx=dir*Math.min(Math.abs(lane-x)*.87,Math.sqrt((61*size)**2-dy**2));
+      if(pin!==NEG_RAIL){
+        route.push([lane,y+dy],[lane,below]);
+      }
+      if(vertical){
+        const outer=lane<W/2?supply.left-stage.x-14-i*9:supply.right-stage.x+14+i*9;
+        route.push([outer,Math.max(y+dy,below)]);
+      }
     }
+    const endX=x+dx,endY=y+dy;
+    const scale=Math.hypot(dx,dy)/61;
+    const angle=-Math.atan2(dx,dy)*180/Math.PI;
+    const floor=H-(red?10:18);
+    const curve=probePath([[endX,endY],...route,[route.at(-1)?.[0]??endX,floor],[jack,floor],[jack,H+2]]);
     return `<g stroke-linecap="round" stroke-linejoin="round">
-      <path d="${curve}" stroke="#fff" stroke-width="8" fill="none"/>
+      <path d="${curve}" stroke="#fff2d8" stroke-width="7" fill="none"/>
       <path d="${curve}" stroke="${shade}" stroke-width="5" fill="none"/>
       <path d="${curve}" stroke="${color}" stroke-width="2.8" fill="none"/>
-      <g transform="translate(${x} ${y}) scale(${size}) rotate(${-dir*angle*180/Math.PI})">
-        <path d="M0 0v21" stroke="#173457" stroke-width="6"/><path d="M0 0v21" stroke="#e5f6ff" stroke-width="3"/>
+      <g transform="translate(${x} ${y}) scale(${scale}) rotate(${angle})">
+        <path d="M0 0v21" stroke="#2e211d" stroke-width="6"/><path d="M0 0v21" stroke="#e9e2d8" stroke-width="3"/>
         <rect x="-7" y="18" width="14" height="43" rx="5" stroke="${shade}" stroke-width="2.5" fill="${color}"/>
         <path d="M-9 22H9" stroke="${shade}" stroke-width="6"/>
         <path d="M-8 21H8M-3 29v17" stroke="#ffffff77" stroke-width="2.6"/>

@@ -3,47 +3,47 @@
 .kit-heading,.kit-title,.track-top,.bike-stats,.bike-stats button,#bike-guide,.track-buttons{display:flex;align-items:center}
 .kit-heading{justify-content:space-between}
 .kit-heading h2{gap:8px;font-size:clamp(22px,1.85vw,29px)}
-.kit-heading h2 svg{color:var(--blue)}
-#kit-count{font-size:15px;background:#e5f2ff;color:#126dcc;border-radius:15px;padding:4px 11px;white-space:nowrap}
+.kit-heading h2 svg{color:var(--accent)}
+#kit-count{font-size:15px;background:#f0ddbf;color:var(--accent);border-radius:15px;padding:4px 11px;white-space:nowrap}
 .kit-heading+p{font-size:clamp(14px,1.03vw,17px);color:var(--soft)}
-.kit-row,.gears{padding-top:clamp(9px,1.55vh,19px);border-top:1.5px solid #dfebfa}
+.kit-row,.gears{padding-top:clamp(9px,1.55vh,19px);border-top:1.5px solid #c8ad8a}
 .kit-title{gap:9px}
 .kit-icon{width:45px}
 .kit-name,.gears h3{font:600 clamp(17px,1.38vw,23px) var(--round);gap:6px;white-space:nowrap}
-.kit-name .icon{color:#6184aa}
-.kit-name:hover{color:var(--blue)}
-.attach{color:#0763c7;border:1.5px solid #c0deff;padding:6px 10px;gap:4px;border-radius:18px;margin-left:auto;background:#edf7ff;font-weight:900;font-size:14px}
+.kit-name .icon{color:#805f3c}
+.kit-name:hover{color:var(--accent)}
+.attach{padding:6px 10px;gap:4px;border-radius:18px;margin-left:auto;font-weight:900;font-size:14px}
 .attach[aria-pressed=true]{color:#057749;background:#dcfaec;border-color:#a9f2d4}
 .attach .icon{stroke-width:3}
 #bike .choices{margin-top:9px;gap:6px}
 #bike .choices button{font-size:clamp(14px,1.16vw,19px);padding:6px 3px;white-space:nowrap}
-.bike-kit .choices button:hover,.kit-title .attach:hover,.terrain button:hover{border-color:var(--blue)}
+.bike-kit .choices button:hover,.kit-title .attach:hover,.terrain button:hover{border-color:var(--accent)}
 .bike-kit .wide{margin-top:9px;height:42px}
 .bike-kit .wide:disabled{opacity:.55}
 .bike-main{display:flex;flex-direction:column;gap:clamp(12px,1.8vh,20px);min-height:0}
 .bike-track{flex:1;min-height:0;background:#c5e9ff;display:flex;flex-direction:column;overflow:hidden;position:relative}
 .track-drawing{position:relative;overflow:hidden;min-height:0;width:100%;height:100%;flex:1;isolation:isolate}
 .track-top{position:absolute;top:18px;left:20px;right:20px;justify-content:space-between;z-index:1;pointer-events:none}
-.track-speed,.trip{background:#ffffffee;border:2px solid white;box-shadow:0 3px #579bd644;border-radius:17px;font:600 17px/1.2 var(--round);padding:10px 17px}
+.track-speed,.trip{background:#221913ed;color:#ffeace;border:2px solid #a18769;box-shadow:inset 0 2px 3px #060401,0 1px #fff7;border-radius:9px;font:600 17px/1.2 var(--round);padding:10px 17px}
 .track-speed{display:flex;align-items:baseline;gap:6px}
 .track-speed b{font-weight:550}
-#speed{color:#1171e6;font-size:clamp(28px,3.1vw,46px);font-variant-numeric:tabular-nums}
+#speed{color:#ffb125;font-size:clamp(28px,3.1vw,46px);font-variant-numeric:tabular-nums}
 .trip{display:grid;text-align:right}
 .trip strong{font-weight:600;font-size:22px}
-.trip span{color:#527399;font:900 13px var(--font)}
-.track-buttons{padding:clamp(14px,1.45vw,25px);background:#fff;justify-content:space-between;gap:9px;z-index:1}
+.trip span{color:#ffce86;font:900 13px var(--font)}
+.track-buttons{padding:clamp(14px,1.45vw,25px);background:var(--metal);justify-content:space-between;gap:9px;z-index:1}
 #bike .terrain{margin:0;flex:1;max-width:470px}
 #bike .terrain button{font-size:clamp(13px,1.1vw,17px);padding:7px 9px}
 .track-buttons .primary{min-width:152px}
-.stop{background:#e34a37;box-shadow:0 3px #c03628}
+.stop{background:#b33212;color:#fff;box-shadow:0 3px #772707}
 .battery-flow{opacity:0}
 .powered.riding .battery-flow{opacity:1;animation:battery 1s linear infinite}
 @keyframes battery{to{stroke-dashoffset:24}}
-.bike-stats{background:white;min-height:86px;padding:10px;flex:none}
+.bike-stats{min-height:86px;padding:10px;flex:none}
 .bike-stats button{flex:1;gap:13px;justify-content:center;text-align:left}
-.bike-stats button+button{border-left:2px solid #e2eefa;border-radius:0}
-.bike-stats i{width:45px;height:45px;background:#e2eeff;color:#1175eb;display:grid;place-items:center;border-radius:50%}
-.bike-stats button:nth-child(2) i{color:#894eda;background:#f1eaff}
+.bike-stats button+button{border-left:2px solid #cbbcaa;border-radius:0}
+.bike-stats i{width:45px;height:45px;background:#f6dcba;color:#813808;display:grid;place-items:center;border-radius:50%}
+.bike-stats button:nth-child(2) i{color:#216555;background:#dce6ce}
 .bike-stats button:nth-child(3) i{color:#e89000;background:#fff1c3}
 .bike-stats strong{display:block;font:600 clamp(19px,1.68vw,27px) var(--round);color:var(--ink);margin-top:2px}
 .bike-stats span{color:var(--soft);font-size:clamp(13px,1.06vw,17px)}
@@ -110,6 +110,8 @@
 }
 @media(max-width:379px){
  .bike-stats i,.kit-title .kit-icon{display:none}
+ .kit-heading h2{font-size:16px;gap:4px}
+ .kit-heading h2 .icon{display:none}
  #bike .bike-kit .choices{flex:1.48}
  #bike .choices button{font-size:11.5px}
 }
