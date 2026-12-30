@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {chapters} from '../bay/story.js';
 import {models, trial, advance, isLab, nextLab, readBay} from '../bay/simulation.js';
 import {readKit, startingKit} from '../bay/controls.js';
+import {grips, snap, between} from '../bay/grips.js';
+import {nearestSlope, spotAt, turnBetween} from '../bike-touch.js';
 
 const kits = {
   solar: {panels:3, tilt:60, load:0, sky:1},
@@ -340,4 +342,61 @@ test('Long and short animation frames integrate the same states, and invalid tim
       else assert.deepEqual(value,b[key]);
     }
   }
+});
+
+test('Every picture has parts to grab and they settle on real settings', () => {
+  assert.deepEqual(Object.keys(grips).sort(), Object.keys(models).sort());
+  for (const [id,model] of Object.entries(models)) {
+    assert.ok(grips[id].length >= 2, id);
+    for (const control of model.controls) {
+      const low = control.values ? control.values[0] : control.min;
+      assert.equal(snap(control, low), low, id+' '+control.id);
+      if (typeof low !== 'number') continue;
+      const high = control.values ? control.values.at(-1) : control.max;
+      for (let i = 0; i <= 20; i++) {
+        const value = snap(control, low+(high-low)*i/20);
+        if (control.values) assert.ok(control.values.includes(value), id+' '+control.id);
+        else assert.ok(value >= Math.min(low,high) && value <= Math.max(low,high), id+' '+control.id);
+      }
+    }
+  }
+  assert.equal(between([0,10,30],[1,2,4],20), 3);
+  assert.equal(between([30,10,0],[4,2,1],20), 3);
+  assert.equal(between([0,10],[1,2],-5), 1);
+});
+
+test('A hand can guide the magnet and a held flash counts once', () => {
+  const {magnet, lighthouse} = models;
+  let state = trial(magnet), kit = {...kits.magnet};
+  state.hand = 0;
+  advance(magnet,kit,state,1);
+  assert.equal(state.caught, true);
+  assert.equal(state.height, 0, 'the key waits for the hand');
+  state.hand = 1;
+  advance(magnet,kit,state,0.5);
+  assert.ok(state.height > 0.3 && state.height < 0.6);
+  // Letting go hands the key over to the winch.
+  state.hand = null;
+  advance(magnet,kit,state,3);
+  assert.equal(state.done, true);
+
+  state = trial(lighthouse); kit = {...kits.lighthouse};
+  for (const flash of ['short','short','long']) {
+    lighthouse.flash(state,flash);
+    advance(lighthouse,kit,state,0.1);
+  }
+  assert.equal(state.sent.length, 3-state.queue.length);
+  advance(lighthouse,kit,state,2);
+  assert.equal(state.done, true);
+});
+
+test('The bike finds the nearest part and slope for a finger', () => {
+  assert.equal(spotAt(268,352),'motor');
+  assert.equal(spotAt(411,319),'crank');
+  assert.equal(spotAt(452,292),'battery');
+  assert.equal(spotAt(535,201),'controller');
+  assert.equal(spotAt(745,440),'hill');
+  assert.equal(spotAt(100,100),null);
+  assert.deepEqual([0,2,3,8,9,12].map(nearestSlope),[0,0,5,5,12,12]);
+  assert.ok(Math.abs(turnBetween(3.1,-3.1)-0.0832) < 0.001, 'turning past the far side stays a small turn');
 });

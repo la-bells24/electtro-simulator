@@ -84,6 +84,21 @@ export function removePart(circuit,index){
   }
   readLeads(circuit,remapped);
 }
+// Swap two places on the desk. Hand-made wires stay clipped to their parts.
+export function swapParts(circuit,one,two){
+  const {loads}=circuit;
+  if(one===two||!loads[one]||!loads[two])return;
+  [loads[one],loads[two]]=[loads[two],loads[one]];
+  const turn=n=>n===plus(one)?plus(two):n===minus(one)?minus(two):
+    n===plus(two)?plus(one):n===minus(two)?minus(one):n;
+  circuit.wires=circuit.wires.map(pair=>pair.map(turn));
+  const remapped={};
+  for(const [key,data] of Object.entries(circuit.leads||{})){
+    const [mode,a,b]=key.split('-');
+    remapped[keyFor(mode,turn(+a),turn(+b))]=data;
+  }
+  readLeads(circuit,remapped);
+}
 export function cableOhms(config){
   return config.metal?metals[config.metal]*config.length/config.area:0;
 }

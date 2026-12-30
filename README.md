@@ -4,7 +4,18 @@
 
 Build a circuit, turn the dial, and watch the parts respond. This is a screen-only playground for children. Ask an adult for help with real electronics.
 
-Use the four quick keys for bulbs, a motor or a fan. Tap **+ Parts** to open the drawer with all 16 parts. Tap a part to add it, or drag it onto the mat. Dropping one onto another swaps them. Press Escape to close the drawer.
+Use the four quick keys for bulbs, a motor or a fan. Tap **+ Parts** to open the drawer with all 16 parts. Tap a part to add it, or drag it onto the mat. Dropping a new part onto one on the desk replaces it. Press Escape to close the drawer.
+
+## Pick things up
+
+Everything on the desk can be handled directly with a finger or a mouse.
+
+- **Drag a part onto another** to swap their places. Hand-made wires stay with their parts.
+- **Carry a part off the desk** to put it away. **Undo** brings it back.
+- **Pull a wire** to unplug it. The parts on that path stop while it is still in your hand. Pull it again to plug it in. In **Wire it**, pulling a wire takes it off.
+- **Tap a part** to switch it off and on, or tap a wire to see its connection up close.
+
+The buttons and keyboard controls do the same jobs.
 
 ## Compare series and parallel
 
@@ -41,6 +52,8 @@ Choose [Story Labs](https://la-bells24.github.io/electtro-simulator/#story) and 
 | 8. [Drone Lab](https://la-bells24.github.io/electtro-simulator/#story/drone) | Fly a spare lamp up to the balcony and hover long enough to deliver it. |
 | 9. [Lighthouse Lab](https://la-bells24.github.io/electtro-simulator/#story/lighthouse) | Focus the lens, aim the beam at Pip and send Sparky’s signal. |
 
+Grab the marked parts of each picture: push the clouds, turn the dials, pull the hook across and fly the drone. The first move starts the machine. The buttons and sliders show the same settings and work too.
+
 Change the controls as you play. Tap a setting’s name for a quick explanation, **Hint** for a working setup, or the three live readings for **How it works**. Reading pauses a running machine. **Resume** continues from the same point. **Reset** gives you the original setup and keeps your lanterns.
 
 Each solved chapter lights one lantern. Open the **Storybook** to read it again. Light all nine to open the last letter. **Continue** takes you to the first unfinished lab. Each player keeps their own lanterns and machine settings in this browser. Returning starts a fresh attempt with the chosen equipment. Challenge stars are separate.
@@ -74,7 +87,7 @@ Try the same two **small** bulbs in series at 12 V on the workbench. Each gets 6
 
 - **Workbench** has a 0–48 V DC supply, 16 parts, and room for four parts at a time. Tap parts to add them. Use automatic series or parallel wiring, or join the terminals by hand in **Wire it**.
 - Tap the voltage display to use presets and a slider. The black dial also works with the arrow keys. Tap a part’s name or its numbers for details and adjustments.
-- **Bike Lab** lets you add a motor, battery, and controller. Change gears and slopes to see how the speed, torque, and estimated range change.
+- **Bike Lab** lets you turn the pedals by hand and coast. Drag a motor, battery, and controller onto the bike, or tap its glowing circles. Tap a fitted part for the next size and pull it off to remove it. Drag the road up to make a hill. Change gears and slopes to see how the speed, torque, and estimated range change.
 - **Story Labs** has nine machines to try on Lantern Night. You can hear Pip’s radio signal and the lighthouse flashes. All the clues are also visible with sound off.
 - **Challenges** offers 18 experiments with hints and stars. Challenge circuits are separate from the main workbench.
 - Each of four players can keep eight saved builds, a current workbench, bike settings, story progress, and stars in this browser. Nothing is sent to an account. The sound button mutes the speaker, buzzer, horn, siren, and short sound effects.
@@ -89,7 +102,7 @@ Motor speed and light intensity are estimated from terminal voltage. The LED has
 
 The 3 V LED, 6 V small bulb, and 12 V big bulb fail immediately above their ratings in this simulation. The burst is a cartoon effect. Real lights do not all fail instantly or explode. A failed light opens its path. The solver then recalculates current in the remaining paths. Lowering the voltage, switching power, and reopening a saved build cannot repair it. Shorts and excess voltage on other devices pause the simulated supply until the fault clears.
 
-Bike Lab estimates acceleration, hill resistance, and battery use. Its readings are for comparing pretend rides.
+Bike Lab estimates acceleration, hill resistance, and battery use. Its readings are for comparing pretend rides. When you turn the pedals by hand, speed follows your turns and the gear, up to the hills your legs can climb in the model.
 
 Story Labs use small time steps and simplified teaching models. Solar output depends on the angle of the sunlight. Wind power scales with rotor area and wind speed cubed. Radio uses three simulated stations, a filter and a signal threshold. The crane trades lifting speed for force. The boat uses thrust, water drag and a speed controller. The pump compares available pressure with the height of the outlet. Magnetic pull depends on current, coil turns, core and gap. Drone lift depends on motor power and propeller area. The lighthouse estimates brightness at a fixed distance and counts only complete flashes.
 
@@ -99,6 +112,6 @@ Distances, times and battery sizes are chosen for short experiments. Each chapte
 
 The site runs directly from static files. Run `npm start` with Python 3 installed, then open <http://127.0.0.1:4173/>.
 
-Run `npm test` with a current Node.js release for the circuit, bike, challenge and Story Lab checks. With Playwright and Chromium available, run `npm run test:browser` while the local server is running. Run `node tests/bay.cjs` for just the nine-lab playthrough. Set `URL` to test a published page or `SIZES=320x568,1024x768` to check other screen sizes.
+Run `npm test` with a current Node.js release for the circuit, bike, challenge and Story Lab checks. With Playwright and Chromium available, run `npm run test:browser` while the local server is running. Run `node tests/bay.cjs` for just the nine-lab playthrough, `node tests/touch.cjs` to play its pictures by hand (`LABS=boat,drone` picks some), or `node tests/hands.cjs` to handle the workbench and bike. Set `URL` to test a published page or `SIZES=320x568,1024x768` to check other screen sizes.
 
 GitHub Pages publishes the root of the `main` branch of [la-bells24/electtro-simulator](https://github.com/la-bells24/electtro-simulator).

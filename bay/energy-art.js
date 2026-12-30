@@ -1,4 +1,5 @@
-import {at, batteryMeter, bolt, cloud, edge, gleam, gradient, ink, line, many, pack, pip, planks, rocks, screw, sky, sparky, tower} from './scenery.js';
+import {between, clouds} from './grips.js?v=hands-20261230';
+import {at, batteryMeter, bolt, cloud, edge, gleam, gradient, ink, line, many, pack, pip, planks, rocks, screw, sky, sparky, tower} from './scenery.js?v=hands-20261230';
 
 // The rooftop, hill and receiver are made of separate fixed and moving
 // pieces. Only the pieces marked data-bit are updated during the run.
@@ -65,7 +66,8 @@ function drawSolar(a, k, s, r, t) {
   a('rack','d', k.panels===2?'M-38-75v76h76v-76Z':'M-38-94v188h76V-94Z');
   a('panel0','opacity',k.panels>=2?1:0);
   a('panel2','opacity',k.panels===3?1:0);
-  a('clouds','opacity',k.sky===1?0:k.sky===0.6?0.58:1);
+  a('clouds','opacity',between(clouds.values,[1,0.85,0.55],k.sky));
+  a('clouds','transform',`translate(${between(clouds.values,clouds.places,k.sky)} 0)`);
   a('rays','opacity',k.sky);
   a('rays','stroke-dashoffset',-t*65);
   a('flow','opacity',r.net>0?1:0);
@@ -166,7 +168,7 @@ function windScene() {
     ${at(680,251,1.02,gleam)}`;
 }
 function drawWind(a, k, s, r, t, reduce) {
-  a('rotor','transform',`rotate(${reduce?14:s.angle*180/Math.PI + 14}) scale(${k.diameter/4})`);
+  a('rotor','transform',`rotate(${reduce&&!s.hand?14+(s.rest||0):s.angle*180/Math.PI + 14}) scale(${k.diameter/4})`);
   a.blades(0.66+0.53*Math.cos(k.pitch*Math.PI/90));
   a('wind','transform',`translate(${t*k.wind*27%505} 0)`);
   a('wire','opacity',r.power>1?1:0.12);

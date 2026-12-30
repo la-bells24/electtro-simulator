@@ -1,4 +1,4 @@
-import {choices, slider, limit, fixed, pct, degrees} from './controls.js';
+import {choices, slider, limit, fixed, pct, degrees} from './controls.js?v=hands-20261230';
 
 // The radio needs 60 joules. A watt is a joule per second. The regulator
 // delivers 90% of surplus panel power and a load can also drain the pack.
@@ -100,7 +100,7 @@ export const wind = {
       'Doubling the wind speed gives eight times the power in the moving air.')
   ],
   meters: ['Rotor speed', 'Electric power', 'Stored'],
-  initial: () => ({energy: 0, omega: 0, angle: 0}),
+  initial: () => ({energy: 0, omega: 0, angle: 0, hand: false}),
   adjust(s, field) {
     // Stop the hub when fitting a new rotor. A wider rotor must pick up
     // speed from rest instead of inheriting the little rotor's high rpm.
@@ -120,6 +120,7 @@ export const wind = {
     return {power, acceleration, available, rpm: s.omega * 30 / Math.PI};
   },
   step(s, k, r, dt) {
+    if (s.hand) return; // Somebody is holding the blades.
     s.omega = Math.max(0, s.omega + r.acceleration * dt);
     s.angle = (s.angle + s.omega * dt) % (2 * Math.PI);
     s.energy = Math.min(6000, s.energy + r.power * dt);

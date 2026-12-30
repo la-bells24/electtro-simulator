@@ -1,8 +1,8 @@
-import {icon} from './icons.js?v=wires-20261226';
-import {illustration,burstArt,terminals} from './art.js?v=workshop-20261229';
-import {setDisplay} from './instruments.js?v=workshop-20261229';
-import {connections, PARTS, plus, minus, clamp} from './circuit.js?v=wires-20261226';
-import {POS_RAIL,NEG_RAIL} from './leads.js?v=wires-20261226';
+import {icon} from './icons.js?v=hands-20261230';
+import {illustration,burstArt,terminals} from './art.js?v=hands-20261230';
+import {setDisplay} from './instruments.js?v=hands-20261230';
+import {connections, PARTS, plus, minus, clamp} from './circuit.js?v=hands-20261230';
+import {POS_RAIL,NEG_RAIL} from './leads.js?v=hands-20261230';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.
@@ -397,6 +397,25 @@ export function previewWire(from,x,y){
   const path=`M${x1} ${y1} Q${(x1+x-rect.left)/2} ${Math.max(y1,y-rect.top)+25} ${x-rect.left} ${y-rect.top}`;
   $('#loose-wire')?.remove();
   $('#wires').insertAdjacentHTML('beforeend','<g id="loose-wire">'+cable(path,from%2?'black':'red',6)+'</g>');
+}
+
+// Bend a pulled wire from the end that is still plugged in to the finger.
+export function pullPreview(index,end,x,y,loose){
+  $('#loose-wire')?.remove();
+  const held=$('#wires .cable[data-lead="'+index+'"]');
+  held?.classList.toggle('pulled',loose);
+  if(!loose)return;
+  const rect=$('#stage').getBoundingClientRect(),X=x-rect.left,Y=y-rect.top;
+  const body=held?.querySelectorAll('path')[3]?.getAttribute('stroke');
+  const color=Object.keys(colors).find(name=>colors[name][1]===body)||'red';
+  const path=`M${end.x} ${end.y} Q${(end.x+X)/2} ${Math.max(end.y,Y)+25} ${X} ${Y}`;
+  $('#wires').insertAdjacentHTML('beforeend','<g id="loose-wire">'+cable(path,color,clamp($('#stage').clientWidth/121,5,15))+
+    `<circle cx="${X}" cy="${Y}" r="9" fill="#cda677" stroke="#604327" stroke-width="3"/></g>`);
+}
+export function showLanding(index){
+  const device=$('.device[data-index="'+index+'"]');
+  device?.classList.add('landed');
+  setTimeout(()=>device?.classList.remove('landed'),420);
 }
 
 export function showBurst(index) {

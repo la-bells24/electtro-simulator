@@ -1,13 +1,14 @@
-import {icon, buddy} from './icons.js?v=lantern-20261227';
-import {story, chapters, chapterById} from './bay/story.js';
-import {models, trial, advance, nextLab} from './bay/simulation.js';
-import {readKit, startingKit} from './bay/controls.js';
-import {artwork, storyArt, painter, paintPreview, cover} from './bay/art.js';
+import {icon, buddy} from './icons.js?v=hands-20261230';
+import {story, chapters, chapterById} from './bay/story.js?v=hands-20261230';
+import {models, trial, advance, nextLab} from './bay/simulation.js?v=hands-20261230';
+import {readKit, startingKit} from './bay/controls.js?v=hands-20261230';
+import {artwork, storyArt, painter, paintPreview, cover} from './bay/art.js?v=hands-20261230';
+import {touchLayer} from './bay/touch.js?v=hands-20261230';
 
 const root = document.getElementById('bay');
 const $ = selector => root.querySelector(selector);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-let book, actions, chapter, model, kit, state, draw;
+let book, actions, chapter, model, kit, state, draw, touch;
 let running = false, frame = 0, last = 0, painted = 0;
 const pageOf = c => chapters.indexOf(c) + 1;
 const done = c => book.completed.includes(c.id);
@@ -166,6 +167,19 @@ function lab() {
     </div>
   </article>`;
   draw = painter($('.bay-window'),chapter.id);
+  touch = touchLayer($('.bay-window'),{
+    id: chapter.id, controls: model.controls,
+    kit: () => kit, state: () => state, running: () => running,
+    open: () => !state.done && !state.failed,
+    still: () => reduce.matches,
+    start: () => { if (!running) run(false); },
+    stop: stopBay, change, paint,
+    click: () => actions.effect('click'),
+    flash(type) {
+      const lock = !running || !model.read(kit,state).visible || state.sent.length+state.queue.length >= 3;
+      if (!lock) model.flash(state,type);
+    }
+  });
   refreshControls();
   paint();
 }
@@ -238,12 +252,13 @@ function paint() {
     const t = state.lock;
     actions.signal(hiss,readings.clear && (t<0.42 || (t>=0.68 && t<1.1) || (t>=1.36 && t<2.51)));
   }
-  if (running && model.flashes) actions.signal(null,state.remaining>0);
+  if (running && model.flashes) actions.signal(null,state.remaining>0 || state.held);
   const panel = model.panel(state,kit,readings);
   if (model.flashes && !running && readings.visible) {
     panel.tip = state.time ? 'Tap Resume to send your flashes.' : 'The beam is on target! Tap Power on to send your flashes.';
   }
-  draw(kit,state,readings,reduce.matches);
+  draw(touch.seen(),state,readings,reduce.matches);
+  touch.place();
   setText($('#bay-label'),panel.label);
   setText($('#bay-value'),panel.value);
   $('progress').value = panel.progress;
@@ -257,9 +272,11 @@ function update(time) {
   if (!running) return;
   const dt = Math.max(0, Math.min(0.1,(time-last)/1000));
   last = time;
+  touch.steer();
   advance(model,kit,state,dt);
   if (state.done || state.failed || state.halt) {
     running = false;
+    touch.cancel();
     if (state.done) {
       if (!done(chapter)) {
         book.completed.push(chapter.id);
@@ -283,6 +300,7 @@ function update(time) {
 export function stopBay() {
   if (!running) return;
   running = false;
+  touch.cancel();
   cancelAnimationFrame(frame);
   controlsStatus();
   paint();
@@ -294,7 +312,7 @@ function retry() {
   refreshControls();
 }
 
-function run() {
+function run(scroll = true) {
   if (running) { stopBay(); return; }
   $('.bay-lab').classList.remove('opening');
   if (state.done || state.failed) retry();
@@ -304,11 +322,12 @@ function run() {
   painted = 0;
   controlsStatus();
   paint();
+  frame = requestAnimationFrame(update);
+  if (!scroll) return; // Never move the picture under a finger.
   // On short phones, keep the picture and lever in view after fitting parts.
   const main = $('.bay-main');
   const target = main.offsetHeight <= innerHeight ? main : $('.bay-stage');
   target.scrollIntoView({block:'nearest',behavior:'instant'});
-  frame = requestAnimationFrame(update);
 }
 
 function change(field, value) {
@@ -346,7 +365,7 @@ export function buildBay(progress, api, id) {
     lab();
     controlsStatus();
   } else {
-    model = state = draw = kit = null;
+    model = state = draw = kit = touch = null;
     hub();
   }
   $('h2').focus({preventScroll:true});

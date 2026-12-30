@@ -1,8 +1,9 @@
-import {choices, lever, slider, limit, fixed, pct, degrees, volts, voltLabels} from './controls.js';
+import {choices, lever, slider, limit, fixed, pct, degrees, volts, voltLabels} from './controls.js?v=hands-20261230';
 
 // An idealized magnetic circuit. Fixed core and leakage losses are folded
 // into a core factor. A current cutout protects the coil above 2 A.
 const mu = 4 * Math.PI * 1e-7;
+const towards = (x, goal, most) => x + limit(goal - x, -most, most);
 export const magnet = {
   go: 'Go fishing', goal: 'Pull the iron key up with at least 0.8 N.',
   hint: 'Try 500 turns on an iron core. Lower the magnet to a 5 mm gap and give it 6 V. Keep it on until the key is up.',
@@ -18,7 +19,8 @@ export const magnet = {
       'More volts push more current through the coil. A safety switch stops the current if it would go over 2 amps.')
   ],
   meters: ['Pickup pull', 'Coil current', 'Wire resistance'],
-  initial: () => ({height: 1, key: 0, caught: false, dropped: false}),
+  // `hand` is the height a player is pulling the coil to. Null means the winch.
+  initial: () => ({height: 1, key: 0, caught: false, dropped: false, hand: null}),
   read(k) {
     const ohms = 2 + 0.01 * k.turns;
     const trip = k.voltage / ohms > 2;
@@ -34,13 +36,14 @@ export const magnet = {
     }
     if (!s.caught) {
       s.key = Math.max(0, s.key - dt * 1.8);
-      s.height = Math.max(0, s.height - dt * 0.62);
+      s.height = s.hand === null ? Math.max(0, s.height - dt * 0.62) : towards(s.height, s.hand, dt * 2.6);
       if (s.height === 0 && s.key === 0 && r.force >= 0.8) {
         s.caught = true;
         s.dropped = false;
       }
     } else {
-      s.height = Math.min(1, s.height + dt * 0.39);
+      // The key is heavy, so a hand cannot lift it as fast as an empty coil.
+      s.height = s.hand === null ? Math.min(1, s.height + dt * 0.39) : towards(s.height, s.hand, dt * 0.9);
       s.key = s.height;
       s.done = s.height === 1;
     }
@@ -126,7 +129,7 @@ export const lighthouse = {
   ],
   flashes: true,
   meters: ['Lamp power', 'At Pip', 'Visibility'],
-  initial: () => ({queue: [], sent: [], remaining: 0, gap: 0, error: ''}),
+  initial: () => ({queue: [], sent: [], remaining: 0, gap: 0, error: '', held: false}),
   read(k) {
     const power = k.voltage ** 2 / 12;
     const area = Math.PI * (100 * Math.tan(degrees(k.lens))) ** 2;
@@ -141,10 +144,20 @@ export const lighthouse = {
       s.queue.push(flash);
     }
   },
+  // A flash made by holding the lamp has already been seen by the time the
+  // finger lifts. Do not make Pip watch it a second time.
+  flash(s, type) {
+    const alone = !s.queue.length;
+    this.signal(s, type);
+    if (alone && s.queue.length) {
+      s.remaining = 0.01;
+      s.gap = 0;
+    }
+  },
   step(s, k, r, dt) {
     if (!r.visible) {
       if (s.sent.length || s.queue.length) {
-        Object.assign(s, this.initial());
+        Object.assign(s, this.initial(), {held: s.held});
         s.error = 'Pip lost sight of the beam. Aim again and send all three flashes.';
       }
       return;
