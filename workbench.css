@@ -509,3 +509,33 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
 .look-here{outline:4px solid #ffb21f!important;outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){.look-here{animation:look-here .75s ease-in-out infinite}}
 @keyframes look-here{50%{outline-offset:9px;outline-color:#ff6a00}}
+
+/* With the supply off, a finger can turn a fan or motor to make power. */
+.crank{display:none;position:absolute;width:62%;aspect-ratio:1;padding:0;border-radius:50%;translate:-50% -50%;background:none;pointer-events:auto;z-index:2;cursor:grab;touch-action:none}
+.device .crank:active:not(:disabled){cursor:grabbing;transform:none}
+.device:is([data-part=motor],[data-part=engine]) .crank{width:50%}
+.unpowered:not(.probing) .item[aria-pressed=true]~.crank{display:block}
+.crank svg{display:block;width:100%;height:100%;overflow:visible;transform:rotate(var(--turn,0rad));filter:drop-shadow(0 2px 2px #140b06b0)}
+.crank .ring{fill:none;stroke:#ffc23d;stroke-width:5;stroke-linecap:round}
+.crank .tips{fill:#ffc23d}
+.crank .knob-end{fill:#ff7a1a;stroke:#fff3d0;stroke-width:3}
+.device.making .crank .ring{stroke:#ffe27a}
+.tuner{
+  position:absolute;left:0;top:2px;display:flex;align-items:center;gap:5px;padding:5px 9px 5px 6px;border-radius:14px;z-index:2;
+  pointer-events:auto;cursor:ns-resize;touch-action:none;white-space:nowrap;
+  background:linear-gradient(#fff6e2,#e8d3b0);color:#2b1a0e;border:2px solid #ffb21f;box-shadow:0 2px 4px #140b0699;
+  font:700 clamp(11px,7cqw,15px)/1.2 var(--engraved);font-variant-numeric:tabular-nums
+}
+.tuner:before{content:"";position:absolute;inset:-9px -7px}
+.tuner svg{width:11px;height:18px;fill:none;stroke:#c14b00;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tuner:active{background:#ffe2a3}
+.tuner:focus-visible{outline:3px solid #fff3b0;outline-offset:2px}
+.probing .tuner{display:none}
+[data-count="4"] .tuner{top:-17px;left:-4px;padding:3px 6px 3px 4px;gap:3px}
+[data-count="4"] .tuner:before{right:-1px}
+@media(max-width:639px){[data-count="3"] .tuner{top:-12px;left:-4px}}
+@media(max-width:379px){[data-count="4"] .tuner{white-space:normal;line-height:1.05}[data-count="4"] .tuner b{width:min-content}}
+@media(prefers-reduced-motion:no-preference){
+  .unpowered .device:not(.making) .crank svg{animation:crank-hint 2.6s ease-in-out infinite}
+}
+@keyframes crank-hint{0%,55%,100%{rotate:0deg}75%{rotate:38deg}}

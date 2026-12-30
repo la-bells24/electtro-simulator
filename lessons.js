@@ -1,6 +1,6 @@
-import {bench} from './circuit.js?v=feel-20261230';
-import {attached} from './bike-model.js?v=feel-20261230';
-import {setLead} from './leads.js?v=feel-20261230';
+import {bench} from './circuit.js?v=spin-20261230';
+import {attached} from './bike-model.js?v=spin-20261230';
+import {setLead} from './leads.js?v=spin-20261230';
 
 const count=(c,r,kind,target)=>c.loads.filter((p,i)=>p.kind===kind&&r.parts[i].running&&
   (target===undefined||Math.abs(r.parts[i].volts-target)<.01)).length;
@@ -30,8 +30,8 @@ export const lessons=[
     learned:'A stronger push makes this motor spin faster. Its blades move more air.',
     start:()=>bench(['fan'],3),won:(c,r)=>count(c,r,'fan',12)>0},
   {id:'high',picture:'speaker',title:'High notes',goal:'Make a working speaker vibrate at 660 Hz or higher.',
-    show:()=>'.device[data-part=speaker] .caption',
-    hint:'Tap the word Speaker. Drag the pitch slider to 660 Hz or higher, then close the panel.',
+    show:()=>'.device[data-part=speaker] .tuner',
+    hint:'Drag the Hz tag on the speaker upwards until it says 660 Hz or more. You can also tap the word Speaker for a slider.',
     learned:'Hertz (Hz) counts vibrations per second. More vibrations each second make a higher sound.',
     start:()=>bench(['speaker']),won:(c,r)=>c.loads.some((p,i)=>p.kind==='speaker'&&r.parts[i].running&&p.pitch>=660)},
   {id:'team',picture:'lamp',title:'Light and wind',goal:'Power a big bulb and a desk fan together in parallel at 12 V.',
@@ -50,8 +50,8 @@ export const lessons=[
     learned:'A switch in series can stop the current in the entire loop. One gap is all it takes.',
     start:()=>bench(['toggle','engine'],24,'series'),won:(c,r)=>c.wiring==='series'&&count(c,r,'engine')>0&&count(c,r,'toggle')>0},
   {id:'dim',picture:'resistor',title:'Night light',goal:'Keep the supply at 12 V. Change the resistor so the big bulb gets 6 V.',
-    show:()=>'.device[data-part=resistor] .caption',
-    hint:'Tap the resistor’s name and choose 24 Ω. The bulb is 24 Ω too. Check the voltage meter.',
+    show:()=>'.device[data-part=resistor] .tuner',
+    hint:'Drag the Ω tag on the resistor up to 24 Ω, or tap its name to choose. The bulb is 24 Ω too. Check the voltage meter.',
     learned:'The resistor and bulb each use half the voltage. With less current the bulb glows more softly.',
     start:()=>{const c=bench(['lamp','resistor'],12,'series');c.loads[1].ohms=6;return c},
     won:(c,r)=>c.voltage===12&&c.loads.length===2&&c.wiring==='series'&&count(c,r,'resistor',6)>0&&count(c,r,'lamp',6)>0},
@@ -113,5 +113,11 @@ export const lessons=[
     show:(c,r,k,found)=>!found?'#stage .pin':r.leads.some(w=>w.config.broken)?'[data-action=newLead],#guide [data-action=inspectWire]':'#power',
     hint:'With power off, choose Ω and tap each wire to test it. A good wire reads 0 Ω. OL means a gap. Inspect that wire, replace it, then turn on the power.',
     learned:'A wire can look fine outside and still be broken inside. A continuity test finds the gap.',
-    meter:'ohms',mystery:true,start:mysteryCircuit,won:(c,r,p,found)=>!!found&&pairFixed(c,r)}
+    meter:'ohms',mystery:true,start:mysteryCircuit,won:(c,r,p,found)=>!!found&&pairFixed(c,r)},
+  {id:'hand-power',picture:'fan',title:'Power from your hand',goal:'Keep the supply off. Spin the fan to push the big bulb to 3 V.',
+    show:c=>c.power?'#power':'.device[data-part=fan] .crank',
+    hint:'Put your finger on the ring around the fan. Go round and round! The faster you spin, the brighter the bulb.',
+    learned:'A motor works both ways. Spin it and it makes electricity, just like a wind turbine.',
+    hand:true,start:()=>bench(['lamp','fan'],12,'parallel',false),
+    won:(c,r)=>r.hand&&c.loads.some((p,i)=>p.kind==='lamp'&&r.parts[i].volts>=3&&r.parts[i].running)}
 ];

@@ -1,5 +1,5 @@
-import {between, clouds} from './grips.js?v=feel-20261230';
-import {at, batteryMeter, bolt, cloud, edge, gleam, gradient, ink, line, many, pack, pip, planks, rocks, screw, sky, sparky, tower} from './scenery.js?v=feel-20261230';
+import {between, clouds} from './grips.js?v=spin-20261230';
+import {at, batteryMeter, bolt, cloud, edge, gleam, gradient, ink, line, many, pack, pip, planks, rocks, screw, sky, sparky, tower} from './scenery.js?v=spin-20261230';
 
 // The rooftop, hill and receiver are made of separate fixed and moving
 // pieces. Only the pieces marked data-bit are updated during the run.

@@ -1,5 +1,5 @@
-import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=feel-20261230';
-export {plus,minus,connections,removePart} from './leads.js?v=feel-20261230';
+import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=spin-20261230';
+export {plus,minus,connections,removePart} from './leads.js?v=spin-20261230';
 
 // Steady-state DC equivalents. Each part's resistance is chosen to match its
 // nameplate current. See README for the model's limits.
@@ -42,6 +42,8 @@ export const MODES = ['parallel', 'series', 'wire'];
 export const clamp = (n,lo,hi) => Math.max(lo,Math.min(n,hi));
 export const part = kind => ({ kind, on: kind !== 'toggle' });
 export const canBurn = kind => ['bulb','lamp','led'].includes(kind);
+// Fans and motors can also be turned by hand to make electricity.
+export const canSpin = kind => ['fan','turbo','motor','engine'].includes(kind);
 const conducts = p => p.on && !p.burntAt;
 export function bench(kinds = ['lamp','fan'], voltage = 12, wiring = 'parallel', power = true) {
   return {voltage, power, wiring, loads:kinds.map(part), wires:[], leads:{}};
@@ -215,15 +217,37 @@ function describe(load, delta) {
     rpm:Math.round(speed*spec.rpm||0)*Math.sign(amps)};
 }
 
-export function solve(circuit,instant) {
+// With the supply off, a part turned by hand (`instant.hand`) takes over as
+// the source. Its volts are negative when it turns backwards.
+export function solve(board,instant) {
+  const spun=board.loads[instant?.hand?.index];
+  const hand=!board.power&&spun?.on&&canSpin(spun.kind)&&instant.hand.volts?instant.hand:null;
+  // The turning part pushes current instead of using it.
+  const circuit=hand?{...board,loads:board.loads.map(p=>p===spun?{...p,on:false}:p)}:board;
+  let source=[0,1];
+  if(hand){
+    source=[plus(hand.index),minus(hand.index)];
+    if(hand.volts<0)source.reverse();
+  }
+  const [from,to]=source;
   const leads=leadsAt(circuit,instant);
   const nodes=network(circuit,leads);
   // The supply also protects a direct connection through non-ideal wires.
   const paths=leads.some(w=>w.ohms&&!w.open)?network(circuit,leads,'cables'):nodes;
-  const short=paths[0]===paths[1];
-  let voltage=circuit.power&&!short?circuit.voltage:0;
-  const pins=voltage?potentials(circuit,nodes,voltage,leads):nodes.map(()=>0);
-  const parts=circuit.loads.map((load,i)=>describe(load,pins[plus(i)]-pins[minus(i)]));
+  const short=paths[from]===paths[to];
+  let voltage=short?0:hand?Math.abs(hand.volts):circuit.power?circuit.voltage:0;
+  let pins,parts;
+  const measure=()=>{
+    pins=voltage?potentials(circuit,nodes,voltage,leads,from,to):nodes.map(()=>0);
+    parts=circuit.loads.map((load,i)=>describe(load,pins[plus(i)]-pins[minus(i)]));
+  };
+  measure();
+  // A hand cannot push hard enough to break anything. Ease off to the limit
+  // of the most delicate part.
+  for(let tries=0;hand&&tries<20&&parts.some(p=>p.over);tries++){
+    voltage*=.995*Math.min(...parts.map((p,i)=>p.over?PARTS[circuit.loads[i].kind].volts/p.volts:1));
+    measure();
+  }
   // Capture terminal voltages before the protective cutoff changes the readings.
   const failures=parts.flatMap((p,index)=>p.over&&canBurn(circuit.loads[index].kind)
     ? [{index,volts:p.volts}] : []);
@@ -246,9 +270,15 @@ export function solve(circuit,instant) {
   }
   const power=parts.reduce((total,p)=>total+p.watts,loss);
   const current=voltage?power/voltage:0;
-  const currents=wireFlow(circuit,parts,current,leads,outputPins);
+  if(hand){
+    const way=Math.sign(hand.volts),{volts,rpm}=PARTS[spun.kind];
+    const speed=clamp(Math.abs(hand.volts)/volts,0,1);
+    Object.assign(parts[hand.index],{volts:voltage,amps:-way*current,watts:power,
+      running:true,making:true,speed,rpm:Math.round(way*speed*rpm)});
+  }
+  const currents=wireFlow(circuit,parts,hand?0:current,leads,outputPins);
   const flow=currents.slice(0,connections(circuit).length);
-  return {voltage,current,power,parts,flow,leads,loss,short,overload,trip,failures,pins:outputPins};
+  return {hand:!!hand,voltage,current,power,parts,flow,leads,loss,short,overload,trip,failures,pins:outputPins};
 }
 
 // Only an actual change on the workbench can damage a part. Previews, the
