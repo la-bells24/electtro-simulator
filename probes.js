@@ -1,6 +1,6 @@
-import {icon} from './icons.js?v=spin-20261230';
-import {PARTS,resistanceBetween,clamp} from './circuit.js?v=spin-20261230';
-import {POS_RAIL,NEG_RAIL} from './leads.js?v=spin-20261230';
+import {icon} from './icons.js?v=turn-20261230';
+import {PARTS,resistanceBetween,clamp} from './circuit.js?v=turn-20261230';
+import {POS_RAIL,NEG_RAIL} from './leads.js?v=turn-20261230';
 
 const $=s=>document.querySelector(s);
 export const meterIcon=`<svg class="meter-art" viewBox="0 0 60 60" aria-hidden="true" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
@@ -49,7 +49,7 @@ export function showProbes(circuit,probe){
   }
   panel.querySelectorAll('[data-action=probeTip]').forEach((btn,i)=>{
     btn.setAttribute('aria-pressed',String(i===probe.next));
-    btn.querySelector('b').textContent=socketName(circuit,probe.pins[i]);
+    btn.querySelector('b').textContent=probe.held?.i===i?'In your hand':socketName(circuit,probe.pins[i]);
   });
   panel.querySelectorAll('[data-action=testMode]').forEach(btn=>{
     btn.setAttribute('aria-pressed',String(btn.dataset.value===probe.mode));
@@ -57,6 +57,15 @@ export function showProbes(circuit,probe){
 }
 export function readProbes(circuit,result,probe,instant,beep){
   if(!probe)return;
+  if(probe.held){
+    // One tip is in the air, so there is nothing to measure.
+    $('#test-value').textContent='- - -';
+    $('.test-screen').classList.remove('beep','blocked');
+    $('#test-value').classList.remove('compact');
+    $('#probe-hint').textContent='Touch a metal dot with the tip.';
+    probe.beep=false;
+    return;
+  }
   const [a,b]=probe.pins;
   const ohms=probe.mode==='ohms';
   const v=ohms?resistanceBetween(circuit,a,b,instant):result.pins[a]-result.pins[b];
@@ -71,7 +80,7 @@ export function readProbes(circuit,result,probe,instant,beep){
   $('.test-screen').classList.toggle('blocked',v===null);
   $('#probe-hint').textContent=v===null?'Switch off the supply to test resistance.':points?'Both tips touch the same dot.':
     gap?'OL means there is no path.':ohms?(pass?'Connected. A low-resistance path.':'Above 2 Ω. No beep.'):
-    'Tap a dot to move the '+(probe.next?'black':'red')+' probe.';
+    'Drag a probe to a dot, or tap a dot to move the '+(probe.next?'black':'red')+' one.';
   if(pass&&!probe.beep)beep();
   probe.beep=pass;
   return v;
@@ -92,7 +101,8 @@ function probePath(points){
   return d+' L'+points.at(-1);
 }
 
-// Probes are above the wires but never intercept a tap on a terminal.
+// Probes are above the wires. Their handles can be dragged, and a tap still
+// reaches a terminal behind one. `probe.held` is a probe in the hand.
 export function drawProbes(probe){
   const svg=$('#test-leads'),stage=$('#stage').getBoundingClientRect();
   if(!probe||!stage.width)return;
@@ -102,22 +112,24 @@ export function drawProbes(probe){
   const supply=$('#supply').getBoundingClientRect();
   const terminal=n=>$('[data-test-pin="'+n+'"]').getBoundingClientRect();
   svg.innerHTML=probe.pins.map((pin,i)=>{
-    const pos=terminal(pin),x=pos.x+pos.width/2-stage.x,y=pos.y+pos.height/2-stage.y;
+    const held=probe.held?.i===i?probe.held:null;
+    const pos=terminal(pin),x=held?held.x:pos.x+pos.width/2-stage.x,y=held?held.y:pos.y+pos.height/2-stage.y;
     const red=!i,color=red?'#ed3825':'#383333',shade=red?'#7b1709':'#130f0c';
     const source=pin<2,rail=pin>=POS_RAIL;
     const same=probe.pins[0]===probe.pins[1];
-    const side=pin%2?1:-1;
+    const plate=!source&&!held&&$('.caption[data-i="'+(rail?0:Math.floor(pin/2)-1)+'"]').getBoundingClientRect();
+    const side=plate&&!rail?(x+stage.x<plate.x+plate.width/2?-1:1):pin%2?1:-1;
     const dir=same?(red?-1:1):source&&!vertical?-side:side;
     const jack=box.left-stage.left+(red===vertical ? .27 : .74)*box.width;
     const size=clamp(W/1000,.64,1.12);
     let dx,dy=56*size;
     const route=[];
-    if(source){
+    if(held)dx=(red?1:-1)*dy*.41;
+    else if(source){
       // A supply socket already sits just above the meter in portrait.
       dy=Math.min(dy,(H-y)*.61);
       dx=dir*dy*.41;
     }else{
-      const plate=$('.caption[data-i="'+(rail?0:Math.floor(pin/2)-1)+'"]').getBoundingClientRect();
       const edge=dir<0?plate.left-stage.x-6:plate.right-stage.x+6;
       const lane=clamp(rail?x+dir*12:edge,6,W-6);
       const below=plate.bottom-stage.y+(red?7:14);
@@ -136,6 +148,8 @@ export function drawProbes(probe){
     const angle=-Math.atan2(dx,dy)*180/Math.PI;
     const floor=H-(red?10:18);
     const curve=probePath([[endX,endY],...route,[route.at(-1)?.[0]??endX,floor],[jack,floor],[jack,H+2]]);
+    // A finger needs a wider grip than the handle itself.
+    const grip=Math.max(11,17/scale);
     return `<g stroke-linecap="round" stroke-linejoin="round">
       <path d="${curve}" stroke="#fff2d8" stroke-width="7" fill="none"/>
       <path d="${curve}" stroke="${shade}" stroke-width="5" fill="none"/>
@@ -145,6 +159,7 @@ export function drawProbes(probe){
         <rect x="-7" y="18" width="14" height="43" rx="5" stroke="${shade}" stroke-width="2.5" fill="${color}"/>
         <path d="M-9 22H9" stroke="${shade}" stroke-width="6"/>
         <path d="M-8 21H8M-3 29v17" stroke="#ffffff77" stroke-width="2.6"/>
+        <rect class="probe-grip" data-probe="${i}" x="${-grip}" y="16" width="${2*grip}" height="${46+grip*.5}" fill="transparent"/>
       </g>
     </g>`;
   }).join('');

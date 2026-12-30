@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {bench,solve,applyPower,readBench,removePart,safeVoltage,repairLimit,resistanceBetween} from '../circuit.js';
-import {setLead,removeLead,moveEnd,swapParts,leadPairs,POS_RAIL,NEG_RAIL,cableOhms} from '../leads.js';
+import {setLead,removeLead,moveEnd,swapParts,turnPart,leadPairs,POS_RAIL,NEG_RAIL,cableOhms} from '../leads.js';
 import {lessons} from '../lessons.js';
 
 const near=(value,expected)=>assert.ok(Math.abs(value-expected)<1e-6,`Expected ${expected}, got ${value}`);
@@ -286,6 +286,37 @@ test('A swapped branch takes its loose wire along in parallel',()=>{
   const r=solve(c);
   near(r.parts[0].amps,.25);
   near(r.parts[1].amps,0);
+});
+
+test('Turning a part leaves the wires where they are on the desk',()=>{
+  const c=bench(['led','motor'],3,'wire');
+  c.wires=[[0,2],[3,4],[5,1]];
+  setLead(c,0,copper);setLead(c,1,{contact:'loose'});
+  const before=structuredClone(c);
+  turnPart(c,0);
+  assert.deepEqual(c.wires,[[0,3],[2,4],[5,1]]);
+  assert.deepEqual(solve(c).leads.map(w=>w.contact),['tight','loose','tight']);
+  assert.equal(solve(c).leads[0].config.length,50);
+  turnPart(c,0);
+  assert.deepEqual(c,before);
+  turnPart(c,3);
+  assert.deepEqual(c,before);
+  // A loose automatic wire stays loose, whichever way its part faces.
+  for(const wiring of ['parallel','series']){
+    const auto=configure(bench(['motor','lamp'],12,wiring),1,{contact:'open'});
+    const contacts=solve(auto).leads.map(w=>w.contact);
+    turnPart(auto,0);
+    assert.deepEqual(solve(auto).leads.map(w=>w.contact),contacts);
+  }
+});
+
+test('Back to front is won by turning the LED, not by anything else',()=>{
+  const m=getLesson('turn-around'),c=m.start();
+  assert.equal(m.won(c,solve(c)),false);
+  turnPart(c,1);
+  assert.equal(m.won(c,solve(c)),false);
+  turnPart(c,0);
+  assert.ok(m.won(c,solve(c)));
 });
 
 test('Troubleshooting missions require a real repair or the specified measurement',()=>{

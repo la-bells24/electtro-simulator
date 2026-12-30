@@ -1,5 +1,5 @@
-import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=spin-20261230';
-export {plus,minus,connections,removePart} from './leads.js?v=spin-20261230';
+import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=turn-20261230';
+export {plus,minus,connections,removePart} from './leads.js?v=turn-20261230';
 
 // Steady-state DC equivalents. Each part's resistance is chosen to match its
 // nameplate current. See README for the model's limits.
@@ -9,7 +9,7 @@ export const PARTS = {
   lamp: { name: 'Big bulb', type: 'light', volts: 12, ohms: 24,
     fact: 'This bulb uses 6 watts at full brightness. A lot of that energy becomes heat.' },
   motor: { name: 'Mini motor', type: 'motor', volts: 6, ohms: 15, rpm: 3600,
-    fact: 'Magnets turn the shaft. Swap the wires in Wire mode and it spins the other way.' },
+    fact: 'Magnets turn the shaft. Turn the motor around and it spins the other way.' },
   engine: { name: 'Big motor', type: 'motor', volts: 24, ohms: 8, rpm: 1800,
     fact: 'A bigger motor can pull harder without spinning faster. Compare its speed with the mini motor.' },
   fan: { name: 'Desk fan', type: 'fan', volts: 12, ohms: 48, rpm: 1200,
@@ -44,6 +44,10 @@ export const part = kind => ({ kind, on: kind !== 'toggle' });
 export const canBurn = kind => ['bulb','lamp','led'].includes(kind);
 // Fans and motors can also be turned by hand to make electricity.
 export const canSpin = kind => ['fan','turbo','motor','engine'].includes(kind);
+// Which way round these parts sit makes a difference.
+export const canTurn = kind => !!PARTS[kind].polar || canSpin(kind);
+// A new part of the same kind, facing the same way.
+export const renew = load => ({...part(load.kind),...(load.flip&&{flip:true})});
 const conducts = p => p.on && !p.burntAt;
 export function bench(kinds = ['lamp','fan'], voltage = 12, wiring = 'parallel', power = true) {
   return {voltage, power, wiring, loads:kinds.map(part), wires:[], leads:{}};
@@ -277,6 +281,8 @@ export function solve(board,instant) {
       running:true,making:true,speed,rpm:Math.round(way*speed*rpm)});
   }
   const currents=wireFlow(circuit,parts,hand?0:current,leads,outputPins);
+  // The current as seen on the desk, from the left-hand dot to the right.
+  parts.forEach((p,i)=>{p.across=board.loads[i].flip?-p.amps:p.amps});
   const flow=currents.slice(0,connections(circuit).length);
   return {hand:!!hand,voltage,current,power,parts,flow,leads,loss,short,overload,trip,failures,pins:outputPins};
 }
@@ -301,10 +307,10 @@ export function applyPower(circuit,instant) {
 // Check the voltage with the filament intact. In series this can be higher
 // than the rating of one bulb because the supply voltage is shared.
 export function repairLimit(circuit,index) {
-  const loads=circuit.loads.map((load,i)=>i===index?part(load.kind):load);
+  const loads=circuit.loads.map((load,i)=>i===index?renew(load):load);
   const limit=safeVoltage({...circuit,loads});
   if(!loads.some(p=>p.burntAt))return limit;
-  const all=loads.map(p=>p.burntAt?part(p.kind):p);
+  const all=loads.map(p=>p.burntAt?renew(p):p);
   return Math.min(limit,safeVoltage({...circuit,loads:all}));
 }
 
@@ -333,6 +339,7 @@ export function readBench(record) {
     if(p.kind==='resistor'&&[6,12,24,48,96,192].includes(load.ohms))p.ohms=load.ohms;
     if(p.kind==='speaker'&&Number.isInteger(load.pitch))p.pitch=clamp(load.pitch,110,880);
     if(load.kind==='speaker'&&['sine','triangle','square'].includes(load.wave))p.wave=load.wave;
+    if(load.flip===true&&canTurn(p.kind))p.flip=true;
     circuit.loads.push(p);
   }
   for(const pair of record.wires.slice(0,16)){

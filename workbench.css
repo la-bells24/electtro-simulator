@@ -165,7 +165,9 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
 .manual .pin.selected b{outline:3px solid #ffef9f;box-shadow:0 0 0 6px #ff7300}
 .manual .pin:not(.source):not(.connected) b:before{background:#140e0b;box-shadow:inset 0 1px 3px #000,0 1px 1px #fde6be96}
 #stage .wire-flag{z-index:4}
-#stage #test-leads{z-index:4}
+#stage #test-leads{z-index:4;touch-action:none}
+.probe-grip{pointer-events:auto;cursor:grab;touch-action:none}
+.probe-grip:active{cursor:grabbing}
 
 /* The component image floats over a contact shadow. Its readings stay
    separate so their text stays sharp at every scale. */
@@ -220,6 +222,17 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
   box-shadow:0 1px 2px #140b06ac,inset 0 1px 1px #fff3;border:1px solid #e1d3ba99;color:#fff3dc;
 }
 .remove svg{stroke-width:3;width:57%}
+/* The matching tag in the other corner turns a part around. */
+.device .turner{
+  position:absolute;left:var(--tag-left,0);top:4px;width:clamp(25px,9.7cqw,35px);aspect-ratio:1;padding:0;display:flex;align-items:center;justify-content:center;
+  border-radius:50%;pointer-events:auto;z-index:2;cursor:ew-resize;touch-action:none;
+  background:linear-gradient(#fff6e2,#e8d3b0);color:#a94100;border:2px solid #ffb21f;box-shadow:0 2px 4px #140b0699
+}
+.turner:before{content:"";position:absolute;inset:-7px}
+.turner svg{width:84%;height:auto;flex:none}
+.turner:focus-visible{outline:3px solid #fff3b0;outline-offset:2px}
+.flipped .drawing{transform:scaleX(-1)}
+.flipped .drawing .dc{transform:scaleX(-1);transform-origin:100px 0}
 .off-marker{display:none;bottom:18%;border-radius:4px;font-weight:700;background:#21170e;color:white;padding:4px 8px;align-items:center;gap:3px;box-shadow:0 1px 3px #2414099a}
 .item[aria-pressed=false] .off-marker{display:inline-flex}
 .device .repair,.too-high .caption{background:linear-gradient(#ff932d,#eb6410);color:#31190c;border-color:#ffc073}
@@ -403,6 +416,7 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
   #parts strong{font-size:clamp(11px,3.05vw,15px);letter-spacing:-.02em}
   #parts small{font-size:11px}
   .device .remove{right:-4px;top:0}
+  .device .turner{top:0}
   .device .caption{padding:3px;gap:3px}
   .device .caption svg{width:13px}
 }
@@ -414,8 +428,9 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
   .tools .modes button svg{display:none}
   .edits,.modes{gap:4px}
   .device[data-part=fan] .remove{right:-2px}
-  [data-count="4"] .remove{width:23px;height:23px;top:-17px;right:-1px}
-  [data-count="3"] .remove{top:-10px}
+  [data-count="4"] :is(.remove,.turner){width:23px;height:23px;top:-17px}
+  [data-count="4"] .remove{right:-1px}
+  [data-count="3"] :is(.remove,.turner){top:-10px}
   .nudge{width:15cqw;height:15cqw;top:71.5%}
   .nudge svg{width:10cqw}
   .meter{max-width:none}
@@ -498,7 +513,7 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
 /* A wire in your hand stays in front of the reading plates. */
 #wires:has(#loose-wire){z-index:5}
 /* The dot a loose wire end will jump to. */
-.manual #pins .pin.snap b{outline:4px solid #fff3b0;box-shadow:0 0 0 9px #ff7300,0 0 26px 12px #ffc23dcc;scale:1.18}
+#stage #pins .pin.snap b{outline:4px solid #fff3b0;box-shadow:0 0 0 9px #ff7300,0 0 26px 12px #ffc23dcc;scale:1.18}
 
 /* Winning, and the ring that shows where to touch after a hint. */
 .prize{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
@@ -511,7 +526,8 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
 @keyframes look-here{50%{outline-offset:9px;outline-color:#ff6a00}}
 
 /* With the supply off, a finger can turn a fan or motor to make power. */
-.crank{display:none;position:absolute;width:62%;aspect-ratio:1;padding:0;border-radius:50%;translate:-50% -50%;background:none;pointer-events:auto;z-index:2;cursor:grab;touch-action:none}
+.crank{display:none;position:absolute;left:var(--hub);width:62%;aspect-ratio:1;padding:0;border-radius:50%;translate:-50% -50%;background:none;pointer-events:auto;z-index:2;cursor:grab;touch-action:none}
+.flipped .crank{left:calc(100% - var(--hub))}
 .device .crank:active:not(:disabled){cursor:grabbing;transform:none}
 .device:is([data-part=motor],[data-part=engine]) .crank{width:50%}
 .unpowered:not(.probing) .item[aria-pressed=true]~.crank{display:block}

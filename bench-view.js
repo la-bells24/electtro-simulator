@@ -1,9 +1,9 @@
-import {icon} from './icons.js?v=spin-20261230';
-import {illustration,burstArt,terminals,hub} from './art.js?v=spin-20261230';
-import {setDisplay} from './instruments.js?v=spin-20261230';
-import {connections, PARTS, plus, minus, clamp, canSpin} from './circuit.js?v=spin-20261230';
-import {POS_RAIL,NEG_RAIL} from './leads.js?v=spin-20261230';
-import {tunable,tuneValue} from './hand-power.js?v=spin-20261230';
+import {icon} from './icons.js?v=turn-20261230';
+import {illustration,burstArt,terminals,hub} from './art.js?v=turn-20261230';
+import {setDisplay} from './instruments.js?v=turn-20261230';
+import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=turn-20261230';
+import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=turn-20261230';
+import {tunable,tuneValue} from './hand-power.js?v=turn-20261230';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.
@@ -48,10 +48,32 @@ export function updateSupply(circuit,result){
 function crank(kind,i){
   if(!canSpin(kind))return '';
   const [x,y]=hub(kind);
-  return `<button class="crank" data-action="spin" data-i="${i}" style="left:${x*100}%;top:${y*100}%"
+  return `<button class="crank" data-action="spin" data-i="${i}" style="--hub:${x*100}%;top:${y*100}%"
     aria-label="Spin ${PARTS[kind].name} ${i+1} by hand" title="Spin it round and round">
     <svg viewBox="-50 -50 100 100" aria-hidden="true"><path class="ring" d="M-30-27A40 40 0 0 1 30-27M30 27A40 40 0 0 1-30 27"/>
     <path class="tips" d="m36-20 1-17-16 9ZM-36 20l-1 17 16-9Z"/><circle class="knob-end" cy="-40" r="9"/></svg></button>`;
+}
+// Drag this tag sideways to turn a part around when its direction matters.
+function turner(load,i){
+  const name=PARTS[load.kind].name;
+  // The speaker's pitch tag has this corner. It turns from its own panel.
+  if(!canTurn(load.kind)||tunable[load.kind]||load.burntAt)return '';
+  return `<button class="turner" data-action="turn" data-i="${i}" title="Drag sideways to turn it around" aria-label="Turn ${name} ${i+1} around">${icon('turn',17)}</button>`;
+}
+// Swing the picture around its middle. At 90 degrees it is edge on, and the
+// mirrored picture takes over from there.
+const swing=(angle,flip)=>`perspective(1400px) rotateY(${angle}deg)${flip?' scaleX(-1)':''}`;
+export function twist(index,angle){
+  const device=$('.device[data-index="'+index+'"]'),drawing=device?.querySelector('.drawing');
+  if(drawing)drawing.style.transform=swing(angle,device.classList.contains('flipped'));
+}
+export function settleTwist(index,angle){
+  const device=$('.device[data-index="'+index+'"]'),drawing=device?.querySelector('.drawing');
+  if(!drawing)return;
+  drawing.style.transform='';
+  if(!angle||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const flip=device.classList.contains('flipped');
+  drawing.animate([{transform:swing(angle,flip)},{transform:swing(0,flip)}],{duration:120+Math.abs(angle)*1.9,easing:'ease-out'});
 }
 // Drag this tag up or down to change a part without opening its panel.
 function tuner(load,i){
@@ -67,6 +89,7 @@ export function turnRotor(index,radians,angle){
   device?.querySelector('.crank')?.style.setProperty('--turn',angle+'rad');
   const spin=device?.querySelector('.rotor')?.getAnimations?.().find(a=>a.animationName==='rotate');
   if(!spin)return;
+  if(device.classList.contains('flipped'))radians=-radians;
   if(getComputedStyle(device).getPropertyValue('--dir').trim()==='reverse')radians=-radians;
   spin.playbackRate=0;
   spin.currentTime=((Number(spin.currentTime)||0)+radians/2/Math.PI*1000+1e6)%1e6;
@@ -86,7 +109,7 @@ export function drawDevices(circuit){
         <span class="off-marker">${icon('power',15)} Off</span>
       </button>`;
     return `<div class="device${burntAt?' burnt':''}" data-index="${i}" data-part="${kind}">
-      ${item}${crank(kind,i)}${tuner(load,i)}
+      ${item}${crank(kind,i)}${tuner(load,i)}${turner(load,i)}
       <button class="caption${burntAt?' repair':''}" data-action="${burntAt?'replace':'details'}" data-i="${i}"
         title="${label}">
         <span class="caption-name">${burntAt?icon('reset',16)+'<strong>Replace</strong>':'<strong>'+name+'</strong>'+icon('down',15)}</span>
@@ -118,7 +141,8 @@ export function partReadings({volts,amps,watts}){
 // contact change would snap the fan back to its initial angle.
 const rotors=new WeakMap();
 function updateRotor(device,rpm){
-  if(rpm)device.style.setProperty('--dir',rpm>0?'normal':'reverse');
+  // A mirrored picture would also mirror the way it seems to spin.
+  if(rpm)device.style.setProperty('--dir',rpm>0!==device.classList.contains('flipped')?'normal':'reverse');
   // The blades also have a blur transition, which can appear first.
   const spin=device.querySelector('.rotor')?.getAnimations?.().find(a=>a.animationName==='rotate');
   if(!spin?.updatePlaybackRate)return;
@@ -149,6 +173,7 @@ export function updateDevices(circuit,result){
   result.parts.forEach((reading,i)=>{
     const dev=$('.device[data-index="'+i+'"]'), load=circuit.loads[i],spec=PARTS[load.kind];
     const {running,strength,rpm,over}=reading;
+    dev.classList.toggle('flipped',!!load.flip);
     dev.classList.toggle('working',running);
     dev.classList.toggle('too-high',over);
     dev.style.setProperty('--moving',running?1:0);
@@ -210,6 +235,9 @@ function layout(circuit){
   const room=H-top-labelGap-labelHeight-bottom;
   const d=Math.min(slot*(upright ? .9 : .89),room,upright?260:490);
   const y=top+(room-d)*(upright ? .5 : .55);
+  // Keep the turning tag clear of the red wire beside a big part.
+  const reach=Math.min(slot*.5-3,Math.max(labelWidth*.5+8,d*.44));
+  stage.style.setProperty('--tag-left',Math.max(0,d*.5-reach+12)+'px');
   const sy=upright?H-sh-9:Math.max(0,(H-sh)*.32);
   place($('#supply'),sx,sy,s,sh);
   // The left and right sockets exchange polarity on a phone so the leads
@@ -221,7 +249,8 @@ function layout(circuit){
     const box=$('.device[data-index="'+i+'"]');
     place(box,x,y,d,d);
     const [a,b]=terminals(circuit.loads[i].kind);
-    pins.push([x+a*d,y+b*d],[x+(1-a)*d,y+b*d]);
+    const ends=[[x+a*d,y+b*d],[x+(1-a)*d,y+b*d]];
+    pins.push(...(circuit.loads[i].flip?ends.reverse():ends));
   }
   if(!n){
     if(upright)place($('#empty'),0,0,W,sy);
@@ -251,7 +280,7 @@ export function updateWireReadings(result,selectedWire=null,conceal=false){
   document.querySelectorAll('#wires .cable[data-lead]').forEach(el=>{
     const i=Number(el.dataset.lead),lead=result.leads[i];
     const branches=el.dataset.branches;
-    const amps=branches?branches.split(',').reduce((a,j)=>a+result.parts[j].amps,0):lead.amps;
+    const amps=branches?branches.split(',').reduce((a,j)=>a+result.parts[j].across,0):lead.amps;
     const flow=el.querySelector('.flow');
     flow.style.visibility=Math.abs(amps)>1e-6?'visible':'hidden';
     flow.classList.toggle('reverse',amps*Number(el.dataset.sign)<0);
@@ -312,7 +341,7 @@ function tail(geo,i,positive,from,terminal){
     S${lane-w*.26} ${Y} ${X} ${Y}`;
 }
 function automatic(geo,circuit,width){
-  const {pins,n,upright,d,slot}=geo;
+  const {pins,n,upright,d,slot}=geo,{loads}=circuit;
   if(!n)return '';
   const series=circuit.wiring==='series';
   let output='',junctions='';
@@ -323,7 +352,7 @@ function automatic(geo,circuit,width){
     const routeY=railY(geo,positive);
     let last;
     for(const [k,i] of seq.entries()){
-      const end=pins[positive?plus(i):minus(i)];
+      const end=pins[positive?leftPin(loads,i):rightPin(loads,i)];
       const index=series?(positive?0:n):2*i+(positive?0:1);
       if(seq.length===1&&(upright||positive)){
         output+=cable(feed(geo,positive,end),color,width,index,[],!positive);
@@ -349,7 +378,7 @@ function automatic(geo,circuit,width){
   }
   rail(true);
   if(series)for(let i=0;i<n-1;i++){
-    const a=pins[minus(i)],b=pins[plus(i+1)],gap=(b[0]-a[0])*.33;
+    const a=pins[rightPin(loads,i)],b=pins[leftPin(loads,i+1)],gap=(b[0]-a[0])*.33;
     output+=cable(`M${a} C${a[0]+gap} ${a[1]+d*.08} ${b[0]-gap} ${b[1]-d*.12} ${b}`,'green',width,i+1);
   }
   rail(false);
@@ -366,10 +395,10 @@ function manual(geo,circuit,width){
     }else if(a<2||b<2){
       const source=a<2?a:b,to=a<2?b:a,positive=source===0;
       const index=Math.floor(to/2)-1;
-      const side=to%2===0;
+      const side=to===leftPin(circuit.loads,index);
       const Y=railY(geo,positive);
       const node=[laneX(geo,index,side),Y];
-      const outer=positive?to===plus(0):to===minus(geo.n-1);
+      const outer=positive?to===leftPin(circuit.loads,0):to===rightPin(circuit.loads,geo.n-1);
       path=geo.upright&&outer?feed(geo,positive,pins[to]):
         feed(geo,positive,node,true)+tail(geo,index,side,node,pins[to]);
       reverse=b<2;
