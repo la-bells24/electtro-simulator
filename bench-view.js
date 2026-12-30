@@ -1,8 +1,9 @@
-import {icon} from './icons.js?v=feel-20261230';
-import {illustration,burstArt,terminals} from './art.js?v=feel-20261230';
-import {setDisplay} from './instruments.js?v=feel-20261230';
-import {connections, PARTS, plus, minus, clamp} from './circuit.js?v=feel-20261230';
-import {POS_RAIL,NEG_RAIL} from './leads.js?v=feel-20261230';
+import {icon} from './icons.js?v=spin-20261230';
+import {illustration,burstArt,terminals,hub} from './art.js?v=spin-20261230';
+import {setDisplay} from './instruments.js?v=spin-20261230';
+import {connections, PARTS, plus, minus, clamp, canSpin} from './circuit.js?v=spin-20261230';
+import {POS_RAIL,NEG_RAIL} from './leads.js?v=spin-20261230';
+import {tunable,tuneValue} from './hand-power.js?v=spin-20261230';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.
@@ -43,8 +44,36 @@ export function updateSupply(circuit,result){
   $('.nudge[data-action=lower]').disabled=voltage===0;
   $('.nudge[data-action=raise]').disabled=voltage===48;
 }
+// Turn this ring with a finger while the supply is off.
+function crank(kind,i){
+  if(!canSpin(kind))return '';
+  const [x,y]=hub(kind);
+  return `<button class="crank" data-action="spin" data-i="${i}" style="left:${x*100}%;top:${y*100}%"
+    aria-label="Spin ${PARTS[kind].name} ${i+1} by hand" title="Spin it round and round">
+    <svg viewBox="-50 -50 100 100" aria-hidden="true"><path class="ring" d="M-30-27A40 40 0 0 1 30-27M30 27A40 40 0 0 1-30 27"/>
+    <path class="tips" d="m36-20 1-17-16 9ZM-36 20l-1 17 16-9Z"/><circle class="knob-end" cy="-40" r="9"/></svg></button>`;
+}
+// Drag this tag up or down to change a part without opening its panel.
+function tuner(load,i){
+  const tune=tunable[load.kind];
+  if(!tune)return '';
+  return `<div class="tuner" tabindex="0" role="slider" data-tune="${i}" aria-orientation="vertical" title="Drag up or down"
+    aria-label="${tune.name} of ${PARTS[load.kind].name} ${i+1}" aria-valuemin="${tune.steps[0]}" aria-valuemax="${tune.steps.at(-1)}">
+    <svg viewBox="0 0 12 20" aria-hidden="true"><path d="m2 7 4-5 4 5M2 13l4 5 4-5"/></svg><b></b></div>`;
+}
+// Follow the finger exactly, instead of playing the usual spinning loop.
+export function turnRotor(index,radians,angle){
+  const device=$('.device[data-index="'+index+'"]');
+  device?.querySelector('.crank')?.style.setProperty('--turn',angle+'rad');
+  const spin=device?.querySelector('.rotor')?.getAnimations?.().find(a=>a.animationName==='rotate');
+  if(!spin)return;
+  if(getComputedStyle(device).getPropertyValue('--dir').trim()==='reverse')radians=-radians;
+  spin.playbackRate=0;
+  spin.currentTime=((Number(spin.currentTime)||0)+radians/2/Math.PI*1000+1e6)%1e6;
+}
 export function drawDevices(circuit){
-  $('#loads').innerHTML=circuit.loads.map(({kind,on,burntAt},i)=>{
+  $('#loads').innerHTML=circuit.loads.map((load,i)=>{
+    const {kind,on,burntAt}=load;
     const name=PARTS[kind].name;
     const label=burntAt?'Replace '+name+' '+(i+1):name+' '+(i+1)+' settings and readings';
     const valuesId='part-values-'+i;
@@ -57,7 +86,7 @@ export function drawDevices(circuit){
         <span class="off-marker">${icon('power',15)} Off</span>
       </button>`;
     return `<div class="device${burntAt?' burnt':''}" data-index="${i}" data-part="${kind}">
-      ${item}
+      ${item}${crank(kind,i)}${tuner(load,i)}
       <button class="caption${burntAt?' repair':''}" data-action="${burntAt?'replace':'details'}" data-i="${i}"
         title="${label}">
         <span class="caption-name">${burntAt?icon('reset',16)+'<strong>Replace</strong>':'<strong>'+name+'</strong>'+icon('down',15)}</span>
@@ -116,6 +145,7 @@ function updateRotor(device,rpm){
   state.frame=requestAnimationFrame(coast);
 }
 export function updateDevices(circuit,result){
+  $('#stage').classList.toggle('unpowered',!circuit.power);
   result.parts.forEach((reading,i)=>{
     const dev=$('.device[data-index="'+i+'"]'), load=circuit.loads[i],spec=PARTS[load.kind];
     const {running,strength,rpm,over}=reading;
@@ -123,7 +153,8 @@ export function updateDevices(circuit,result){
     dev.classList.toggle('too-high',over);
     dev.style.setProperty('--moving',running?1:0);
     dev.style.setProperty('--glow',Math.pow(strength,1.42));
-    if(spec.rpm)updateRotor(dev,rpm);
+    if(spec.rpm&&!reading.making)updateRotor(dev,rpm);
+    dev.classList.toggle('making',!!reading.making);
     dev.style.setProperty('--lift-time',Math.min(10,2/Math.max(.05,strength))+'s');
     const name=spec.name;
     const button=dev.querySelector('.item');
@@ -132,6 +163,13 @@ export function updateDevices(circuit,result){
     cap.querySelectorAll('[data-quantity]').forEach((field,j)=>{
       if(field.textContent!==values[j])field.textContent=values[j];
     });
+    const tag=dev.querySelector('.tuner');
+    if(tag){
+      const value=tuneValue(load),text=value+' '+tunable[load.kind].unit;
+      tag.querySelector('b').textContent=text;
+      tag.setAttribute('aria-valuenow',value);
+      tag.setAttribute('aria-valuetext',text);
+    }
     if(load.burntAt)return;
     // Keep the meter probes and other moving parts in place while flipping
     // a switch. Only the rocker needs a new drawing.

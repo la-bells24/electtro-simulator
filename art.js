@@ -8,6 +8,12 @@ export function terminals(kind){
   const [x,y]=lamps.has(kind)?[50.8,126.5]:fans.has(kind)?[31,170]:[32,172];
   return [(100-(100-x)*scale)/200,1-(200-y)*scale/200];
 }
+// The middle of the part that turns, as a fraction of the drawing.
+export function hub(kind){
+  const scale=sizeOf(kind);
+  const [x,y]={fan:[99,102.5],turbo:[99.3,104],motor:[164,106],engine:[176,100]}[kind];
+  return [(100-(100-x)*scale)/200,1-(200-y)*scale/200];
+}
 const photo=(name,x,y,w,h=w)=>`<image x="${x}" y="${y}" width="${w}" height="${h}" href="./assets/real/${name}.webp" preserveAspectRatio="none"/>`;
 // Each sheet has a 1254 x 1254 design grid. An inner viewport keeps neighbours
 // out of the drawing, even when the outer SVG overflows for the light spill.

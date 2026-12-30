@@ -15,9 +15,19 @@ Everything on the desk can be handled directly with a finger or a mouse.
 - **Pull a wire** to unplug it. The parts on that path stop while it is still in your hand. Pull it again to plug it in.
 - In **Wire it**, drag from one metal dot to another. The end jumps to the nearest dot. Pull a wire’s end onto a different dot to move it, or drop it on the desk to take it off.
 - **Turn the dial** from wherever you touch it. It clicks once for each volt. Tap a mark to jump there.
+- **Drag the tag** on a speaker up and down to play a tune, or on a resistor to change its strength. A tap goes up one step.
 - **Tap a part** to switch it off and on, or tap a wire to see its connection up close.
 
 The buttons and keyboard controls do the same jobs.
+
+## Make your own electricity
+
+1. Turn the supply off. A yellow ring appears around the desk fan.
+2. Put a finger on the ring and go round and round. The bulb lights up and the meters move.
+3. Spin faster for more volts, or let go and watch the bulb fade as the fan slows down.
+4. Spin the other way. The bulb still glows, but the current flows backwards. An LED only lights one way.
+
+This works with the desk fan, turbo fan and both motors. A tap or the Enter key gives them one good flick.
 
 ## Compare series and parallel
 
@@ -91,12 +101,14 @@ Try the same two **small** bulbs in series at 12 V on the workbench. Each gets 6
 - Tap the voltage display to use presets and a slider. The black dial also works with the arrow keys. Tap a part’s name or its numbers for details and adjustments.
 - **Bike Lab** lets you turn the pedals by hand and coast. Drag a motor, battery, and controller onto the bike, or tap its glowing circles. Tap a fitted part for the next size and pull it off to remove it. Drag the road up to make a hill. Change gears and slopes to see how the speed, torque, and estimated range change.
 - **Story Labs** has nine machines to try on Lantern Night. You can hear Pip’s radio signal and the lighthouse flashes. All the clues are also visible with sound off.
-- **Challenges** offers 18 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
+- **Challenges** offers 19 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
 - Each of four players can keep eight saved builds, a current workbench, bike settings, story progress, and stars in this browser. Nothing is sent to an account. The sound button mutes the sound parts, motors and short effects, and stops the small buzzes on phones that vibrate.
 
 ## Model and limits
 
 The DC solver uses nodal analysis with fixed load resistances, ideal closed switches and short lab wires. A copper or aluminum cable adds resistance according to its resistivity, length and cross-sectional area. The solver includes wire and contact losses in the supply total. In parallel, a loose branch affects that branch while a poor shared connection affects the whole circuit.
+
+When a fan or motor is turned by hand, its volts follow the turning speed, up to 12 V or the part’s own rating. Pretend gears make an easy finger speed enough to light a bulb. The hand always eases off before a part would burn out. A real motor needs to turn much faster and pushes back harder.
 
 Loose contacts alternate between several resistances and open gaps. The pattern and the response to dragging are illustrative. The heat reading is electrical power dissipated in watts. The simulation does not predict temperature or safe wire ratings. The continuity meter uses a simulated 0.2 V test source with the supply disconnected.
 
@@ -114,6 +126,6 @@ Distances, times and battery sizes are chosen for short experiments. Each chapte
 
 The site runs directly from static files. Run `npm start` with Python 3 installed, then open <http://127.0.0.1:4173/>.
 
-Run `npm test` with a current Node.js release for the circuit, bike, challenge and Story Lab checks. With Playwright and Chromium available, run `npm run test:browser` while the local server is running. Run `node tests/bay.cjs` for just the nine-lab playthrough, `node tests/touch.cjs` to play its pictures by hand (`LABS=boat,drone` picks some), or `node tests/hands.cjs` to handle the workbench and bike. Set `URL` to test a published page or `SIZES=320x568,1024x768` to check other screen sizes.
+Run `npm test` with a current Node.js release for the circuit, bike, challenge and Story Lab checks. With Playwright and Chromium available, run `npm run test:browser` while the local server is running. Run `node tests/bay.cjs` for just the nine-lab playthrough, `node tests/touch.cjs` to play its pictures by hand (`LABS=boat,drone` picks some), or `node tests/hands.cjs` to handle the workbench and bike. The play and hands suites each run in two halves side by side, and `PART` picks one. Set `URL` to test a published page or `SIZES=320x568,1024x768` to check other screen sizes.
 
 GitHub Pages publishes the root of the `main` branch of [la-bells24/electtro-simulator](https://github.com/la-bells24/electtro-simulator).

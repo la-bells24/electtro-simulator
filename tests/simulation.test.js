@@ -4,6 +4,7 @@ import {PARTS, bench, part, solve, applyPower, safeVoltage, repairLimit, readBen
 import {partReadings} from '../bench-view.js';
 import {advance, attached, bikeSettings, estimate} from '../bike-model.js';
 import {lessons} from '../lessons.js';
+import {newSpin, advanceSpin, spinDone, handVolts, tuneStep, notes, ohmSteps} from '../hand-power.js';
 
 function near(actual,expected,tolerance=1e-6) {
   assert.ok(Math.abs(actual-expected)<tolerance,`Expected ${expected}, got ${actual}`);
@@ -145,7 +146,7 @@ test('The simulated ride approaches its predicted speed and uses energy',()=>{
 });
 
 test('Every challenge begins unsolved and has its own star',()=>{
-  assert.equal(lessons.length,18);
+  assert.equal(lessons.length,19);
   assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
   for(const lesson of lessons){
     const c=lesson.start();
@@ -258,4 +259,61 @@ test('Saved damage is bounded and applies only to lights that can burn',()=>{
   const c=bench(['bulb','lamp','fan','led']);
   [6,49,19,'12'].forEach((v,i)=>c.loads[i].burntAt=v);
   assert.deepEqual(readBench(c).loads,c.loads.map(p=>part(p.kind)));
+});
+
+test('A fan turned by hand powers the other parts while the supply is off',()=>{
+  const c=bench(['lamp','fan'],12,'parallel',false);
+  const r=solve(c,{hand:{index:1,volts:6}});
+  assert.equal(r.hand,true);
+  near(r.voltage,6);near(r.current,.25);near(r.power,1.5);
+  near(r.parts[0].volts,6);assert.equal(r.parts[0].running,true);
+  assert.equal(r.parts[1].making,true);
+  near(r.parts[1].amps,-.25);
+  const back=solve(c,{hand:{index:1,volts:-6}});
+  assert.equal(back.parts[0].running,true);
+  near(back.parts[1].amps,.25);
+  assert.ok(back.parts[1].rpm<0&&r.parts[1].rpm>0);
+  // The supply takes over again, and a part that is off or cannot turn does nothing.
+  assert.equal(solve({...c,power:true},{hand:{index:1,volts:6}}).hand,false);
+  assert.equal(solve(c,{hand:{index:0,volts:6}}).hand,false);
+  c.loads[1].on=false;
+  assert.equal(solve(c,{hand:{index:1,volts:6}}).power,0);
+  // In automatic series wiring the switched-off supply leaves a gap.
+  assert.equal(solve(bench(['lamp','fan'],12,'series',false),{hand:{index:1,volts:6}}).current,0);
+});
+
+test('Hand power never burns a part, and an LED only lights one way round',()=>{
+  const c=bench(['led','fan'],12,'parallel',false);
+  const {result,burnt}=applyPower(c,{hand:{index:1,volts:12}});
+  assert.deepEqual(burnt,[]);
+  assert.equal(result.trip,false);
+  assert.ok(result.parts[0].running&&result.parts[0].volts<=PARTS.led.volts);
+  assert.equal(solve(c,{hand:{index:1,volts:-12}}).parts[0].running,false);
+  const short={...hand(['fan'],[[2,3]]),power:false};
+  assert.equal(solve(short,{hand:{index:0,volts:6}}).current,0);
+});
+
+test('A spinning rotor follows the hand, runs on and slows down sooner under load',()=>{
+  const wind=(turns,watts)=>{
+    const s=newSpin(0);s.held=true;
+    for(let i=0;i<60;i++){s.turned+=turns/60*2*Math.PI;advanceSpin(s,1/60,watts)}
+    const top=s.rate;s.held=false;
+    let time=0;
+    while(!spinDone(s)&&time<60){advanceSpin(s,1/60,watts);time+=1/60}
+    return {top,time};
+  };
+  const free=wind(1,0),loaded=wind(1,6),back=wind(-1,0);
+  near(free.top,2*Math.PI,.1);near(back.top,-free.top);
+  assert.ok(free.time>2&&free.time<6&&loaded.time<free.time);
+  assert.equal(handVolts({rate:2*Math.PI},'fan'),5.7);
+  assert.equal(handVolts({rate:-99},'fan'),-12);
+  assert.equal(handVolts({rate:99},'motor'),Math.min(12,PARTS.motor.volts));
+});
+
+test('The part tags step through notes and resistances and stop at both ends',()=>{
+  assert.ok(notes.every((v,i)=>!i||v>notes[i-1]));
+  assert.equal(tuneStep({kind:'speaker',pitch:440},1),494);
+  assert.equal(tuneStep({kind:'speaker',pitch:450},0),440);
+  assert.equal(tuneStep({kind:'resistor',ohms:24},-99),ohmSteps[0]);
+  assert.equal(tuneStep({kind:'resistor',ohms:24},99),ohmSteps.at(-1));
 });
