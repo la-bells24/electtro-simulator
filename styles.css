@@ -43,10 +43,8 @@ main{padding-block:var(--space)}
 .device.working .rotor,.device.coasting .rotor{animation-play-state:running}
 .working .cone{transform-origin:100px 82px;animation:pump .23s ease-in-out infinite alternate}
 .working .soundwaves{animation:breeze .5s ease-in-out infinite alternate;transform-origin:100px 80px}
-.working .crane-load{animation:lift var(--lift-time,2s) ease-in-out infinite alternate}
 .working .flash{animation:pulse 1.4s ease-in-out infinite}
 @keyframes rotate{to{transform:rotate(1turn)}}
-@keyframes lift{to{transform:translateY(-41px)}}
 @keyframes pump{to{transform:scale(.86)}}
 @keyframes breeze{0%{opacity:.55;transform:translateY(4px)}100%{opacity:1;transform:translateY(-2px)}}
 @keyframes pulse{0%,100%{opacity:0}50%{opacity:1}}

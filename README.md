@@ -16,6 +16,7 @@ Everything on the desk can be handled directly with a finger or a mouse.
 - In **Wire it**, drag from one metal dot to another. The end jumps to the nearest dot. Pull a wire’s end onto a different dot to move it, or drop it on the desk to take it off.
 - **Turn the dial** from wherever you touch it. It clicks once for each volt. Tap a mark to jump there.
 - **Drag the tag** on a speaker up and down to play a tune, or on a resistor to change its strength. A tap goes up one step.
+- **Drag the crane weight** to a new height. Tap it to go to the top or bottom. Drag the kg tag to make the load heavier or lighter.
 - **Tap a part** to switch it off and on, or tap a wire to see its connection up close.
 
 The buttons and keyboard controls do the same jobs.
@@ -28,6 +29,13 @@ The buttons and keyboard controls do the same jobs.
 4. Spin the other way. The bulb still glows, but the current flows backwards. An LED only lights one way.
 
 This works with the desk fan, turbo fan and both motors. A tap or the Enter key gives them one good flick.
+
+## Lift a weight
+
+1. Try [Halfway up](https://la-bells24.github.io/electtro-simulator/#halfway). At 12 V the crane draws current but cannot lift 3 kg. Drag the brass weight or its height label until the marker reads 50 cm, then let go. The orange line marks your stop.
+2. Set the supply to 18 V. The weight rises. At 50 cm a switch opens and the current falls to zero. The brake holds the weight there.
+3. Tap the weight to go to the top or bottom. Try changing the kg tag and comparing speeds. With a keyboard, use the arrow keys on the weight or tag. You can also tap **Crane** to pick a weight and one of five heights.
+4. In [Wind up the crane](https://la-bells24.github.io/electtro-simulator/#hand-crane), leave the supply off and spin the fan. Each turn lifts the weight a little farther. The brake holds between spins.
 
 ## Hold it still
 
@@ -121,7 +129,7 @@ Try the same two **small** bulbs in series at 12 V on the workbench. Each gets 6
 - Tap the voltage display to use presets and a slider. The black dial also works with the arrow keys. Tap a part’s name or its numbers for details and adjustments.
 - **Bike Lab** lets you turn the pedals by hand and coast. Drag a motor, battery, and controller onto the bike, or tap its glowing circles. Tap a fitted part for the next size and pull it off to remove it. Drag the road up to make a hill. Hold the front wheel, the **Brake** button or a key on it to slow down, and see how much room you needed to stop. Change gears and slopes to see how the speed, torque, and estimated range change.
 - **Story Labs** has nine machines to try on Lantern Night. You can hear Pip’s radio signal and the lighthouse flashes. All the clues are also visible with sound off.
-- **Challenges** offers 22 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
+- **Challenges** offers 24 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
 - Each of four players can keep eight saved builds, a current workbench, bike settings, story progress, and stars in this browser. Nothing is sent to an account. The sound button mutes the sound parts, motors and short effects, and stops the small buzzes on phones that vibrate.
 
 ## Model and limits
@@ -131,6 +139,8 @@ The DC solver uses nodal analysis with fixed load resistances, ideal closed swit
 When a fan or motor is turned by hand, its volts follow the turning speed, up to 12 V or the part’s own rating. Pretend gears make an easy finger speed enough to light a bulb. The hand always eases off before a part would burn out. A real motor needs to turn much faster and pushes back harder.
 
 Holding a fan or motor lowers its resistance to as little as a quarter, so a stopped one takes up to four times the current at the same volts. The hand eases off before another part would burn out. A real stalled motor can take even more, and overheats.
+
+The workbench crane uses a simplified geared motor. Lifting needs more than 4 V per kilogram at the crane. Lowering needs more than 3 V to release the brake. Its direction control works with either supply polarity. When it reaches the chosen mark, the limit switch opens its path. In series this also stops the other parts. Saved builds keep the weight, current height and destination.
 
 Loose contacts alternate between several resistances and open gaps. The pattern and the response to dragging are illustrative. The heat reading is electrical power dissipated in watts. The simulation does not predict temperature or safe wire ratings. The continuity meter uses a simulated 0.2 V test source with the supply disconnected.
 

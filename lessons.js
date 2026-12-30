@@ -1,6 +1,6 @@
-import {bench} from './circuit.js?v=hold-20261230';
-import {attached} from './bike-model.js?v=hold-20261230';
-import {setLead,turnPart} from './leads.js?v=hold-20261230';
+import {bench} from './circuit.js?v=hoist-20261230';
+import {attached} from './bike-model.js?v=hoist-20261230';
+import {setLead,turnPart} from './leads.js?v=hoist-20261230';
 
 const count=(c,r,kind,target)=>c.loads.filter((p,i)=>p.kind===kind&&r.parts[i].running&&
   (target===undefined||Math.abs(r.parts[i].volts-target)<.01)).length;
@@ -10,6 +10,31 @@ const starterFixed=(c,r)=>c.wiring==='parallel'&&c.voltage===12&&c.loads.length=
   count(c,r,'lamp',12)===1&&count(c,r,'fan',12)===1;
 const pair=()=>bench(['bulb','bulb'],12,'series');
 const pairFixed=(c,r)=>c.wiring==='series'&&c.voltage===12&&c.loads.length===2&&steady(r)&&count(c,r,'bulb',6)===2;
+// Point at the next move, including how to get back below a missed stop.
+function craneStep(kg,cm,hand=false){
+  const step=(c,r)=>{
+    const index=c.loads.findIndex(p=>p.kind==='lift'),load=c.loads[index];
+    const fan=c.loads.find(p=>p.kind==='fan');
+    if(!load)return ['#parts-key','Add a crane from + Parts.'];
+    if(!load.on)return ['.device[data-part=lift] .item','Tap the crane tower to switch it back on.'];
+    if(hand&&!fan)return ['#quick-parts [data-kind=fan]','Add a desk fan to make electricity.'];
+    if(hand&&!fan.on)return ['.device[data-part=fan] .item','Tap the fan to switch it back on.'];
+    if(hand&&c.power)return ['#power','Turn off the supply. Your hand will power the crane.'];
+    if(!hand&&!c.power)return ['#power','Turn on the supply to run the crane.'];
+    if(hand&&c.wiring==='series')return ['[data-mode=parallel]','Tap Parallel so the fan can power the crane.'];
+    if(load.kg!==kg)return ['.device[data-part=lift] .tuner','Change the kg tag back to '+kg+' kg.'];
+    if(load.height>=cm&&load.target>=cm)
+      return ['.hoist','Lower the weight below '+cm+' cm first. Then lift it back up to the mark.'];
+    if(load.target<cm&&load.height>=cm)return hand?
+      ['.device[data-part=fan] .crank','Spin the fan to lower the weight. Then set '+cm+' cm again.']:
+      ['.hoist','Let the weight drop below '+cm+' cm. Then drag it back up to the mark.'];
+    if(load.target!==cm)return ['.hoist'];
+    if(hand)return ['.device[data-part=fan] .crank',load.height>0?'Keep spinning to reach '+cm+' cm. The brake holds between turns.':null];
+    if(r.parts[index].running)return ['.hoist','Watch the amps when the weight reaches '+cm+' cm.'];
+    return ['#dial-display',cm+' cm is set. Try more volts to lift '+kg+' kg.'];
+  };
+  return {show:(c,r)=>step(c,r)[0],feedback:(c,r)=>step(c,r)[1]};
+}
 let previousBreak=-1;
 function mysteryCircuit(){
   const c=pair();c.power=false;
@@ -55,11 +80,11 @@ export const lessons=[
     learned:'The resistor and bulb each use half the voltage. With less current the bulb glows more softly.',
     start:()=>{const c=bench(['lamp','resistor'],12,'series');c.loads[1].ohms=6;return c},
     won:(c,r)=>c.voltage===12&&c.loads.length===2&&c.wiring==='series'&&count(c,r,'resistor',6)>0&&count(c,r,'lamp',6)>0},
-  {id:'lift',picture:'lift',title:'Heavy lifting',goal:'Lift the weight with the crane at its full 24 V.',
-    show:c=>c.loads.some(p=>p.kind==='lift')?'#dial-display':'#parts-key',
-    hint:'Tap + Parts and find the crane. Add it and set the display to 24 V.',
-    learned:'A motor turns the drum. The rope pulls up the load. Gears help lift heavier objects.',
-    start:()=>bench([],12),won:(c,r)=>count(c,r,'lift',24)>0},
+  {id:'lift',picture:'lift',title:'Heavy lifting',goal:'Lift the weight to 100 cm with the crane at 24 V.',
+    show:c=>!c.loads.some(p=>p.kind==='lift')?'#parts-key':c.voltage!==24?'#dial-display':'.hoist',
+    hint:'Add the crane from + Parts. Let it lift all the way at 24 V. Tap the weight to send it down, then tap again to bring it back up.',
+    learned:'The motor pulled the rope up. At the top a switch opened. The brake holds the weight without using electricity.',
+    start:()=>bench([],12),won:(c,r)=>!!r.stops?.some(s=>s.height===100&&Math.abs(s.volts-24)<.01)},
   {id:'wire',picture:'led',title:'Wire an LED',goal:'Make a loop with two wires so the LED lights at 3 V.',
     show:c=>c.wires.length?'[data-pin="3"],[data-pin="1"]':'[data-pin="0"],[data-pin="2"]',
     hint:'In Wire it, tap the red + and the LED’s red dot. Then tap its black dot and the black −. The LED only works one way.',
@@ -136,5 +161,18 @@ export const lessons=[
     hint:'Watch the countdown in the corner. A fast bike needs about 8 meters to stop, so brake early. Let go to roll on a little.',
     learned:'The faster you go, the more room you need to stop. Good riders look ahead and brake early.',
     bike:true,stop:{at:40,room:3},start:()=>({motor:500,battery:36,controller:100}),
-    won:({ride})=>ride.speed===0&&ride.distance>=40&&ride.distance<=43}
+    won:({ride})=>ride.speed===0&&ride.distance>=40&&ride.distance<=43},
+  {id:'halfway',picture:'lift',title:'Halfway up',goal:'Lift 3 kg and stop at 50 cm. Find enough volts to get moving.',
+    ...craneStep(3,50),
+    hint:'Keep the 3 kg weight. Drag it halfway up to set 50 cm, or tap Crane and pick 50 cm. Set the supply to 18 V. If the weight is already up, lower it first.',
+    learned:'The heavier weight needed more pull. At 12 V the motor drew current but could not lift it. More volts got it moving.',
+    start:()=>{const c=bench(['lift'],12);c.loads[0].kg=3;return c},
+    won:(c,r)=>!!r.stops?.some(s=>s.kg===3&&s.height===50&&s.up)},
+  {id:'hand-crane',picture:'fan',title:'Wind up the crane',goal:'Keep the supply off. Spin the fan to lift 1 kg to 25 cm.',
+    ...craneStep(1,25,true),
+    hint:'Turn the yellow ring on the desk fan or tap it a few times. The brake holds between spins. Keep the crane set to 1 kg and 25 cm.',
+    learned:'Your hand turned a generator. Its electricity ran a motor that lifted the weight. The brake saved every bit of height.',
+    hand:true,start:()=>{const c=bench(['fan','lift'],12,'parallel',false);c.loads[1].target=25;return c},
+    won:(c,r)=>!c.power&&c.loads.some((load,i)=>load.kind==='fan'&&r.parts[i].making)&&
+      !!r.stops?.some(s=>s.up&&s.kg===1&&s.height===25)}
 ];

@@ -1,4 +1,4 @@
-import {icon} from './icons.js?v=hold-20261230';
+import {icon} from './icons.js?v=hoist-20261230';
 // Everything you can grab in the bike picture: the kit parts, the pedals, the
 // front wheel and the road. Positions use the drawing's own coordinates, which tilt with it.
 const spots={

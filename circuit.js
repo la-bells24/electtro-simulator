@@ -1,5 +1,6 @@
-import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=hold-20261230';
-export {plus,minus,connections,removePart} from './leads.js?v=hold-20261230';
+import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=hoist-20261230';
+import {hoistSettings,liftSpeed,parked} from './hoist.js?v=hoist-20261230';
+export {plus,minus,connections,removePart} from './leads.js?v=hoist-20261230';
 
 // Steady-state DC equivalents. Each part's resistance is chosen to match its
 // nameplate current. See README for the model's limits.
@@ -29,7 +30,7 @@ export const PARTS = {
   siren: { name: 'Siren', type: 'sound', volts: 12, ohms: 60, hz: 490, polar: true,
     fact: 'A circuit inside the siren changes the pitch up and down, like a rescue truck.' },
   lift: { name: 'Crane', type: 'motor', volts: 24, ohms: 12, rpm: 60,
-    fact: 'The motor winds a rope around a drum. Gears slow the drum so it can lift a heavy block.' },
+    fact: 'Drag the weight to a mark. The motor winds the rope until a switch cuts the current. The brake holds the weight there. Try a heavier load!' },
   beacon: { name: 'Beacon', type: 'beacon', volts: 12, ohms: 120, polar: true,
     fact: 'A timer switches this light on and off. More voltage makes it brighter.' },
   resistor: { name: 'Resistor', type: 'resistor', volts: 48, ohms: 24,
@@ -40,7 +41,7 @@ export const PARTS = {
 export const MAX_PARTS = 4;
 export const MODES = ['parallel', 'series', 'wire'];
 export const clamp = (n,lo,hi) => Math.max(lo,Math.min(n,hi));
-export const part = kind => ({ kind, on: kind !== 'toggle' });
+export const part = kind => ({ kind, on: kind !== 'toggle', ...(kind==='lift'&&hoistSettings()) });
 export const canBurn = kind => ['bulb','lamp','led'].includes(kind);
 // Fans and motors can also be turned by hand to make electricity, or held back.
 export const canSpin = kind => ['fan','turbo','motor','engine'].includes(kind);
@@ -48,7 +49,7 @@ export const canSpin = kind => ['fan','turbo','motor','engine'].includes(kind);
 export const canTurn = kind => !!PARTS[kind].polar || canSpin(kind);
 // A new part of the same kind, facing the same way.
 export const renew = load => ({...part(load.kind),...(load.flip&&{flip:true})});
-const conducts = p => p.on && !p.burntAt;
+const conducts = p => p.on && !p.burntAt && !parked(p);
 export function bench(kinds = ['lamp','fan'], voltage = 12, wiring = 'parallel', power = true) {
   return {voltage, power, wiring, loads:kinds.map(part), wires:[], leads:{}};
 }
@@ -214,6 +215,15 @@ function describe(load, delta) {
   const drop=spec.drop||0;
   const amps=!conducts(load)||reversed||spec.type==='switch'||volts<=drop+EPS?0:(delta-drop)/resistance(load);
   const strength=amps ? clamp((volts-drop)/(spec.volts-drop),0,1):0;
+  if(load.kind==='lift'){
+    // The winch control selects the direction internally. A stalled motor
+    // still draws current, but an open limit switch draws none.
+    const cmPerSecond=amps?liftSpeed(load,volts):0;
+    const speed=Math.abs(cmPerSecond)/80;
+    return {volts,amps,watts:volts*Math.abs(amps),strength,speed,running:!!cmPerSecond,
+      reversed:false,over:conducts(load)&&volts>spec.volts+EPS,
+      rpm:Math.round(speed*spec.rpm)*Math.sign(cmPerSecond),cmPerSecond};
+  }
   const speed=spec.rpm?clamp((strength-.14)/.86,0,1):0;
   const running=spec.rpm?speed>0:spec.type==='sound'?strength>=.15:strength>0;
   return {volts,amps,watts:volts*Math.abs(amps),strength,speed,running,
@@ -353,6 +363,7 @@ export function readBench(record) {
   for(const load of record.loads) {
     if(!load||typeof load.kind!=='string'||!Object.hasOwn(PARTS,load.kind))return null;
     const p={kind:load.kind,on:!!load.on};
+    if(p.kind==='lift')Object.assign(p,hoistSettings(load));
     if(canBurn(p.kind)&&Number.isFinite(load.burntAt)&&load.burntAt>PARTS[p.kind].volts&&load.burntAt<=48+EPS)
       p.burntAt=load.burntAt;
     if(p.kind==='resistor'&&[6,12,24,48,96,192].includes(load.ohms))p.ohms=load.ohms;

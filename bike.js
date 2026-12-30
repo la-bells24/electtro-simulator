@@ -1,7 +1,7 @@
-import {landscape,animatePosition,placeStopBox,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=hold-20261230';
-import {bikeSettings,attached,estimate,advance,slowed,kitOptions} from './bike-model.js?v=hold-20261230';
-import {bikeTouch,nearestSlope} from './bike-touch.js?v=hold-20261230';
-import {icon,buddy} from './icons.js?v=hold-20261230';
+import {landscape,animatePosition,placeStopBox,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=hoist-20261230';
+import {bikeSettings,attached,estimate,advance,slowed,kitOptions} from './bike-model.js?v=hoist-20261230';
+import {bikeTouch,nearestSlope} from './bike-touch.js?v=hoist-20261230';
+import {icon,buddy} from './icons.js?v=hoist-20261230';
 
 const $=s=>document.querySelector(s);
 const kitLabels={motor:'Motor',battery:'Battery',controller:'Controller'};

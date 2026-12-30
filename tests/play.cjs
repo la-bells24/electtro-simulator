@@ -174,7 +174,7 @@ async function check(browser,size,half){
     // Challenges must leave this electric bike alone.
     await go('bike');
     for(const id of ['motor','battery','controller'])await act('attach','[data-part="'+id+'"]');
-    await go('challenges');assert.equal(await page.locator('.challenge').count(),22);
+    await go('challenges');assert.equal(await page.locator('.challenge').count(),24);
     await act('mission','[data-id=first]');await act('hint');await act('dismiss');
     await act('leaveMission');await go('bench');await starter();await starCount(0);
     await go('challenges');await act('mission','[data-id=first]');
@@ -242,21 +242,36 @@ async function check(browser,size,half){
     await act('ride');
     await page.waitForFunction(()=>parseFloat(document.querySelector('#distance').textContent)>=33);
     await el('.brake-key').focus();
-    for(let n=0;n<8&&!await page.locator('.task.success').count();n++){
+    for(let n=0;n<8&&!await page.locator('#bike-guide .task.success').count();n++){
       await page.keyboard.down('Enter');
-      await page.waitForFunction(()=>document.querySelector('.task.success')||parseFloat(document.querySelector('#speed').textContent)===0);
+      await page.waitForFunction(()=>document.querySelector('#bike-guide .task.success')||parseFloat(document.querySelector('#speed').textContent)===0);
       await page.keyboard.up('Enter');
-      if(!await page.locator('.task.success').count()){await page.waitForTimeout(250)}
+      if(!await page.locator('#bike-guide .task.success').count()){await page.waitForTimeout(250)}
     }
     await next(22);
-    await go('bench');await starter();await starCount(22);
-    await page.reload();await starter();await starCount(22);
-    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),22);
-    await act('mission','[data-id=first]');await click('#power');await starCount(22);await act('leaveMission');
+    // At 12 V the 3 kg load is too heavy. Picking a stop alone earns nothing.
+    await act('details');await click('dialog [data-height="50"]');
+    await starCount(22);assert.equal(await text('.hoist-reading'),'0 cm');
+    await voltage(18);await next(23);
+    // Each flick stores a little more height, even in reduced motion.
+    await el('.device[data-part=fan] .crank').focus();
+    for(let i=0;i<20&&!await page.locator('#guide .task.success').count();i++){
+      await page.keyboard.press('Enter');await page.waitForTimeout(240);
+    }
+    await next(24);
+    await go('bench');await starter();await starCount(24);
+    await page.reload();await starter();await starCount(24);
+    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),24);
+    await act('mission','[data-id=first]');await click('#power');await starCount(24);await act('leaveMission');
     await go('bike');assert.equal(await text('#drive-label'),'Electric');
     await go('bench');await starter();
+    // Leaving mid-spin must not try to turn a part on an empty desk.
+    await act('clear');await go('challenges');await act('mission','[data-id=hand-crane]');
+    await click('.crank');await el('.device.making').waitFor();
+    await act('leaveMission');await go('bench');await count(0);
+    await act('undo');await starter();await starCount(24);
     assert.deepEqual(errors,[]);
-    console.log(size,'all 22 challenges and saved progress passed');
+    console.log(size,'all 24 challenges and saved progress passed');
   }catch(e){
     if(process.env.QA)await page.screenshot({path:process.env.QA+'/fail-'+half+'-'+size+'.png',fullPage:true});
     console.error(size,errors);throw e;

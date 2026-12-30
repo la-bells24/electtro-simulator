@@ -1,9 +1,10 @@
-import {icon} from './icons.js?v=hold-20261230';
-import {illustration,burstArt,terminals,hub} from './art.js?v=hold-20261230';
-import {setDisplay} from './instruments.js?v=hold-20261230';
-import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=hold-20261230';
-import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=hold-20261230';
-import {tunable,tuneValue} from './hand-power.js?v=hold-20261230';
+import {icon} from './icons.js?v=hoist-20261230';
+import {illustration,burstArt,terminals,hub} from './art.js?v=hoist-20261230';
+import {setDisplay} from './instruments.js?v=hoist-20261230';
+import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=hoist-20261230';
+import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=hoist-20261230';
+import {tunable,tuneValue} from './hand-power.js?v=hoist-20261230';
+import {hoistControl,showHoist} from './hoist-view.js?v=hoist-20261230';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.
@@ -117,6 +118,7 @@ export function drawDevices(circuit){
       </button>`;
     return `<div class="device${burntAt?' burnt':''}" data-index="${i}" data-part="${kind}">
       ${item}${crank(kind,i)}${holder(kind,i)}${tuner(load,i)}${turner(load,i)}
+      ${kind==='lift'?hoistControl(i):''}
       <button class="caption${burntAt?' repair':''}" data-action="${burntAt?'replace':'details'}" data-i="${i}"
         title="${label}">
         <span class="caption-name">${burntAt?icon('reset',16)+'<strong>Replace</strong>':'<strong>'+name+'</strong>'+icon('down',15)}</span>
@@ -189,7 +191,7 @@ export function updateDevices(circuit,result){
     dev.classList.toggle('making',!!reading.making);
     dev.classList.toggle('gripped',!!reading.grip);
     if(reading.grip)dev.style.setProperty('--grip',reading.grip);
-    dev.style.setProperty('--lift-time',Math.min(10,2/Math.max(.05,strength))+'s');
+    if(load.kind==='lift')showHoist(dev,load,reading);
     const name=spec.name;
     const button=dev.querySelector('.item');
     const cap=dev.querySelector('.caption');

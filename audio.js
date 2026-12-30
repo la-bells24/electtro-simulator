@@ -1,6 +1,6 @@
 // The speakers have built-in signal generators. These are continuous physical
 // sound effects. Start on a user gesture and ramp gains to avoid clicks.
-import {PARTS} from './circuit.js?v=hold-20261230';
+import {PARTS} from './circuit.js?v=hoist-20261230';
 
 let context=null, master=null;
 const active=new Map();
