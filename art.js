@@ -43,7 +43,8 @@ function base(id){
     <rect x="9" y="154" width="182" height="37" rx="8" fill="url(#${id}-rail)" stroke="#31241e" stroke-width="1.4"/>
     <path d="M17 178H183" stroke="#fff2dd" opacity=".6"/>
     <rect x="55" y="163" width="90" height="12" rx="2" fill="#2c241e" stroke="#bcac99"/>
-    <text x="100" y="172" fill="#eee2ce" font-family="monospace" font-weight="bold" letter-spacing="1" font-size="9" text-anchor="middle">+  DC  −</text>`;
+    <g fill="#eee2ce" font-family="monospace" font-weight="bold" font-size="9" text-anchor="middle">
+      <text x="78" y="172">+</text><text class="dc" x="100" y="172">DC</text><text x="122" y="172">−</text></g>`;
 }
 function lamp(broken){
   // Both exposures share a socket. The solver fades the lit glass on top of

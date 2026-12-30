@@ -4,6 +4,9 @@
 export const POS_RAIL=10, NEG_RAIL=11;
 export const plus=index=>2*index+2;
 export const minus=index=>2*index+3;
+// A part that is turned around has its red dot on the right-hand side.
+export const leftPin=(loads,i)=>loads[i].flip?minus(i):plus(i);
+export const rightPin=(loads,i)=>loads[i].flip?plus(i):minus(i);
 export const lengths=[1,10,50,100];
 export const areas=[0.05,0.2,1];
 export const metals={copper:0.0175,aluminum:0.0282}; // Ω·mm²/m near room temperature
@@ -17,8 +20,8 @@ export const contactAt=pull=>pull<=.13?'tight':pull>=.87?'open':'loose';
 export function connections({wiring,loads,wires}) {
   if(wiring==='wire')return wires;
   if(!loads.length)return [];
-  if(wiring==='parallel')return loads.flatMap((_,i)=>[[0,plus(i)],[minus(i),1]]);
-  return [[0,2],...loads.slice(1).map((_,i)=>[minus(i),plus(i+1)]),[minus(loads.length-1),1]];
+  if(wiring==='parallel')return loads.flatMap((_,i)=>[[0,leftPin(loads,i)],[rightPin(loads,i),1]]);
+  return [[0,leftPin(loads,0)],...loads.slice(1).map((_,i)=>[rightPin(loads,i),leftPin(loads,i+1)]),[rightPin(loads,loads.length-1),1]];
 }
 const keyFor=(mode,a,b)=>mode+'-'+Math.min(a,b)+'-'+Math.max(a,b);
 export function leadPairs(circuit) {
@@ -104,6 +107,21 @@ export function swapParts(circuit,one,two){
   [loads[one],loads[two]]=[loads[two],loads[one]];
   const turn=n=>n===plus(one)?plus(two):n===minus(one)?minus(two):
     n===plus(two)?plus(one):n===minus(two)?minus(one):n;
+  circuit.wires=circuit.wires.map(pair=>pair.map(turn));
+  const remapped={};
+  for(const [key,data] of Object.entries(circuit.leads||{})){
+    const [mode,a,b]=key.split('-');
+    remapped[keyFor(mode,turn(+a),turn(+b))]=data;
+  }
+  readLeads(circuit,remapped);
+}
+// Turn a part around where it stands. Its wires stay in their places on the
+// desk, so each one now meets the part's other dot.
+export function turnPart(circuit,index){
+  const load=circuit.loads[index];
+  if(!load)return;
+  if(load.flip)delete load.flip;else load.flip=true;
+  const turn=n=>n===plus(index)?minus(index):n===minus(index)?plus(index):n;
   circuit.wires=circuit.wires.map(pair=>pair.map(turn));
   const remapped={};
   for(const [key,data] of Object.entries(circuit.leads||{})){

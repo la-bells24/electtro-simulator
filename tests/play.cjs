@@ -174,7 +174,7 @@ async function check(browser,size,half){
     // Challenges must leave this electric bike alone.
     await go('bike');
     for(const id of ['motor','battery','controller'])await act('attach','[data-part="'+id+'"]');
-    await go('challenges');assert.equal(await page.locator('.challenge').count(),19);
+    await go('challenges');assert.equal(await page.locator('.challenge').count(),20);
     await act('mission','[data-id=first]');await act('hint');await act('dismiss');
     await act('leaveMission');await go('bench');await starter();await starCount(0);
     await go('challenges');await act('mission','[data-id=first]');
@@ -232,14 +232,17 @@ async function check(browser,size,half){
     // Each press gives the fan a flick. The bulb needs a few volts.
     await el('.device[data-part=fan] .crank').focus();await page.keyboard.press('Enter');
     await next(19);
-    await go('bench');await starter();await starCount(19);
-    await page.reload();await starter();await starCount(19);
-    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),19);
-    await act('mission','[data-id=first]');await click('#power');await starCount(19);await act('leaveMission');
+    // The LED is in backwards. Turning it around lights it.
+    assert.match(await text('#guide'),/back to front/i);
+    await act('turn','[data-i="0"]');await next(20);
+    await go('bench');await starter();await starCount(20);
+    await page.reload();await starter();await starCount(20);
+    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),20);
+    await act('mission','[data-id=first]');await click('#power');await starCount(20);await act('leaveMission');
     await go('bike');assert.equal(await text('#drive-label'),'Electric');
     await go('bench');await starter();
     assert.deepEqual(errors,[]);
-    console.log(size,'all 19 challenges and saved progress passed');
+    console.log(size,'all 20 challenges and saved progress passed');
   }catch(e){
     if(process.env.QA)await page.screenshot({path:process.env.QA+'/fail-'+half+'-'+size+'.png',fullPage:true});
     console.error(size,errors);throw e;

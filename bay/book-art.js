@@ -1,5 +1,5 @@
-import {bikeDrawing} from '../bike-art.js?v=spin-20261230';
-import {at, duck, edge, gleam, gradient, line, many, pip, rocks, sky, sparky, tower} from './scenery.js?v=spin-20261230';
+import {bikeDrawing} from '../bike-art.js?v=turn-20261230';
+import {at, duck, edge, gleam, gradient, line, many, pip, rocks, sky, sparky, tower} from './scenery.js?v=turn-20261230';
 
 // The bike from the workbench has reached the end of the pier. Its little
 // headlamp answers the same signal that the player sends in the last lab.

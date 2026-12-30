@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PARTS, bench, part, solve, applyPower, safeVoltage, repairLimit, readBench, removePart} from '../circuit.js';
+import {PARTS, bench, part, solve, applyPower, safeVoltage, repairLimit, readBench, removePart, renew} from '../circuit.js';
+import {turnPart} from '../leads.js';
 import {partReadings} from '../bench-view.js';
 import {advance, attached, bikeSettings, estimate} from '../bike-model.js';
 import {lessons} from '../lessons.js';
@@ -146,7 +147,7 @@ test('The simulated ride approaches its predicted speed and uses energy',()=>{
 });
 
 test('Every challenge begins unsolved and has its own star',()=>{
-  assert.equal(lessons.length,19);
+  assert.equal(lessons.length,20);
   assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
   for(const lesson of lessons){
     const c=lesson.start();
@@ -291,6 +292,44 @@ test('Hand power never burns a part, and an LED only lights one way round',()=>{
   assert.equal(solve(c,{hand:{index:1,volts:-12}}).parts[0].running,false);
   const short={...hand(['fan'],[[2,3]]),power:false};
   assert.equal(solve(short,{hand:{index:0,volts:6}}).current,0);
+});
+
+test('A part turned around takes the current backwards in parallel and in series',()=>{
+  const c=bench(['led','motor'],3);
+  turnPart(c,0);turnPart(c,1);
+  const r=solve(c);
+  assert.equal(r.trip,false);
+  assert.equal(r.parts[0].running,false);near(r.parts[0].amps,0);
+  assert.ok(r.parts[1].running&&r.parts[1].rpm<0);
+  assert.ok(r.parts[1].across>0,'on the desk the current still runs left to right');
+  turnPart(c,0);
+  assert.equal(solve(c).parts[0].running,true);
+  const line=bench(['motor','lamp'],12,'series');
+  const forward=solve(line);
+  turnPart(line,0);
+  near(solve(line).parts[0].rpm,-forward.parts[0].rpm);
+  near(solve(line).current,forward.current);
+  // An LED turned around stops everything else in its loop.
+  const loop=bench(['led','motor'],3,'series');
+  turnPart(loop,0);
+  near(solve(loop).current,0);
+});
+
+test('Only parts with a front and back keep their turn when saved, and a new bulb keeps it',()=>{
+  const c=bench(['led','lamp','fan','speaker'],3);
+  for(const load of c.loads)load.flip=true;
+  assert.deepEqual(readBench(c).loads.map(p=>p.flip),[true,undefined,true,true]);
+  c.loads[2].flip='yes';
+  assert.equal(readBench(c).loads[2].flip,undefined);
+  assert.deepEqual(renew({kind:'led',on:false,burntAt:9,flip:true}),{kind:'led',on:true,flip:true});
+  assert.deepEqual(renew({kind:'led',on:true,burntAt:9}),part('led'));
+});
+
+test('A fan turned around makes power the other way',()=>{
+  const c=bench(['led','fan'],12,'parallel',false);
+  turnPart(c,1);
+  assert.equal(solve(c,{hand:{index:1,volts:6}}).parts[0].running,false);
+  assert.equal(solve(c,{hand:{index:1,volts:-6}}).parts[0].running,true);
 });
 
 test('A spinning rotor follows the hand, runs on and slows down sooner under load',()=>{

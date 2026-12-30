@@ -1,6 +1,6 @@
-import {bench} from './circuit.js?v=spin-20261230';
-import {attached} from './bike-model.js?v=spin-20261230';
-import {setLead} from './leads.js?v=spin-20261230';
+import {bench} from './circuit.js?v=turn-20261230';
+import {attached} from './bike-model.js?v=turn-20261230';
+import {setLead,turnPart} from './leads.js?v=turn-20261230';
 
 const count=(c,r,kind,target)=>c.loads.filter((p,i)=>p.kind===kind&&r.parts[i].running&&
   (target===undefined||Math.abs(r.parts[i].volts-target)<.01)).length;
@@ -119,5 +119,10 @@ export const lessons=[
     hint:'Put your finger on the ring around the fan. Go round and round! The faster you spin, the brighter the bulb.',
     learned:'A motor works both ways. Spin it and it makes electricity, just like a wind turbine.',
     hand:true,start:()=>bench(['lamp','fan'],12,'parallel',false),
-    won:(c,r)=>r.hand&&c.loads.some((p,i)=>p.kind==='lamp'&&r.parts[i].volts>=3&&r.parts[i].running)}
+    won:(c,r)=>r.hand&&c.loads.some((p,i)=>p.kind==='lamp'&&r.parts[i].volts>=3&&r.parts[i].running)},
+  {id:'turn-around',picture:'led',title:'Back to front',goal:'The motor runs, but the LED stays dark. Turn the LED around to light it at 3 V.',
+    show:()=>'.device[data-part=led] .turner',
+    hint:'Drag the arrows on the LED sideways, or tap them. Its red dot needs to face the red wire. Then try turning the motor too!',
+    learned:'An LED only lets current through one way. A motor works both ways, but it spins backwards.',
+    start:()=>{const c=bench(['led','motor'],3);turnPart(c,0);return c},won:(c,r)=>count(c,r,'led',3)>0}
 ];

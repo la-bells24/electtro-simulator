@@ -1,6 +1,6 @@
-import {icon} from './icons.js?v=spin-20261230';
-import {PARTS} from './circuit.js?v=spin-20261230';
-import {lengths,areas,cableOhms,POS_RAIL} from './leads.js?v=spin-20261230';
+import {icon} from './icons.js?v=turn-20261230';
+import {PARTS} from './circuit.js?v=turn-20261230';
+import {lengths,areas,cableOhms,POS_RAIL} from './leads.js?v=turn-20261230';
 
 const $=s=>document.querySelector(s);
 const num=(v,d=2)=>Number(v.toFixed(d));

@@ -1,6 +1,6 @@
 // A fan or motor makes electricity when a hand turns it. Pretend gears inside
 // the part let an easy circling finger reach the voltages used on the desk.
-import {PARTS,clamp} from './circuit.js?v=spin-20261230';
+import {PARTS,clamp} from './circuit.js?v=turn-20261230';
 
 const VOLTS_PER_RATE=.9; // one turn a second gives about 5.7 V
 export const FLICK=10;   // a tap spins it this fast, in radians a second

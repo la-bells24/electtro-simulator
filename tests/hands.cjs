@@ -188,9 +188,9 @@ async function check(browser, size, half) {
       }
       await page.waitForFunction(()=>!document.querySelector('.device').getAnimations({subtree:false}).length);
       await page.waitForTimeout(500);
-      const covered = await page.evaluate(()=>[...document.querySelectorAll('.tuner,.device .remove')].filter(b=>{
+      const covered = await page.evaluate(()=>[...document.querySelectorAll('.tuner,.turner,.device .remove')].filter(b=>{
         const r = b.getBoundingClientRect();
-        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.tuner,.remove') !== b;
+        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.tuner,.turner,.remove') !== b;
       }).map(b=>b.outerHTML.slice(0,60)));
       assert.deepEqual(covered,[],'every tag and close button can be touched');
       const tag = kind => page.locator('.device[data-part='+kind+'] .tuner');
@@ -208,6 +208,84 @@ async function check(browser, size, half) {
       await press('[data-action=undo]'); await press('.device[data-index="2"] .remove');
       await page.evaluate(()=>{document.querySelector('nav [data-action=bike]').click();document.querySelector('nav [data-action=bench]').click()});
       assert.equal(await page.locator('#toast.show').count(),0);
+
+      // Drag the arrows sideways to turn a part around. Halfway is not enough.
+      const arrows = '.device[data-part=fan] .turner', facing = async () => !!(await saved()).build.loads[0].flip;
+      const still = () => page.waitForFunction(()=>!document.querySelector('.device .drawing').getAnimations().length);
+      const wide = Math.max(84,await page.locator('.device[data-part=fan]').evaluate(d=>d.clientWidth)*.8);
+      const [tx,ty] = await middle(arrows), sideways = f => [tx+wide*f,ty+6];
+      const steps = await page.evaluate(()=>document.querySelector('[data-action=undo]').disabled);
+      await drag([tx,ty],sideways(.4)); await still();
+      assert.equal(await facing(),false);
+      await glide([tx,ty],sideways(.8));
+      assert.equal(await page.locator('.device.flipped').count(),1);
+      await snap('turning');
+      for (let n=1;n<=6;n++) await move(...sideways(.8-n*.1));
+      await up(); await still();
+      assert.equal(await facing(),false,'turned back again');
+      assert.equal(await page.evaluate(()=>document.querySelector('[data-action=undo]').disabled),steps);
+      if (touch) { await glide([tx,ty],sideways(.8)); await cancel(); await still(); assert.equal(await facing(),false); }
+      await drag([tx,ty],sideways(.8)); await still();
+      assert.equal(await facing(),true);
+      assert.equal(await watts('fan'),3,'a fan runs either way');
+      assert.equal(await page.locator('.device .item[aria-pressed=false]').count(),0,'turning is not a tap');
+      await press('[data-action=undo]');
+      assert.equal(await facing(),false);
+      // A tap or the Enter key turns it too.
+      await page.waitForTimeout(320);
+      await tap(await middle(arrows)); await still();
+      assert.equal(await facing(),true);
+      await page.locator(arrows).focus(); await page.keyboard.press('Enter'); await still();
+      assert.equal(await facing(),false);
+      await press(arrows); await still();
+      await snap('turned');
+
+      // Carry the red probe to a dot. The meter reads as soon as it touches.
+      await press('[data-action=probes]');
+      await page.locator('#test-value').waitFor();
+      await page.evaluate(()=>scrollTo(0,0));
+      // The screen follows one frame behind a finger.
+      const reads = value => page.waitForFunction(v=>document.querySelector('#test-value').textContent===v,value,{timeout:2000});
+      const spotOf = pin => middle('[data-test-pin="'+pin+'"]');
+      await reads('12.00 V');
+      const grip = await page.evaluate(()=>{
+        const b = document.querySelector('.probe-grip[data-probe="0"]').getBoundingClientRect();
+        for (const f of [.5,.65,.8,.35]) for (const g of [.5,.7,.3]) {
+          const at = [b.x+b.width*g,b.y+b.height*f];
+          if (document.elementFromPoint(...at)?.dataset.probe === '0') return at;
+        }
+        throw Error('The red probe is covered');
+      });
+      const [rx,ry] = await spotOf(0), carry = ([x,y]) => [grip[0]+x-rx+4,grip[1]+y-ry+4];
+      await glide(grip,carry(await spotOf(2)));
+      // The fan is turned around, so its red dot is on the black wire.
+      await reads('0.00 V');
+      await snap('probe');
+      const air = await page.evaluate(()=>{
+        const stage = document.querySelector('#stage').getBoundingClientRect();
+        const dots = [...document.querySelectorAll('[data-test-pin]')].map(d=>d.getBoundingClientRect());
+        let best, far = 0;
+        for (let x=stage.x+20;x<stage.right-20;x+=15) for (let y=stage.y+20;y<Math.min(stage.bottom,innerHeight)-30;y+=15) {
+          const d = Math.min(...dots.map(b=>Math.hypot(b.x+b.width/2-x,b.y+b.height/2-y)));
+          if (d > far) { far = d; best = [x,y]; }
+        }
+        return best;
+      });
+      await move(...carry(air));
+      await reads('- - -');
+      await page.locator('#probe-panel',{hasText:'In your hand'}).waitFor();
+      await up();
+      await reads('12.00 V');
+      await drag(grip,carry(await spotOf(3)));
+      await reads('12.00 V');
+      await page.locator('#probe-panel',{hasText:'Desk fan 1 −'}).waitFor();
+      // Tapping dots still works, and moves the other probe next.
+      await page.waitForTimeout(320);
+      await tap(await spotOf(0));
+      await reads('0.00 V');
+      await press('[data-action=closeProbes]');
+      await press('.device[data-part=fan] .turner'); await still();
+      assert.equal(await facing(),false);
 
       // Hand-made wires follow a swapped part, and a pulled one comes off.
       await page.evaluate(()=>document.querySelector('[data-mode=wire]').click());
@@ -276,7 +354,7 @@ async function check(browser, size, half) {
       await page.locator('.prize').waitFor({state:'detached'});
       assert.equal(await page.locator('#score').innerText(),'1');
       assert.deepEqual(errors,[]);
-      console.log(size,'swapping, pulling wires, hand power, tags and putting parts away passed');
+      console.log(size,'swapping, pulling wires, hand power, tags, turning parts, probes and putting parts away passed');
       return;
     }
 

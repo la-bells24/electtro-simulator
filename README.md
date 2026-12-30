@@ -29,6 +29,16 @@ The buttons and keyboard controls do the same jobs.
 
 This works with the desk fan, turbo fan and both motors. A tap or the Enter key gives them one good flick.
 
+## Turn a part around
+
+Drag the round arrow tag beside a part sideways to turn it around, or tap it. The wires stay where they are, so the current now goes in at the other end.
+
+- A **motor** or **fan** spins the other way.
+- An **LED**, **buzzer** or **bike horn** stops working. Its red dot needs to face the red wire.
+- A **bulb** works either way, so it has no arrows.
+
+Try **Back to front** in Challenges to fix an LED that was put in the wrong way.
+
 ## Compare series and parallel
 
 Every part on the workbench shows **volts (V)** in yellow, **amps (A)** in blue and **watts (W)** in purple. The three meters show the supply readings with a moving needle and matching digits. The scale expands automatically for larger readings. Tap one to compare all the parts and see any power lost in the wires.
@@ -81,7 +91,7 @@ Tap **Cable** to change the metal, length and thickness, or break the wire and f
 
 ## Use the multimeter
 
-Tap **Probes** on the workbench. Tap two metal dots to place the red and black probes, or tap a wire to test both ends.
+Tap **Probes** on the workbench. Drag the red and black probes onto metal dots and watch the reading change as they touch. You can also tap two dots, or tap a wire to test both ends.
 
 1. **DC V** shows the voltage at the red probe minus the voltage at the black probe. **Swap** reverses the sign. Try [measuring one bulb](https://la-bells24.github.io/electtro-simulator/#voltmeter) in a pair.
 2. **Ω** checks resistance with the supply switched off. A path of 2 Ω or less lights the meter and makes a short beep when sound is on. **OL** means there is no conducting path at the meter’s test voltage. Connected parts can give current another route, so the reading includes every path between the probes.
@@ -101,7 +111,7 @@ Try the same two **small** bulbs in series at 12 V on the workbench. Each gets 6
 - Tap the voltage display to use presets and a slider. The black dial also works with the arrow keys. Tap a part’s name or its numbers for details and adjustments.
 - **Bike Lab** lets you turn the pedals by hand and coast. Drag a motor, battery, and controller onto the bike, or tap its glowing circles. Tap a fitted part for the next size and pull it off to remove it. Drag the road up to make a hill. Change gears and slopes to see how the speed, torque, and estimated range change.
 - **Story Labs** has nine machines to try on Lantern Night. You can hear Pip’s radio signal and the lighthouse flashes. All the clues are also visible with sound off.
-- **Challenges** offers 19 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
+- **Challenges** offers 20 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
 - Each of four players can keep eight saved builds, a current workbench, bike settings, story progress, and stars in this browser. Nothing is sent to an account. The sound button mutes the sound parts, motors and short effects, and stops the small buzzes on phones that vibrate.
 
 ## Model and limits
