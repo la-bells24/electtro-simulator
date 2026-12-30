@@ -174,7 +174,7 @@ async function check(browser,size,half){
     // Challenges must leave this electric bike alone.
     await go('bike');
     for(const id of ['motor','battery','controller'])await act('attach','[data-part="'+id+'"]');
-    await go('challenges');assert.equal(await page.locator('.challenge').count(),20);
+    await go('challenges');assert.equal(await page.locator('.challenge').count(),22);
     await act('mission','[data-id=first]');await act('hint');await act('dismiss');
     await act('leaveMission');await go('bench');await starter();await starCount(0);
     await go('challenges');await act('mission','[data-id=first]');
@@ -235,14 +235,28 @@ async function check(browser,size,half){
     // The LED is in backwards. Turning it around lights it.
     assert.match(await text('#guide'),/back to front/i);
     await act('turn','[data-i="0"]');await next(20);
-    await go('bench');await starter();await starCount(20);
-    await page.reload();await starter();await starCount(20);
-    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),20);
-    await act('mission','[data-id=first]');await click('#power');await starCount(20);await act('leaveMission');
+    // Hold the fan until the bulb is bright enough. A key works like a finger.
+    await el('.device[data-part=fan] .holder').focus();await page.keyboard.down('Enter');
+    await el('.task.success').waitFor();await page.keyboard.up('Enter');await next(21);
+    // Brake early, then roll on in short steps until the wheel is in the box.
+    await act('ride');
+    await page.waitForFunction(()=>parseFloat(document.querySelector('#distance').textContent)>=33);
+    await el('.brake-key').focus();
+    for(let n=0;n<8&&!await page.locator('.task.success').count();n++){
+      await page.keyboard.down('Enter');
+      await page.waitForFunction(()=>document.querySelector('.task.success')||parseFloat(document.querySelector('#speed').textContent)===0);
+      await page.keyboard.up('Enter');
+      if(!await page.locator('.task.success').count()){await page.waitForTimeout(250)}
+    }
+    await next(22);
+    await go('bench');await starter();await starCount(22);
+    await page.reload();await starter();await starCount(22);
+    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),22);
+    await act('mission','[data-id=first]');await click('#power');await starCount(22);await act('leaveMission');
     await go('bike');assert.equal(await text('#drive-label'),'Electric');
     await go('bench');await starter();
     assert.deepEqual(errors,[]);
-    console.log(size,'all 20 challenges and saved progress passed');
+    console.log(size,'all 22 challenges and saved progress passed');
   }catch(e){
     if(process.env.QA)await page.screenshot({path:process.env.QA+'/fail-'+half+'-'+size+'.png',fullPage:true});
     console.error(size,errors);throw e;

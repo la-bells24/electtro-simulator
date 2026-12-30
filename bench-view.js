@@ -1,9 +1,9 @@
-import {icon} from './icons.js?v=turn-20261230';
-import {illustration,burstArt,terminals,hub} from './art.js?v=turn-20261230';
-import {setDisplay} from './instruments.js?v=turn-20261230';
-import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=turn-20261230';
-import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=turn-20261230';
-import {tunable,tuneValue} from './hand-power.js?v=turn-20261230';
+import {icon} from './icons.js?v=hold-20261230';
+import {illustration,burstArt,terminals,hub} from './art.js?v=hold-20261230';
+import {setDisplay} from './instruments.js?v=hold-20261230';
+import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=hold-20261230';
+import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=hold-20261230';
+import {tunable,tuneValue} from './hand-power.js?v=hold-20261230';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.
@@ -52,6 +52,13 @@ function crank(kind,i){
     aria-label="Spin ${PARTS[kind].name} ${i+1} by hand" title="Spin it round and round">
     <svg viewBox="-50 -50 100 100" aria-hidden="true"><path class="ring" d="M-30-27A40 40 0 0 1 30-27M30 27A40 40 0 0 1-30 27"/>
     <path class="tips" d="m36-20 1-17-16 9ZM-36 20l-1 17 16-9Z"/><circle class="knob-end" cy="-40" r="9"/></svg></button>`;
+}
+// While it runs, press and hold this tag, or the part itself, to slow it down.
+function holder(kind,i){
+  if(!canSpin(kind))return '';
+  const [x,y]=hub(kind),name=PARTS[kind].name;
+  return `<svg class="squeeze" viewBox="-50 -50 100 100" style="--hub:${x*100}%;top:${y*100}%" aria-hidden="true"><circle r="42"/><circle class="how-hard" r="42" pathLength="100" transform="rotate(-90)"/></svg>
+    <button class="holder" data-action="holdStill" data-i="${i}" aria-pressed="false" title="Press and hold to slow it down" aria-label="Hold ${name} ${i+1} still">${icon('hand',17)}</button>`;
 }
 // Drag this tag sideways to turn a part around when its direction matters.
 function turner(load,i){
@@ -109,7 +116,7 @@ export function drawDevices(circuit){
         <span class="off-marker">${icon('power',15)} Off</span>
       </button>`;
     return `<div class="device${burntAt?' burnt':''}" data-index="${i}" data-part="${kind}">
-      ${item}${crank(kind,i)}${tuner(load,i)}${turner(load,i)}
+      ${item}${crank(kind,i)}${holder(kind,i)}${tuner(load,i)}${turner(load,i)}
       <button class="caption${burntAt?' repair':''}" data-action="${burntAt?'replace':'details'}" data-i="${i}"
         title="${label}">
         <span class="caption-name">${burntAt?icon('reset',16)+'<strong>Replace</strong>':'<strong>'+name+'</strong>'+icon('down',15)}</span>
@@ -180,6 +187,8 @@ export function updateDevices(circuit,result){
     dev.style.setProperty('--glow',Math.pow(strength,1.42));
     if(spec.rpm&&!reading.making)updateRotor(dev,rpm);
     dev.classList.toggle('making',!!reading.making);
+    dev.classList.toggle('gripped',!!reading.grip);
+    if(reading.grip)dev.style.setProperty('--grip',reading.grip);
     dev.style.setProperty('--lift-time',Math.min(10,2/Math.max(.05,strength))+'s');
     const name=spec.name;
     const button=dev.querySelector('.item');

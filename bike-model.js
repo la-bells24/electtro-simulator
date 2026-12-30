@@ -1,6 +1,6 @@
 // An illustrative single-speed drive with interchangeable reductions,
 // a 10 Ah pack, a 15 A controller and a 65 kg bicycle + rider.
-import {clamp} from './circuit.js?v=turn-20261230';
+import {clamp} from './circuit.js?v=hold-20261230';
 
 export const gearRatio={climb:1.55,cruise:1,fast:.72};
 export const kitOptions={motor:[250,500,750],battery:[24,36,48],controller:[50,75,100]};
@@ -25,7 +25,7 @@ export function drive(k,ms=0){
   const incline=Math.atan(k.grade/100);
   const resistance=mass*9.81*(.008*Math.cos(incline)+Math.sin(incline))+.29*ms*ms;
   const watts=electric?Math.min(input,5+force*ms/eff+input*.12*(force/launch)**2):0;
-  return {electric,force,resistance,watts,torque:force*.31,acceleration:(force-resistance)/mass};
+  return {electric,mass,force,resistance,watts,torque:force*.31,acceleration:(force-resistance)/mass};
 }
 
 export function estimate(k){
@@ -41,16 +41,21 @@ export function estimate(k){
   return {speed,watts,range,stalled:launch.acceleration<=0,torque:launch.torque};
 }
 
-export function advance(state,kit,dt) {
+// Squeezing the brake (0 to 1) also rests the motor, as on a real e-bike.
+const BRAKING=3.6; // meters per second, lost every second
+// The same brake when a hand is turning the pedals and the bike coasts.
+export const slowed=(speed,drag,dt,brake=0)=>Math.max(0,speed-(drag+BRAKING*brake)*dt);
+export function advance(state,kit,dt,brake=0) {
   // Semi-implicit Euler with small substeps for consistent motion on slow devices.
   let {speed,distance,energy}=state;
   const count=Math.max(1,Math.ceil(dt/.016));
   for(let i=0;i<count;i++){
     const forces=drive(kit,speed);
     const h=dt/count;
-    speed=Math.max(0,speed+forces.acceleration*h);
+    const change=brake?-forces.resistance/forces.mass-BRAKING*brake:forces.acceleration;
+    speed=Math.max(0,speed+change*h);
     distance+=speed*h;
-    energy+=forces.watts*h/3600;
+    energy+=(brake&&forces.electric?5:forces.watts)*h/3600;
   }
   return {speed,distance,energy};
 }

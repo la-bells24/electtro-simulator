@@ -1,5 +1,5 @@
-import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=turn-20261230';
-export {plus,minus,connections,removePart} from './leads.js?v=turn-20261230';
+import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=hold-20261230';
+export {plus,minus,connections,removePart} from './leads.js?v=hold-20261230';
 
 // Steady-state DC equivalents. Each part's resistance is chosen to match its
 // nameplate current. See README for the model's limits.
@@ -42,7 +42,7 @@ export const MODES = ['parallel', 'series', 'wire'];
 export const clamp = (n,lo,hi) => Math.max(lo,Math.min(n,hi));
 export const part = kind => ({ kind, on: kind !== 'toggle' });
 export const canBurn = kind => ['bulb','lamp','led'].includes(kind);
-// Fans and motors can also be turned by hand to make electricity.
+// Fans and motors can also be turned by hand to make electricity, or held back.
 export const canSpin = kind => ['fan','turbo','motor','engine'].includes(kind);
 // Which way round these parts sit makes a difference.
 export const canTurn = kind => !!PARTS[kind].polar || canSpin(kind);
@@ -221,9 +221,28 @@ function describe(load, delta) {
     rpm:Math.round(speed*spec.rpm||0)*Math.sign(amps)};
 }
 
+// A finger can slow a running fan or motor (`instant.grip`, from 0 to 1). A
+// motor that is held back lets more current through. Like a turning hand, the
+// finger eases off before it pushes any other part over its limit.
+const HELD_OHMS=.25;
+export function solve(board,instant) {
+  const {index,amount}=instant?.grip||{}, load=board.loads[index];
+  const free=solveFree(board,instant);
+  if(!(amount>0)||!canSpin(load?.kind)||!board.power||free.trip||!free.parts[index].running)return free;
+  for(let grip=amount;grip>.02;grip*=.85){
+    const ohms=resistance(load)*(1-(1-HELD_OHMS)*grip);
+    const r=solveFree({...board,loads:board.loads.map(p=>p===load?{...p,ohms}:p)},instant);
+    if(r.trip||r.failures.length)continue;
+    const part=r.parts[index],speed=part.speed*(1-grip);
+    Object.assign(part,{speed,running:speed>0,rpm:Math.round(part.rpm*(1-grip)),grip});
+    return {...r,grip};
+  }
+  return free;
+}
+
 // With the supply off, a part turned by hand (`instant.hand`) takes over as
 // the source. Its volts are negative when it turns backwards.
-export function solve(board,instant) {
+function solveFree(board,instant) {
   const spun=board.loads[instant?.hand?.index];
   const hand=!board.power&&spun?.on&&canSpin(spun.kind)&&instant.hand.volts?instant.hand:null;
   // The turning part pushes current instead of using it.

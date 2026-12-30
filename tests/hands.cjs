@@ -18,7 +18,13 @@ async function check(browser, size, half) {
   const down = async (x,y) => touch ? send('touchStart',[{x,y}]) : (await page.mouse.move(x,y), page.mouse.down());
   const move = async (x,y) => touch ? send('touchMove',[{x,y}]) : page.mouse.move(x,y);
   const up = async () => touch ? send('touchEnd',[]) : page.mouse.up();
-  const cancel = async () => touch && send('touchCancel',[]);
+  // The browser answers before the page has heard about a lost touch, so wait for the page.
+  const cancel = async () => {
+    if (!touch) return;
+    await page.evaluate(()=>{window.lostTouch=false;document.addEventListener('pointercancel',()=>setTimeout(()=>window.lostTouch=true),{once:true})});
+    await send('touchCancel',[]);
+    await page.waitForFunction(()=>window.lostTouch);
+  };
   const glide = async (a,b,steps = 8) => {
     await down(...a);
     for (let n=1;n<=steps;n++) await move(a[0]+(b[0]-a[0])*n/steps,a[1]+(b[1]-a[1])*n/steps);
@@ -184,6 +190,42 @@ async function check(browser, size, half) {
       await press('#power');
       assert.equal(await watts('lamp'),6);
 
+      // Press the spinning fan and keep holding: it slows and the amps climb.
+      const fanItem = '.device[data-part=fan] .item', amps = async () => parseFloat(await page.locator('.device[data-part=fan] [data-quantity=amps]').textContent());
+      const says = (part,value) => page.waitForFunction(([k,v])=>document.querySelector('.device[data-part='+k+'] [data-quantity=amps]').textContent===v,[part,value],{timeout:4000});
+      await page.waitForTimeout(320);
+      await down(...await middle(fanItem));
+      await says('fan','1 A');
+      assert.equal(await page.locator('.device.gripped[data-part=fan]').count(),1);
+      assert.match(await page.locator('#guide').innerText(),/amps climb/);
+      await snap('hold');
+      await up();
+      await says('fan','0.25 A');
+      assert.equal(await page.locator('.device .item[aria-pressed=false]').count(),0,'holding is not a tap');
+      // Its hand tag does the same with a finger or a key.
+      await page.waitForTimeout(320);
+      await down(...await middle('.device[data-part=fan] .holder'));
+      await says('fan','1 A');
+      await up();
+      await says('fan','0.25 A');
+      await page.locator('.device[data-part=fan] .holder').focus();
+      await page.keyboard.down('Space');
+      await says('fan','1 A');
+      await page.locator('.device[data-part=fan] .holder[aria-pressed=true]').waitFor();
+      await page.keyboard.up('Space');
+      await says('fan','0.25 A');
+      // A slow drag still picks the part up. Losing the touch lets go.
+      const place = await middle(fanItem);
+      await down(...place);
+      await page.locator('.device.gripped').waitFor();
+      await move(place[0]+40,place[1]+20);
+      await page.locator('.dragging.placed').waitFor();
+      assert.equal(await page.locator('.device.gripped').count(),0);
+      await move(...place); await up();
+      assert.deepEqual(await parts(),['fan','lamp']);
+      if (touch) { await page.waitForTimeout(320); await down(...place); await page.locator('.device.gripped').waitFor(); await cancel(); await says('fan','0.25 A'); }
+      assert.equal(await amps(),.25);
+
       // Drag the tags to change a part. One drag is one Undo.
       for (const kind of ['speaker','resistor']) {
         await press('#parts-key');
@@ -191,9 +233,10 @@ async function check(browser, size, half) {
       }
       await page.waitForFunction(()=>!document.querySelector('.device').getAnimations({subtree:false}).length);
       await page.waitForTimeout(500);
-      const covered = await page.evaluate(()=>[...document.querySelectorAll('.tuner,.turner,.device .remove')].filter(b=>{
+      const covered = await page.evaluate(()=>[...document.querySelectorAll('.tuner,.turner,.holder,.device .remove')].filter(b=>{
+        if (!b.offsetWidth) return false;
         const r = b.getBoundingClientRect();
-        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.tuner,.turner,.remove') !== b;
+        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.tuner,.turner,.holder,.remove') !== b;
       }).map(b=>b.outerHTML.slice(0,60)));
       assert.deepEqual(covered,[],'every tag and close button can be touched');
       const tag = kind => page.locator('.device[data-part='+kind+'] .tuner');
@@ -368,7 +411,7 @@ async function check(browser, size, half) {
       await page.locator('.prize').waitFor({state:'detached'});
       assert.equal(await page.locator('#score').innerText(),'1');
       assert.deepEqual(errors,[]);
-      console.log(size,'swapping, pulling wires, hand power, tags, turning parts, probes and putting parts away passed');
+      console.log(size,'swapping, pulling wires, hand power, holding, tags, turning parts, probes and putting parts away passed');
       return;
     }
 
@@ -443,6 +486,33 @@ async function check(browser, size, half) {
     await page.locator('.bike-track.riding').waitFor();
     await page.waitForFunction(()=>parseFloat(document.querySelector('#speed').textContent)>3);
     await snap('electric');
+    // Hold the front wheel to brake. Let go and the motor pulls again.
+    const pace = f => page.waitForFunction(f,null,{timeout:12000});
+    await pace(()=>parseFloat(document.querySelector('#speed').textContent)>12);
+    await down(...await picture(565,330));
+    await page.locator('.bike-track.braking').waitFor();
+    await snap('brake');
+    await pace(()=>parseFloat(document.querySelector('#speed').textContent)===0);
+    await page.waitForFunction(()=>/You stopped/.test(document.querySelector('#bike-guide').innerText));
+    assert.match(await page.locator('#bike-guide').innerText(),/You stopped in \d+\.\d m from \d+ km/);
+    const parked = await metres();
+    await page.waitForTimeout(300);
+    assert.equal(await metres(),parked,'it stays put while you hold');
+    await up();
+    await pace(()=>parseFloat(document.querySelector('#speed').textContent)>6);
+    assert.equal(await page.locator('.braking').count(),0);
+    // The Brake button does the same with a finger or a key.
+    await page.locator('.brake-key').scrollIntoViewIfNeeded();
+    await down(...await middle('.brake-key'));
+    await pace(()=>parseFloat(document.querySelector('#speed').textContent)===0);
+    await up();
+    await pace(()=>parseFloat(document.querySelector('#speed').textContent)>6);
+    await page.locator('.brake-key').focus();
+    await page.keyboard.down('Enter');
+    await pace(()=>parseFloat(document.querySelector('#speed').textContent)===0);
+    await page.keyboard.up('Enter');
+    await pace(()=>parseFloat(document.querySelector('#speed').textContent)>3);
+    await page.locator('.bike-track').scrollIntoViewIfNeeded();
     // Pull a part off to remove it.
     await drag(await picture(535,201),await picture(690,130));
     assert.equal(await seen('controller'),false);
@@ -450,7 +520,7 @@ async function check(browser, size, half) {
     const {scroll,wide} = await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,wide:innerWidth}));
     assert.ok(scroll <= wide,'the page scrolls sideways');
     assert.deepEqual(errors,[]);
-    console.log(size,'pedalling, hills and building the bike by hand passed');
+    console.log(size,'pedalling, hills, braking and building the bike by hand passed');
   } catch (error) {
     await snap('failed-'+half);
     throw error;

@@ -1,4 +1,4 @@
-import {gripMarks} from './bike-touch.js?v=turn-20261230';
+import {gripMarks} from './bike-touch.js?v=hold-20261230';
 // The wheel centers, crank, pedals and the road are all in one coordinate
 // system. The rider's two knees follow the crank using two rigid links.
 const many=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
@@ -121,6 +121,22 @@ function fir(x,y,s,color){
 function sceneryLayer(id,draw){
   return `<g id="${id}"><g id="${id}-repeat">${draw}</g><use x="-840" href="#${id}-repeat"/><use x="840" href="#${id}-repeat"/><use x="1680" href="#${id}-repeat"/></g>`;
 }
+// The yellow box in the stopping challenge. It starts under the front wheel
+// and is three meters long. Two signs count down to it.
+const metre=48;
+const post=(x,text)=>`<g transform="translate(${x} 408)" stroke="#153252" stroke-width="4" stroke-linejoin="round">
+  <path d="M0 0v-62" stroke-width="7"/><rect x="-35" y="-94" width="70" height="38" rx="8" fill="#ffd23e"/>
+  <text y="-67" text-anchor="middle" font-size="22" font-weight="700" fill="#153252" stroke="none">${text}</text></g>`;
+const stopBox=`<g id="stop-box" visibility="hidden">
+  <rect x="567" y="414" width="${3*metre-4}" height="54" rx="6" fill="#ffd23e" fill-opacity=".72" stroke="#fff7d0" stroke-width="5"/>
+  ${many(5,i=>`<path d="M${578+i*27} 464l18-46" stroke="#fff7d0" stroke-width="7"/>`)}
+  ${post(565+3*metre,'STOP')}${post(565-10*metre,'10 m')}${post(565-20*metre,'20 m')}
+</g>`;
+export function placeStopBox(away){
+  const box=document.getElementById('stop-box'),near=away!=null&&Math.abs(away)<34;
+  box.setAttribute('visibility',near?'visible':'hidden');
+  if(near)box.setAttribute('transform',`translate(${away*metre} 0)`);
+}
 export function landscape(){
   const mountains=`<path fill="#9ccdef" d="M-1 248 122 128l47 49 72-44 57 59 79-44 105 102 147-111 35 34 82-82 95 157v170H-1Z"/>
     <path fill="#eafdff" d="m68 181 54-53 48 51-32-10-16 17-11-20-19 22Zm625-37 53-53 48 79-36-23-6 9-18-18-18 12-5-12Z"/>
@@ -151,6 +167,7 @@ export function landscape(){
     <rect x="-960" y="470" width="2720" height="120" fill="#83c653"/>
     <rect x="-960" y="471" width="2720" height="8" fill="#b5e870"/>
     ${sceneryLayer('pavement',road)}
+    ${stopBox}
     </g>
     ${bikeDrawing()}
   </svg>`;

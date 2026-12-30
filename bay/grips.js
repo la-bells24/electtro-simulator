@@ -7,7 +7,7 @@
 // drag(kit, state, at) starts a drag and returns point => unrounded settings
 // steer(kit, state, goal)  runs on every frame while a machine is being led
 // live                 touching this also switches the machine on
-import {limit, degrees} from './controls.js?v=turn-20261230';
+import {limit, degrees} from './controls.js?v=hold-20261230';
 
 const turn = 180 / Math.PI;
 const heading = ([x,y], [px,py]) => Math.atan2(py-y, px-x) * turn;

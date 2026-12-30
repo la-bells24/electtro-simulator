@@ -555,3 +555,27 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
   .unpowered .device:not(.making) .crank svg{animation:crank-hint 2.6s ease-in-out infinite}
 }
 @keyframes crank-hint{0%,55%,100%{rotate:0deg}75%{rotate:38deg}}
+
+/* With the supply on, a finger can hold a fan or motor back. */
+.device .holder{
+  display:none;position:absolute;left:var(--tag-left,0);top:calc(4px + clamp(25px,9.7cqw,35px) + 15px);width:clamp(25px,9.7cqw,35px);aspect-ratio:1;padding:0;align-items:center;justify-content:center;
+  border-radius:50%;pointer-events:auto;z-index:2;cursor:pointer;touch-action:none;
+  background:linear-gradient(#fff6e2,#e8d3b0);color:#a94100;border:2px solid #ffb21f;box-shadow:0 2px 4px #140b0699
+}
+.holder:before{content:"";position:absolute;inset:-7px}
+.holder svg{width:80%;height:auto;flex:none}
+.device:is(.working:not(.making),.gripped) .holder{display:flex}
+.device .holder[aria-pressed=true]{background:#ff7a1a;color:#fff;border-color:#fff3d0;transform:none}
+.holder:focus-visible{outline:3px solid #fff3b0;outline-offset:2px}
+.squeeze{position:absolute;left:var(--hub);width:46%;aspect-ratio:1;translate:-50% -50%;pointer-events:none;z-index:2;opacity:0;overflow:visible;transition:opacity .15s}
+.flipped .squeeze{left:calc(100% - var(--hub))}
+.gripped .squeeze{opacity:1}
+.squeeze circle{fill:#ff7a1a26;stroke:#2a1507a0;stroke-width:9}
+.squeeze .how-hard{fill:none;stroke:#ff8a24;stroke-width:6;stroke-linecap:round;stroke-dasharray:calc(var(--grip,0)*100) 100}
+/* Small pictures keep their middle clear, so the three tags share one row. */
+@media(max-width:639px){
+  :is([data-count="3"],[data-count="4"]) .holder{width:23px;left:50%;translate:-50% 0;top:-17px}
+  [data-count="3"] .holder{top:-10px}
+  :is([data-count="3"],[data-count="4"]) .holder:before{inset:-7px -3px}
+}
+@media(max-width:379px){[data-count="4"] .holder{left:-3px;translate:none;top:10px}[data-count="4"] .holder:before{inset:-3px -4px -7px}}

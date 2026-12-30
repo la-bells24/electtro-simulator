@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {PARTS, bench, part, solve, applyPower, safeVoltage, repairLimit, readBench, removePart, renew} from '../circuit.js';
 import {turnPart} from '../leads.js';
 import {partReadings} from '../bench-view.js';
-import {advance, attached, bikeSettings, estimate} from '../bike-model.js';
+import {advance, attached, bikeSettings, estimate, slowed} from '../bike-model.js';
 import {lessons} from '../lessons.js';
-import {newSpin, advanceSpin, spinDone, handVolts, tuneStep, notes, ohmSteps} from '../hand-power.js';
+import {newSpin, advanceSpin, spinDone, handVolts, newGrip, advanceGrip, gripDone, tuneStep, notes, ohmSteps} from '../hand-power.js';
 
 function near(actual,expected,tolerance=1e-6) {
   assert.ok(Math.abs(actual-expected)<tolerance,`Expected ${expected}, got ${actual}`);
@@ -147,7 +147,7 @@ test('The simulated ride approaches its predicted speed and uses energy',()=>{
 });
 
 test('Every challenge begins unsolved and has its own star',()=>{
-  assert.equal(lessons.length,20);
+  assert.equal(lessons.length,22);
   assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
   for(const lesson of lessons){
     const c=lesson.start();
@@ -347,6 +347,71 @@ test('A spinning rotor follows the hand, runs on and slows down sooner under loa
   assert.equal(handVolts({rate:2*Math.PI},'fan'),5.7);
   assert.equal(handVolts({rate:-99},'fan'),-12);
   assert.equal(handVolts({rate:99},'motor'),Math.min(12,PARTS.motor.volts));
+});
+
+test('Holding a fan slows it, draws more current and brightens a bulb in series',()=>{
+  const loop=bench(['lamp','fan'],12,'series'),grip=amount=>({grip:{index:1,amount}});
+  const free=solve(loop),half=solve(loop,grip(.5)),still=solve(loop,grip(1));
+  assert.ok(free.parts[1].rpm>half.parts[1].rpm&&half.parts[1].rpm>0);
+  assert.equal(still.parts[1].rpm,0);assert.equal(still.parts[1].running,false);
+  assert.ok(free.current<half.current&&half.current<still.current);
+  near(still.parts[0].volts,8);near(still.parts[0].volts+still.parts[1].volts,12);
+  // On its own path only the held part changes, and the supply gives more.
+  const side=bench(['lamp','fan'],12);
+  near(solve(side,grip(1)).parts[0].volts,12);near(solve(side,grip(1)).parts[1].amps,1);
+  // Nothing is kept, and a finger does nothing to a bulb or a stopped fan.
+  assert.deepEqual(solve(loop),free);
+  assert.equal(loop.loads[1].ohms,undefined);
+  assert.equal(solve(loop,{grip:{index:0,amount:1}}).grip,undefined);
+  assert.equal(solve({...loop,power:false},grip(1)).grip,undefined);
+});
+
+test('A hand eases off before holding a fan would burn a small bulb',()=>{
+  const c=bench(['bulb','fan'],12,'series');
+  const {result,burnt}=applyPower(c,{grip:{index:1,amount:1}});
+  assert.deepEqual(burnt,[]);
+  assert.equal(result.trip,false);
+  assert.ok(result.parts[0].volts>4.7&&result.parts[0].volts<=6);
+});
+
+test('A squeeze builds up, a quick tap still shows and letting go ends it',()=>{
+  const g=newGrip(0);
+  for(let i=0;i<90;i++)advanceGrip(g,1/60);
+  assert.equal(g.amount,1);
+  g.held=false;
+  for(let i=0;i<60;i++)advanceGrip(g,1/60);
+  assert.ok(gripDone(g));
+  const tap=newGrip(0);tap.held=false;
+  for(let i=0;i<30;i++)advanceGrip(tap,1/60);
+  assert.ok(tap.amount>.3&&!gripDone(tap));
+});
+
+test('Braking rests the motor, and a faster bike needs far more room',()=>{
+  const k=bikeSettings({motor:500,battery:36,controller:100});
+  const stop=speed=>{
+    let r={speed,distance:0,energy:0},time=0;
+    while(r.speed&&time<30){r=advance(r,k,1/60,1);time+=1/60}
+    return r;
+  };
+  const slow=stop(4),fast=stop(8);
+  assert.equal(fast.speed,0);
+  assert.ok(fast.distance>3.5*slow.distance&&fast.distance<4.2*slow.distance);
+  assert.ok(advance({speed:5,distance:0,energy:0},k,1,1).energy<advance({speed:5,distance:0,energy:0},k,1).energy/10);
+  // It holds on a hill too, and rolls on once the brake is off.
+  const hill=advance({speed:0,distance:0,energy:0},{...k,grade:5},1,1);
+  assert.equal(hill.distance,0);
+  assert.ok(advance(hill,{...k,grade:5},1).speed>0);
+  assert.ok(slowed(5,.5,.5,1)<slowed(5,.5,.5));
+  assert.equal(slowed(.1,.5,1,1),0);
+});
+
+test('Two challenges need a real hold and a stop inside the box',()=>{
+  const m=lessons.find(l=>l.id==='hold-still'),c=m.start();
+  assert.equal(m.won(c,solve(c,{grip:{index:1,amount:.5}})),false);
+  assert.equal(m.won(c,solve(c,{grip:{index:1,amount:1}})),true);
+  assert.equal(m.won({...c,voltage:24},solve({...c,voltage:24})),false);
+  const box=lessons.find(l=>l.id==='stop-line'),at=(speed,distance)=>box.won({ride:{speed,distance}});
+  assert.deepEqual([at(0,39.9),at(3,41),at(0,41),at(0,43.1)],[false,false,true,false]);
 });
 
 test('The part tags step through notes and resistances and stop at both ends',()=>{

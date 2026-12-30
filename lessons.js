@@ -1,6 +1,6 @@
-import {bench} from './circuit.js?v=turn-20261230';
-import {attached} from './bike-model.js?v=turn-20261230';
-import {setLead,turnPart} from './leads.js?v=turn-20261230';
+import {bench} from './circuit.js?v=hold-20261230';
+import {attached} from './bike-model.js?v=hold-20261230';
+import {setLead,turnPart} from './leads.js?v=hold-20261230';
 
 const count=(c,r,kind,target)=>c.loads.filter((p,i)=>p.kind===kind&&r.parts[i].running&&
   (target===undefined||Math.abs(r.parts[i].volts-target)<.01)).length;
@@ -124,5 +124,17 @@ export const lessons=[
     show:()=>'.device[data-part=led] .turner',
     hint:'Drag the arrows on the LED sideways, or tap them. Its red dot needs to face the red wire. Then try turning the motor too!',
     learned:'An LED only lets current through one way. A motor works both ways, but it spins backwards.',
-    start:()=>{const c=bench(['led','motor'],3);turnPart(c,0);return c},won:(c,r)=>count(c,r,'led',3)>0}
+    start:()=>{const c=bench(['led','motor'],3);turnPart(c,0);return c},won:(c,r)=>count(c,r,'led',3)>0},
+  {id:'hold-still',picture:'fan',title:'Hold that fan!',goal:'Keep the supply at 12 V. Hold the fan still to push the big bulb up to 7 V.',
+    show:()=>'.device[data-part=fan] .holder',
+    hint:'Press the middle of the spinning fan and keep holding, or hold the hand button beside it. Watch the bulb get brighter as the fan slows down.',
+    learned:'A motor that can’t turn lets more current through. In series, the bulb gets more current too.',
+    grip:true,start:()=>bench(['lamp','fan'],12,'series'),
+    won:(c,r)=>!!r.grip&&c.voltage<=12&&c.loads.some((p,i)=>p.kind==='lamp'&&r.parts[i].volts>=7)},
+  {id:'stop-line',picture:'bike',title:'Stop in the box',goal:'Start the ride. Hold the front wheel to brake and stop inside the yellow box, 40 meters away.',
+    show:()=>'[data-action=ride]',
+    hint:'Watch the countdown in the corner. A fast bike needs about 8 meters to stop, so brake early. Let go to roll on a little.',
+    learned:'The faster you go, the more room you need to stop. Good riders look ahead and brake early.',
+    bike:true,stop:{at:40,room:3},start:()=>({motor:500,battery:36,controller:100}),
+    won:({ride})=>ride.speed===0&&ride.distance>=40&&ride.distance<=43}
 ];
