@@ -99,7 +99,7 @@ function lift(){
     <svg x="128" y="34" width="62" height="128" viewBox="0 0 62 128" style="overflow:hidden">
       <g class="crane-load"><path d="M32 -48V70" stroke="#181513" stroke-width="2.8"/>
       <path d="M32 -48V70" stroke="#d5bd97" stroke-width="1" stroke-dasharray="3 2"/>
-      ${cutout('weight',14,67,36,56)}</g>
+      <g class="crane-weight">${cutout('weight',14,67,36,56)}</g></g>
     </svg>`;
 }
 function emitter(kind,broken){

@@ -174,7 +174,7 @@ async function check(browser,size,half){
     // Challenges must leave this electric bike alone.
     await go('bike');
     for(const id of ['motor','battery','controller'])await act('attach','[data-part="'+id+'"]');
-    await go('challenges');assert.equal(await page.locator('.challenge').count(),22);
+    await go('challenges');assert.equal(await page.locator('.challenge').count(),24);
     await act('mission','[data-id=first]');await act('hint');await act('dismiss');
     await act('leaveMission');await go('bench');await starter();await starCount(0);
     await go('challenges');await act('mission','[data-id=first]');
@@ -249,14 +249,24 @@ async function check(browser,size,half){
       if(!await page.locator('.task.success').count()){await page.waitForTimeout(250)}
     }
     await next(22);
-    await go('bench');await starter();await starCount(22);
-    await page.reload();await starter();await starCount(22);
-    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),22);
-    await act('mission','[data-id=first]');await click('#power');await starCount(22);await act('leaveMission');
+    // At 12 V the 3 kg load is too heavy. Picking a stop alone earns nothing.
+    await act('details');await click('dialog [data-height="50"]');
+    await starCount(22);assert.equal(await text('.hoist-reading'),'0 cm');
+    await voltage(18);await next(23);
+    // Each flick stores a little more height, even in reduced motion.
+    await el('.device[data-part=fan] .crank').focus();
+    for(let i=0;i<20&&!await page.locator('#guide .task.success').count();i++){
+      await page.keyboard.press('Enter');await page.waitForTimeout(240);
+    }
+    await next(24);
+    await go('bench');await starter();await starCount(24);
+    await page.reload();await starter();await starCount(24);
+    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),24);
+    await act('mission','[data-id=first]');await click('#power');await starCount(24);await act('leaveMission');
     await go('bike');assert.equal(await text('#drive-label'),'Electric');
     await go('bench');await starter();
     assert.deepEqual(errors,[]);
-    console.log(size,'all 22 challenges and saved progress passed');
+    console.log(size,'all 24 challenges and saved progress passed');
   }catch(e){
     if(process.env.QA)await page.screenshot({path:process.env.QA+'/fail-'+half+'-'+size+'.png',fullPage:true});
     console.error(size,errors);throw e;

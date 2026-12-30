@@ -1,4 +1,4 @@
-import {choices, slider, limit, fixed, pct, degrees} from './controls.js?v=hold-20261230';
+import {choices, slider, limit, fixed, pct, degrees} from './controls.js?v=hoist-20261230';
 
 // The radio needs 60 joules. A watt is a joule per second. The regulator
 // delivers 90% of surplus panel power and a load can also drain the pack.

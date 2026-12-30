@@ -1,6 +1,7 @@
 // A fan or motor makes electricity when a hand turns it. Pretend gears inside
 // the part let an easy circling finger reach the voltages used on the desk.
-import {PARTS,clamp} from './circuit.js?v=hold-20261230';
+import {PARTS,clamp} from './circuit.js?v=hoist-20261230';
+import {weights} from './hoist.js?v=hoist-20261230';
 
 const VOLTS_PER_RATE=.9; // one turn a second gives about 5.7 V
 export const FLICK=10;   // a tap spins it this fast, in radians a second
@@ -31,11 +32,12 @@ export function advanceGrip(grip,dt){
 }
 export const gripDone=grip=>!grip.held&&!grip.amount;
 
-// The tags on the speaker and the resistor step through these values. The
+// The tags on the speaker, crane and resistor step through these values. The
 // speaker plays the white piano keys.
 export const notes=[131,147,165,175,196,220,247,262,294,330,349,392,440,494,523,587,660,698,784,880];
 export const ohmSteps=[6,12,24,48,96,192];
 export const tunable={
+  lift:{field:'kg',steps:weights,start:1,unit:'kg',name:'Weight',travel:24},
   speaker:{field:'pitch',steps:notes,start:440,unit:'Hz',name:'Pitch',travel:10},
   resistor:{field:'ohms',steps:ohmSteps,start:24,unit:'Ω',name:'Resistance',travel:24}
 };

@@ -1,4 +1,4 @@
-import {gripMarks} from './bike-touch.js?v=hold-20261230';
+import {gripMarks} from './bike-touch.js?v=hoist-20261230';
 // The wheel centers, crank, pedals and the road are all in one coordinate
 // system. The rider's two knees follow the crank using two rigid links.
 const many=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');

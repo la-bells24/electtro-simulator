@@ -1,4 +1,4 @@
-import {at, bolt, edge, gleam, gradient, line, many, pack, planks, ring, rocks, screw, sky, sparky, tower} from './scenery.js?v=hold-20261230';
+import {at, bolt, edge, gleam, gradient, line, many, pack, planks, ring, rocks, screw, sky, sparky, tower} from './scenery.js?v=hoist-20261230';
 
 // The top of the deck is y = 0. The space aft of the cabin is the battery
 // cradle in the crane scene and has the same pack fitted on the crossing.

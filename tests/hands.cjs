@@ -394,6 +394,61 @@ async function check(browser, size, half) {
       assert.equal(await watts('lamp'),0);
       await snap('wired');
 
+      // A crowded desk: the black terminal sits just below the weight.
+      // Both it and the arrows on the weight must still take a finger.
+      await press('[data-mode=parallel]');
+      await press('#power');
+      for (const kind of ['lift','resistor']) {
+        await press('#parts-key');
+        await press('#parts [data-kind='+kind+']');
+      }
+      await page.evaluate(()=>scrollTo(0,0));
+      const crane = '.device[data-part=lift]';
+      const weight = page.locator('.hoist');
+      const target = async cm => weight.evaluate((w,v)=>w.getAttribute('aria-valuenow')===String(v),cm);
+      const rope = await page.locator(crane).evaluate(d=>d.clientHeight*.275);
+      const [wx,wy] = await middle('.hoist svg');
+      await glide([wx,wy],[wx,wy-rope/2]);
+      await page.locator('.aiming .hoist-goal',{hasText:'50 cm'}).waitFor();
+      assert.ok(await target(100),'dragging only previews the stop');
+      await snap('crane');
+      if (touch) {
+        await cancel();
+        assert.ok(await target(100),'a lost touch leaves the original stop');
+        assert.equal(await page.locator('.aiming').count(),0);
+        const [x,y]=await middle('.hoist-reading');
+        await drag([x,y],[x,y-rope/2]);
+      } else await up();
+      await page.locator('.hoist[aria-valuenow="50"]').waitFor();
+      const [gx,gy] = await middle(crane+' .tuner');
+      await drag([gx,gy],[gx,gy-48]);
+      await page.locator(crane+' .tuner[aria-valuenow="3"]').waitFor();
+      await press('[data-action=undo]');
+      assert.equal((await saved()).build.loads[2].kg,1);
+      assert.ok(await target(50));
+      await tap(await middle('#pins .pin[data-wire="5"]'));
+      await page.locator('#wire-panel').waitFor({state:'visible'});
+      await press('[data-action=closeWire]');
+      await press('#power');
+      await page.locator(crane+'.parked').waitFor();
+      assert.equal(await watts('lift'),0);
+      assert.equal(await page.locator('.hoist-reading').innerText(),'50 cm');
+      await page.reload();
+      await page.locator(crane+'.parked').waitFor();
+      assert.equal((await saved()).build.loads[2].height,50);
+      await weight.press('ArrowDown');
+      assert.ok(await target(25));
+      await page.locator(crane+'.parked').waitFor();
+      await tap(await middle('.hoist'));
+      await page.locator('.hoist[aria-valuenow="100"]').waitFor();
+      await page.waitForFunction(()=>parseInt(document.querySelector('.hoist-reading').innerText)>30);
+      await press('#power');
+      const heldAt=(await saved()).build.loads[2].height;
+      assert.ok(heldAt>25&&heldAt<100);
+      await page.reload();
+      await page.locator('.hoist').waitFor();
+      assert.equal(await page.locator('.hoist-reading').innerText(),Math.round(heldAt)+' cm');
+
       // Solve a challenge from its hint. The hint rings the button to press.
       await page.evaluate(()=>{
         document.querySelector('nav [data-action=challenges]').click();
@@ -411,7 +466,7 @@ async function check(browser, size, half) {
       await page.locator('.prize').waitFor({state:'detached'});
       assert.equal(await page.locator('#score').innerText(),'1');
       assert.deepEqual(errors,[]);
-      console.log(size,'swapping, pulling wires, hand power, holding, tags, turning parts, probes and putting parts away passed');
+      console.log(size,'swapping, pulling wires, hand power, holding, tags, turning parts, probes, crane and putting parts away passed');
       return;
     }
 

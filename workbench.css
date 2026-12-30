@@ -579,3 +579,66 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
   :is([data-count="3"],[data-count="4"]) .holder:before{inset:-7px -3px}
 }
 @media(max-width:379px){[data-count="4"] .holder{left:-3px;translate:none;top:10px}[data-count="4"] .holder:before{inset:-3px -4px -7px}}
+
+/* A small brass rule next to the rope. The tag follows the weight and the
+   orange notch shows where the winch will stop. */
+.hoist-scale{position:absolute;inset:0;pointer-events:none}
+.hoist-scale:before,.hoist-scale i{
+  content:"";position:absolute;right:35%;height:2px;width:5%;background:#ffd883;
+  border-radius:2px;box-shadow:0 1px 2px #1d110b
+}
+.hoist-scale:before{width:2px;height:30%;top:36%}
+.hoist-goal,.hoist-reading{
+  position:absolute;padding:3px 6px;border-radius:5px;border:1px solid #ceab69;
+  color:#fff0c6;background:linear-gradient(#483628,#251b13);box-shadow:0 2px 4px #160c0699;
+  font:700 clamp(10px,7.5cqw,16px)/1.1 var(--engraved);font-variant-numeric:tabular-nums;
+  white-space:nowrap;translate:0 -50%;pointer-events:none
+}
+.hoist-goal{
+  right:36%;top:var(--stop-y);font-size:0;padding:0;border:none;background:none;
+  box-shadow:none;color:#ff892c
+}
+.device:not(.aiming) .hoist-goal:before{
+  content:"";position:absolute;left:0;top:50%;width:17cqw;border-top:2px dashed #ffbc39;
+  filter:drop-shadow(0 1px 1px #241409)
+}
+.hoist-goal:after,.hoist-reading:after{
+  position:absolute;content:"";left:100%;top:50%;translate:0 -50%;
+  border:clamp(4px,3cqw,9px) solid transparent;border-right:0;border-left-color:#ffae27;
+  filter:drop-shadow(1px 1px 1px #2b1c0e)
+}
+.device .hoist{
+  position:absolute;z-index:4;left:80%;top:var(--weight-y);translate:-50% -50%;
+  width:25%;min-width:29px;height:28%;touch-action:none;cursor:ns-resize;pointer-events:auto;
+  color:#fff3bc;transform:none
+}
+/* Expand the grip upwards, keeping the terminal below the weight reachable
+   even with four parts on a small phone. The height tag is a handle too. */
+.hoist:before{content:"";position:absolute;inset:-5px -4px 0}
+.device[data-part=lift] .remove{z-index:5}
+.hoist svg{width:48%;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;
+  fill:none;filter:drop-shadow(0 1px 1px #2b170d);translate:0 25%}
+.hoist-reading{right:calc(50% + 19cqw);top:50%;pointer-events:auto;touch-action:none}
+.parked .hoist-reading{color:#bdffd1;border-color:#75c79a}
+.parked .hoist-reading:after{border-left-color:#75c79a}
+.stuck .hoist-reading{color:#ffbd7b;border-color:#ff9339}
+.aiming .hoist-reading,.parked:not(.aiming) .hoist-goal{visibility:hidden}
+.aiming .hoist-goal{
+  right:39%;font-size:clamp(11px,8cqw,17px);padding:3px 6px;border:1px solid #ffd48c;
+  color:#311909;background:#ffb333;box-shadow:0 2px 4px #160c0699
+}
+.aiming .hoist-goal:before{
+  content:"";position:absolute;left:calc(100% + 19cqw);top:50%;translate:-50% -50%;
+  width:24cqw;height:27cqw;border:2px dashed #ffcc59;border-radius:25%;background:#ffbb4026
+}
+.device[data-part=lift] .tuner{top:-12px}
+.probing .hoist,.probing .hoist-scale{visibility:hidden}
+@container (max-width:155px){
+  .hoist-reading,.aiming .hoist-goal{padding:2px 3px}
+  .device[data-part=lift] .tuner{top:-17px;padding:2px 4px;gap:2px}
+}
+@container (max-width:101px){
+  .hoist-reading,.aiming .hoist-goal{right:calc(50% + 15cqw);padding:2px;letter-spacing:-.04em}
+  .aiming .hoist-goal{right:35%}
+  .hoist-scale i,.hoist-scale:before{display:none}
+}
