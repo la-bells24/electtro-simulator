@@ -242,11 +242,11 @@ async function check(browser,size,half){
     await act('ride');
     await page.waitForFunction(()=>parseFloat(document.querySelector('#distance').textContent)>=33);
     await el('.brake-key').focus();
-    for(let n=0;n<8&&!await page.locator('.task.success').count();n++){
+    for(let n=0;n<8&&!await page.locator('#bike-guide .task.success').count();n++){
       await page.keyboard.down('Enter');
-      await page.waitForFunction(()=>document.querySelector('.task.success')||parseFloat(document.querySelector('#speed').textContent)===0);
+      await page.waitForFunction(()=>document.querySelector('#bike-guide .task.success')||parseFloat(document.querySelector('#speed').textContent)===0);
       await page.keyboard.up('Enter');
-      if(!await page.locator('.task.success').count()){await page.waitForTimeout(250)}
+      if(!await page.locator('#bike-guide .task.success').count()){await page.waitForTimeout(250)}
     }
     await next(22);
     // At 12 V the 3 kg load is too heavy. Picking a stop alone earns nothing.
@@ -265,6 +265,11 @@ async function check(browser,size,half){
     await act('mission','[data-id=first]');await click('#power');await starCount(24);await act('leaveMission');
     await go('bike');assert.equal(await text('#drive-label'),'Electric');
     await go('bench');await starter();
+    // Leaving mid-spin must not try to turn a part on an empty desk.
+    await act('clear');await go('challenges');await act('mission','[data-id=hand-crane]');
+    await click('.crank');await el('.device.making').waitFor();
+    await act('leaveMission');await go('bench');await count(0);
+    await act('undo');await starter();await starCount(24);
     assert.deepEqual(errors,[]);
     console.log(size,'all 24 challenges and saved progress passed');
   }catch(e){

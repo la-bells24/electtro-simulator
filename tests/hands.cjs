@@ -302,7 +302,12 @@ async function check(browser, size, half) {
       }));
       // The screen follows one frame behind a finger.
       const reads = value => page.waitForFunction(v=>document.querySelector('#test-value').textContent===v,value,{timeout:2000});
-      const spotOf = pin => middle('[data-test-pin="'+pin+'"]');
+      // Releasing a probe can resize the meter and replace all the dots.
+      // Find and measure the current dot in one frame.
+      const spotOf = pin => page.evaluate(n=>{
+        const b=document.querySelector('[data-test-pin="'+n+'"]').getBoundingClientRect();
+        return [b.x+b.width/2,b.y+b.height/2];
+      },pin);
       await reads('12.00 V');
       const grip = await page.evaluate(()=>{
         const b = document.querySelector('.probe-grip[data-probe="0"]').getBoundingClientRect();
