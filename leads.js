@@ -71,6 +71,19 @@ export function removeLead(circuit,index){
   if(circuit.leads)delete circuit.leads[keyFor('wire',...pair)];
   circuit.wires.splice(index,1);
 }
+export const hasWire=(circuit,one,two)=>circuit.wires.some(pair=>pair.includes(one)&&pair.includes(two));
+// Unplug one end of a hand-made wire and push it into another terminal. The
+// cable keeps its own length, metal and faults.
+export function moveEnd(circuit,index,fixed,to){
+  const pair=circuit.wires[index];
+  if(!pair?.includes(fixed)||fixed===to||hasWire(circuit,fixed,to))return;
+  const old=keyFor('wire',...pair),config=circuit.leads?.[old];
+  if(config){
+    delete circuit.leads[old];
+    circuit.leads[keyFor('wire',fixed,to)]=config;
+  }
+  circuit.wires[index]=pair[0]===fixed?[fixed,to]:[to,fixed];
+}
 export function removePart(circuit,index){
   const first=plus(index),last=minus(index);
   const keep=n=>n!==first&&n!==last;

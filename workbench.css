@@ -497,3 +497,15 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
 @keyframes part-land{0%{translate:0 -16px;scale:1.07}60%{translate:0 2px;scale:.98}100%{translate:0;scale:1}}
 /* A wire in your hand stays in front of the reading plates. */
 #wires:has(#loose-wire){z-index:5}
+/* The dot a loose wire end will jump to. */
+.manual #pins .pin.snap b{outline:4px solid #fff3b0;box-shadow:0 0 0 9px #ff7300,0 0 26px 12px #ffc23dcc;scale:1.18}
+
+/* Winning, and the ring that shows where to touch after a hint. */
+.prize{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
+.prize>*{position:absolute;left:0;top:0;will-change:transform}
+.prize b svg{display:block;width:clamp(96px,24vmin,170px);height:auto;filter:drop-shadow(0 6px 10px #2a160580)}
+.prize i{width:13px;height:13px;border-radius:50%;background:#ffc23d;box-shadow:0 0 9px 2px #ff9a1f}
+.prize i:nth-child(3n){background:#ff7a2b;width:9px;height:9px}
+.look-here{outline:4px solid #ffb21f!important;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){.look-here{animation:look-here .75s ease-in-out infinite}}
+@keyframes look-here{50%{outline-offset:9px;outline-color:#ff6a00}}

@@ -1,7 +1,7 @@
-import {landscape,animatePosition,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=hands-20261230';
-import {bikeSettings,attached,estimate,advance,kitOptions} from './bike-model.js?v=hands-20261230';
-import {bikeTouch,nearestSlope} from './bike-touch.js?v=hands-20261230';
-import {icon,buddy} from './icons.js?v=hands-20261230';
+import {landscape,animatePosition,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=feel-20261230';
+import {bikeSettings,attached,estimate,advance,kitOptions} from './bike-model.js?v=feel-20261230';
+import {bikeTouch,nearestSlope} from './bike-touch.js?v=feel-20261230';
+import {icon,buddy} from './icons.js?v=feel-20261230';
 
 const $=s=>document.querySelector(s);
 const kitLabels={motor:'Motor',battery:'Battery',controller:'Controller'};
@@ -19,7 +19,7 @@ const zero=()=>({speed:0,distance:0,energy:0});
 let goalDistance=0, bike,ride=zero(),running=false,frame=0,last=0,clock=0,estimateNow,actions;
 // Hands on the pedals: how far they have turned since the last frame.
 // Each gear covers a different distance with one turn.
-let hand=null,crank=.65,tilt=null,tiltFrame=0,noted=false;
+let hand=null,crank=.65,tilt=null,tiltFrame=0,noted=false,freewheel=0;
 const metresPerRadian={climb:.3,cruise:.46,fast:.7};
 
 function kitRow(id){
@@ -132,6 +132,8 @@ function coast(dt){
   const drag=.45+9.8*bike.grade/100+.02*ride.speed**2;
   ride.speed=push>ride.speed?ride.speed+(push-ride.speed)*Math.min(1,dt*6):Math.max(push,ride.speed-drag*dt,0);
   ride.distance+=ride.speed*dt;
+  // The hub clicks whenever the wheel runs ahead of the pedals.
+  if(ride.speed>push+.05&&(freewheel+=ride.speed*dt)>.3){freewheel=0;actions.tick()}
 }
 
 // The road follows the finger, then settles on the nearest of three slopes.
@@ -224,6 +226,7 @@ function step(t){
     const before=ride.distance;
     ride=advance(ride,bike,dt);
     if(!smallMotion.matches)crank+=(ride.distance-before)*1.1;
+    if(attached(bike))actions.hum(ride.speed);
   }
   if(hand||!smallMotion.matches||t-clock>200){drawRide();clock=t}
   if(hand){
@@ -248,6 +251,7 @@ export function stopBike(){
   if(!running)return;
   running=false;hand=null;cancelAnimationFrame(frame);
   ride.speed=0;
+  actions.quiet();
   updateRider();advice();
 }
 export function handleBike(button){

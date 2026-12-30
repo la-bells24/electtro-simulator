@@ -1,11 +1,11 @@
-import { PARTS, bench, solve, applyPower, canBurn, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=hands-20261230';
-import { illustration } from './art.js?v=hands-20261230';
-import { icon, star, buddy } from './icons.js?v=hands-20261230';
-import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=hands-20261230';
-import { setLead, removeLead, swapParts, contactAt, STEP_MS } from './leads.js?v=hands-20261230';
-import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=hands-20261230';
+import { PARTS, bench, solve, applyPower, canBurn, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=feel-20261230';
+import { illustration } from './art.js?v=feel-20261230';
+import { icon, star, buddy } from './icons.js?v=feel-20261230';
+import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=feel-20261230';
+import { setLead, removeLead, moveEnd, hasWire, swapParts, contactAt, STEP_MS } from './leads.js?v=feel-20261230';
+import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=feel-20261230';
 
-import {buildMeters,updateMeters} from './instruments.js?v=hands-20261230';
+import {buildMeters,updateMeters} from './instruments.js?v=feel-20261230';
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -59,7 +59,7 @@ function setup(){
   $('#score').innerHTML=star+'<span>0</span>';
   $('#sound').innerHTML=icon('audio');
 }
-import { powerStation, updateSupply, drawDevices, updateDevices, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, pullPreview, showBurst, showReplacement, showLanding } from './bench-view.js?v=hands-20261230';
+import { powerStation, updateSupply, drawDevices, updateDevices, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, pullPreview, showBurst, showReplacement, showLanding, glideHome } from './bench-view.js?v=feel-20261230';
 
 let selectedPin=null, selectedWire=null, cableDraft=null, probes=null;
 let simulationStep=0, simulationTimer=null, scopeTimer=null, wiggleTimer=null, wireWiggle=null;
@@ -130,12 +130,18 @@ function render(full=true,tick=false){
   }
   if(applied.burnt.length){
     for(const index of applied.burnt)showBurst(index);
-    if(sound)popSound();
+    if(sound){popSound();buzz(45)}
   }
   scheduleSimulation();
 }
-import {enableAudio,playCircuit,playSignal,silence,clickSound,popSound,continuityBeep} from './audio.js?v=hands-20261230';
+import {enableAudio,playCircuit,playSignal,rideSound,silence,clickSound,tickSound,winSound,popSound,continuityBeep} from './audio.js?v=feel-20261230';
+import {buzz,flyPrize,pointAt} from './feel.js?v=feel-20261230';
 const dialog=$('dialog');
+// A click you can hear, and feel on phones that vibrate.
+function feel(on){
+  if(!sound)return;
+  clickSound(on);buzz(on?10:6);
+}
 const clone=value=>JSON.parse(JSON.stringify(value));
 let tipIndex=0, timer, activeMission=null;
 
@@ -149,7 +155,8 @@ const hints=[
   'Choose Parallel to give every part the full voltage.',
   'Tap the green power button to stop everything at once.',
   'Tap the voltage display to jump straight to a number.',
-  'Try Wire it to build a loop yourself. Join two metal dots to add a wire.',
+  'Try Wire it to build a loop yourself. Drag from one metal dot to another.',
+  'In Wire it, pull the end of a wire and drop it on a different dot.',
   'Try a speaker. Tap its name to change the pitch and sound.',
   'Open My builds to keep a favorite circuit. It stays in this browser.'
 ];
@@ -331,6 +338,7 @@ function setVoltage(v,snapshot=true){
   if(circuit.voltage===v)return;
   if(snapshot)checkpoint();
   circuit.voltage=v;changed(false);
+  if(sound){tickSound();buzz(4)}
   if(dialog.open&&$('#set-volts'))updateVoltagePanel();
 }
 function chooseVoltage(){
@@ -390,7 +398,7 @@ function replaceLight(i){
   history=[];future=[];
   changed();
   showReplacement(i);
-  if(sound)clickSound(true);
+  feel(true);
 }
 function insert(kind,slot){
   const broken=slot??circuit.loads.findIndex(p=>p.kind===kind&&p.burntAt);
@@ -418,7 +426,8 @@ function insert(kind,slot){
       notify('Set to '+voltage(circuit.voltage)+' to protect the parts.');
     }
   });
-  if(sound)clickSound(true);
+  showLanding(slot??circuit.loads.length-1);
+  feel(true);
 }
 function changeMode(mode){
   if(mode===circuit.wiring)return;
@@ -429,7 +438,7 @@ function togglePart(i){
   const p=circuit.loads[i];
   if(p.burntAt){replaceLight(i);return}
   edit(()=>{p.on=!p.on},false);
-  if(sound)clickSound(p.on);
+  feel(p.on);
 }
 function connect(pin){
   if(selectedPin==null||selectedPin===pin){
@@ -438,11 +447,10 @@ function connect(pin){
     guide();return;
   }
   const start=selectedPin;
-  const old=circuit.wires.findIndex(pair=>pair.includes(start)&&pair.includes(pin));
-  if(old>=0){notify('That wire is already connected.');selectedPin=null;render(false);return}
+  if(hasWire(circuit,start,pin)){notify('That wire is already connected.');selectedPin=null;render(false);return}
   if(circuit.wires.length>=16){notify('Take a wire off first.');return}
   edit(()=>{circuit.wires.push([start,pin])},false);
-  if(sound)clickSound(true);
+  feel(true);
 }
 function focusPin(i){$('[data-pin="'+i+'"]')?.focus({preventScroll:true})}
 
@@ -549,7 +557,7 @@ function changeLead(changes){
   if(!w)return;
   clearTimeout(wiggleTimer);wireWiggle=null;
   edit(()=>setLead(circuit,selectedWire,changes),false);
-  if(sound)clickSound(changes.contact!=='open');
+  feel(changes.contact!=='open');
 }
 function wiggle(){
   const w=result.leads[selectedWire];
@@ -561,7 +569,7 @@ function wiggle(){
   clearTimeout(wiggleTimer);
   wireWiggle={key:w.key,open:!w.open};
   render(false,true);audio();
-  if(sound)clickSound(!wireWiggle.open);
+  feel(!wireWiggle.open);
   wiggleTimer=setTimeout(()=>{
     wireWiggle=null;
     if(scene==='bench'){render(false,true);audio()}
@@ -605,7 +613,7 @@ function help(){
     <li>${icon('power')}<span><b>Tap a part</b> to turn it on or off. Tap its name to change a setting. Drag it onto another part to swap them, or off the desk to put it away.</span></li>
     <li>${icon('energy')}<span><b>Read the numbers</b> under each part. V means volts, A means amps and W means watts. Multiply volts by amps to find watts.</span></li>
     <li>${icon('parallel')}<span><b>Parallel</b> gives each part its own path. With good wires, the volts match. <b>Series</b> makes a single loop. The amps match all the way around.</span></li>
-    <li>${icon('wire')}<span><b>Wire it</b> lets you join two dots. Pull a wire to take it off.</span></li>
+    <li>${icon('wire')}<span><b>Wire it</b> lets you join two dots. Pull the end of a wire onto another dot to move it, or away to take it off.</span></li>
     <li>${icon('tune')}<span><b>Check wires.</b> Pull a wire to unplug it. Pull it again to plug it in. Tap a wire to look closer. In the picture, pull it left to loosen it or push it right to tighten. Try Cable to change the length and thickness.</span></li>
     <li>${icon('energy')}<span><b>Test probes.</b> Tap Probes. Pick two dots or tap a wire. Read volts with the power on. Switch it off before checking resistance.</span></li>
     <li>${icon('bike')}<span><b>Bike Lab</b> lets you turn the pedals by hand. Drag the motor kit onto the bike and pull the road up to make a hill. Try <b>Challenges</b> to win stars.</span></li>
@@ -629,7 +637,7 @@ function switchScene(next,labId){
       if(hash.startsWith('story/')&&!isLab(hash.slice(6)))window.history.replaceState(null,'','#'+target);
       else window.history.pushState(null,'','#'+target);
     }
-  }else if(hash==='story'||hash.startsWith('story/')){
+  }else if(hash==='story'||hash.startsWith('story/')||(hash==='bike'||hash==='challenges')&&hash!==next){
     window.history.replaceState(null,'',location.pathname+location.search);
   }
   resetInspector();scene=next;scheduleSimulation();
@@ -679,11 +687,11 @@ function dispatch(btn,event){
       break;
     case 'power':
       edit(()=>{circuit.power=!circuit.power},false);
-      if(sound)clickSound(circuit.power);
+      feel(circuit.power);
       break;
     case 'sound':
       sound=!sound;status();audio();persist();
-      if(sound)clickSound(true);
+      feel(true);
       if(scene==='bench')guide();
       break;
     case 'clear':
@@ -774,7 +782,14 @@ function dispatch(btn,event){
     case 'help':help();break;
     case 'wireList':wireList();break;
     case 'wireHelp':wireHelp();break;
-    case 'dismiss':closeDialog();break;
+    case 'dismiss':
+      closeDialog();
+      if(btn.dataset.show==='step'&&activeMission)pointAt(activeMission.show?.(circuit,result,activeMission.kit,activeMission.found));
+      if(btn.dataset.show==='grips'){
+        const grips=$('.bay-grips');
+        grips?.classList.remove('show');void grips?.offsetWidth;grips?.classList.add('show');
+      }
+      break;
     case 'save':myBuilds();break;
     case 'saveNew':
       if(profile.saved.length<8&&circuit.loads.length){
@@ -831,7 +846,8 @@ function pointerDown(e){
     Object.assign(g,{type:'contact',key:w.key,start,width:box.width});
     target.setPointerCapture(e.pointerId);
   }else if(target.id==='dial'){
-    Object.assign(g,{type:'dial',cx:box.left+box.width/2,cy:box.top+box.height/2,value:circuit.voltage});
+    Object.assign(g,{type:'dial',cx:box.left+box.width/2,cy:box.top+box.height/2,value:circuit.voltage,turn:0});
+    g.angle=Math.atan2(g.x-g.cx,g.cy-g.y);
     target.setPointerCapture(e.pointerId);
   }else if(pin!=null){
     g.type='wire';g.pin=Number(pin);
@@ -875,7 +891,7 @@ function movePlaced(g,e){
     g.ghost.innerHTML=illustration(load.kind,'drag',true,load.on,!!load.burntAt)+`<span>${icon('close',18)} Put away</span>`;
     document.body.appendChild(g.ghost);
     device.classList.add('lifted');
-    if(sound)clickSound(true);
+    feel(true);
   }
   g.ghost.style.left=e.clientX+'px';g.ghost.style.top=e.clientY+'px';
   g.away=!document.elementFromPoint(e.clientX,e.clientY)?.closest('.desk');
@@ -900,16 +916,33 @@ function fixedEnd(path,e){
 function pullWire(g,e){
   if(result.leads[g.index]?.key!==g.key)return;
   if(!g.held){$('#stage').setPointerCapture(e.pointerId);g.held=true}
-  const free=Math.hypot(e.clientX-g.x,e.clientY-g.y)>38;
+  let end={x:e.clientX,y:e.clientY};
+  if(circuit.wiring==='wire'&&!g.open){
+    g.fixed??=endAt(g.index,g.anchor);
+    end=snapToDot(g,e,g.fixed);
+  }
+  // Holding the end over its own dot counts as still plugged in.
+  const own=g.snap!=null&&circuit.wires[g.index].includes(g.snap);
+  const free=Math.hypot(e.clientX-g.x,e.clientY-g.y)>38&&!own;
   if(free!==!!g.free){
     // The circuit feels the end leave its socket while the wire is in hand.
     g.free=free;
     clearTimeout(wiggleTimer);
     wireWiggle={key:g.key,pull:free!==g.open?1:0};
     render(false,true);audio();
-    if(sound)clickSound(free===g.open);
+    feel(free===g.open);
   }
-  pullPreview(g.index,g.anchor,e.clientX,e.clientY,!!g.free!==g.open);
+  pullPreview(g.index,g.anchor,end.x,end.y,!!g.free!==g.open);
+}
+// Which terminal of a hand-made wire sits at this point of the desk?
+function endAt(index,point){
+  const stage=$('#stage').getBoundingClientRect();
+  const away=pin=>{
+    const box=$('[data-pin="'+pin+'"]').getBoundingClientRect();
+    return Math.hypot(box.x+box.width/2-stage.x-point.x,box.y+box.height/2-stage.y-point.y);
+  };
+  const [a,b]=circuit.wires[index];
+  return away(a)<away(b)?a:b;
 }
 function letGo(g,cancelled){
   for(const node of $$('.lifted,.swap-here,.pulled'))node.classList.remove('lifted','swap-here','pulled');
@@ -919,6 +952,12 @@ function letGo(g,cancelled){
     clearTimeout(wiggleTimer);wireWiggle=null;
     if(cancelled||!g.free||result.leads[g.index]?.key!==g.key){render(false);audio();return}
     if(circuit.wiring==='wire'&&!g.open){
+      if(g.snap!=null){
+        if(hasWire(circuit,g.fixed,g.snap)){notify('Those two dots are already joined.');render(false);audio();return}
+        edit(()=>moveEnd(circuit,g.index,g.fixed,g.snap),false);
+        feel(true);
+        return;
+      }
       edit(()=>removeLead(circuit,g.index));
       notify('Wire taken off. Undo puts it back.');
       return;
@@ -932,26 +971,52 @@ function letGo(g,cancelled){
   if(g.away){
     edit(()=>removePart(circuit,g.index));
     notify(PARTS[load.kind].name+' put away. Undo brings it back.');
-    if(sound)clickSound(false);
+    feel(false);
   }else if(g.swap!=null){
     edit(()=>swapParts(circuit,g.index,g.swap));
     showLanding(g.swap);
-    if(sound)clickSound(true);
+    feel(true);
   }
 }
+// Turning is relative to where the finger landed, so the voltage never jumps.
+// A tap still sets the dial to the mark under it.
 function moveDial(g,e){
   let v;
   const x=e.clientX-g.cx,y=e.clientY-g.cy;
   if(Math.hypot(g.x-g.cx,g.y-g.cy)<13&&g.moved)v=g.value+(e.clientX-g.x-e.clientY+g.y)/4;
   else {
     if(Math.hypot(x,y)<7)return;
-    const angle=Math.atan2(x,-y)*180/Math.PI;
-    if(Math.abs(angle)>142&&g.moved)v=circuit.voltage>24?48:0;
-    else v=(angle+132)/5.5;
+    const angle=Math.atan2(x,-y);
+    if(!g.moved)v=(angle*180/Math.PI+132)/5.5;
+    else{
+      g.turn+=Math.atan2(Math.sin(angle-g.angle),Math.cos(angle-g.angle))*180/Math.PI/5.5;
+      g.angle=angle;
+      // Stop at the ends, so turning back responds straight away.
+      g.turn=clamp(g.turn,-g.value,48-g.value);
+      v=g.value+g.turn;
+    }
   }
   const before=circuit.voltage;
   setVoltage(v,!g.changed);
   if(before!==circuit.voltage)g.changed=true;
+}
+// A loose wire end jumps to the nearest metal dot, so nobody has to hit it
+// exactly. Next to the dot it came from, it stays put.
+function snapToDot(g,e,from){
+  // Leave room between the dots on a small screen to drop a wire on the desk.
+  let best=null,closest=clamp($('#stage').clientWidth*.1,30,46);
+  for(const dot of $$('#pins [data-pin]')){
+    const box=dot.getBoundingClientRect(),x=box.x+box.width/2,y=box.y+box.height/2;
+    const away=Math.hypot(x-e.clientX,y-e.clientY);
+    if(away<closest){closest=away;best={pin:Number(dot.dataset.pin),x,y}}
+  }
+  if(best?.pin===from)best=null;
+  if((best?.pin??null)!==(g.snap??null)){
+    g.snap=best?.pin??null;
+    for(const dot of $$('#pins [data-pin]'))dot.classList.toggle('snap',Number(dot.dataset.pin)===g.snap);
+    if(best&&sound){tickSound(.2);buzz(6)}
+  }
+  return best||{x:e.clientX,y:e.clientY};
 }
 function pointerMove(e){
   const g=gesture;if(!g||g.id!==e.pointerId)return;
@@ -964,7 +1029,10 @@ function pointerMove(e){
     wireWiggle={key:g.key,pull};
     render(false,true);audio();
   }
-  if(g.type==='wire')previewWire(g.pin,e.clientX,e.clientY);
+  if(g.type==='wire'){
+    const end=snapToDot(g,e,g.pin);
+    previewWire(g.pin,end.x,end.y);
+  }
   if(g.type==='move')movePlaced(g,e);
   if(g.type==='pull')pullWire(g,e);
   if(g.type==='part'){
@@ -975,15 +1043,19 @@ function pointerMove(e){
       document.body.appendChild(g.ghost);
     }
     g.ghost.style.left=e.clientX+'px';g.ghost.style.top=e.clientY+'px';
-    const over=document.elementFromPoint(e.clientX,e.clientY);
+    const over=document.elementFromPoint(e.clientX,e.clientY),device=over?.closest('.device');
     $('.board').classList.toggle('drop',!!over?.closest('.desk'));
+    for(const other of $$('.device'))other.classList.toggle('swap-here',other===device);
   }
 }
 function pointerUp(e){
   const g=gesture;if(!g||g.id!==e.pointerId)return;
-  gesture=null;clearTimeout(holdTimer);g.ghost?.remove();$('.board').classList.remove('drop');
+  gesture=null;clearTimeout(holdTimer);$('.board').classList.remove('drop');
+  const homeward=g.type==='move'&&g.ghost&&!g.away&&g.swap==null&&e.type!=='pointercancel';
+  if(!homeward)g.ghost?.remove();
   $('#loose-wire')?.remove();
-  if(g.type==='move'||g.type==='pull'){letGo(g,e.type==='pointercancel');return}
+  for(const node of $$('.snap,.swap-here'))node.classList.remove('snap','swap-here');
+  if(g.type==='move'||g.type==='pull'){letGo(g,e.type==='pointercancel');if(homeward)glideHome(g.ghost,g.index);return}
   // Find the actual drop target before revealing the drawer above the desk.
   const over=g.moved?document.elementFromPoint(e.clientX,e.clientY):null;
   if(g.type==='part')$('#toolbox').classList.remove('drag-out');
@@ -1000,11 +1072,16 @@ function pointerUp(e){
     if(!g.moved)moveDial(g,e);
     return;
   }
+  // A wobbly tap that never left its dot is still a tap.
+  if(g.type==='wire'&&g.moved&&g.snap==null&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<14){
+    ignoreClickUntil=performance.now()+300;
+    connect(g.pin);
+    return;
+  }
   if(g.moved&&g.type!=='hold'){
     ignoreClickUntil=performance.now()+300;
     if(g.type==='wire'){
-      const end=over?.closest('[data-pin]');
-      if(end&&Number(end.dataset.pin)!==g.pin){selectedPin=g.pin;connect(Number(end.dataset.pin))}
+      if(g.snap!=null){selectedPin=g.pin;connect(g.snap)}
     }
     if(g.type==='part'&&over?.closest('.desk')){
       partsBox(false);
@@ -1082,6 +1159,7 @@ function attach(){
 function followLessonLink(){
   const id=location.hash.slice(1);
   if(lessons.some(m=>m.id===id))startMission(id);
+  else if(id==='bike'||id==='challenges')switchScene(id);
   else if(id==='story'||id.startsWith('story/'))switchScene('bay',id.slice(6));
   else if(activeMission||scene==='bay')switchScene('bench');
 }
@@ -1092,16 +1170,17 @@ function init(){
 }
 
 
-import {buildBike,handleBike as bikeAction,stopBike as bikeStop} from './bike.js?v=hands-20261230';
-import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=hands-20261230';
-import {isLab,readBay} from './bay/simulation.js?v=hands-20261230';
+import {buildBike,handleBike as bikeAction,stopBike as bikeStop} from './bike.js?v=feel-20261230';
+import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=feel-20261230';
+import {isLab,readBay} from './bay/simulation.js?v=feel-20261230';
 function bikeLab(){
   buildBike(activeMission?activeMission.kit:profiles[player].bike,{
     save:settings=>{
       if(activeMission)activeMission.kit=settings;
       else profiles[player].bike=settings;
       persist();
-    },modal:dialogBox,notify,click:on=>{if(sound)clickSound(on)},
+    },modal:dialogBox,notify,click:feel,quiet:silence,
+    hum:speed=>{if(sound)rideSound(speed)},tick:()=>{if(sound)tickSound(.07)},
     mission:()=>activeMission,guide:renderMissionGuide,
     check:(k,ride)=>checkMission({k,ride})
   });
@@ -1111,12 +1190,12 @@ function bayLab(labId){
     player:profiles[player].id,
     save:persist,modal:dialogBox,
     silence,signal:(level,on)=>{if(sound)playSignal(level,on)},
-    effect:kind=>{if(sound)kind==='won'?continuityBeep():clickSound(true)}
+    effect:kind=>{if(kind!=='won')feel(true);else if(sound){winSound();buzz(40)}}
   },labId);
 }
 
-import {lessons} from './lessons.js?v=hands-20261230';
-import {bikeSettings} from './bike-model.js?v=hands-20261230';
+import {lessons} from './lessons.js?v=feel-20261230';
+import {bikeSettings} from './bike-model.js?v=feel-20261230';
 
 let workBeforeMission=null;
 function challenges(){
@@ -1222,7 +1301,7 @@ function missionHint(){
     <div class="explain">${buddy()}<div><p>${activeMission.hint}</p></div></div>
     <div class="button-row">
       <button class="secondary" data-action="mission" data-id="${activeMission.id}">Start over</button>
-      <button class="primary" data-action="dismiss">Try it</button></div>`);
+      <button class="primary" data-action="dismiss" data-show="step">Try it</button></div>`);
 }
 
 // The lesson has a temporary circuit or bike. Only its star belongs to the
@@ -1243,7 +1322,9 @@ function checkMission(rideState){
   const stars=profiles[player].stars;
   if(!stars.includes(m.id))stars.push(m.id);
   persist();status();renderMissionGuide();
-  if(sound)clickSound(true);
+  $('#toast').classList.remove('show'); // an old message would cover the win
+  if(sound){winSound();buzz(40)}
+  flyPrize(star,$(m.bike?'.bike-track':'#stage'),$('#score'));
   return true;
 }
 
