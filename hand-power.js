@@ -1,6 +1,6 @@
 // A fan or motor makes electricity when a hand turns it. Pretend gears inside
 // the part let an easy circling finger reach the voltages used on the desk.
-import {PARTS,clamp} from './circuit.js?v=turn-20261230';
+import {PARTS,clamp} from './circuit.js?v=hold-20261230';
 
 const VOLTS_PER_RATE=.9; // one turn a second gives about 5.7 V
 export const FLICK=10;   // a tap spins it this fast, in radians a second
@@ -21,6 +21,15 @@ export function handVolts(spin,kind){
   const most=Math.min(12,PARTS[kind].volts);
   return Math.round(clamp(spin.rate*VOLTS_PER_RATE,-most,most)*10)/10;
 }
+
+// The other way round: a finger holding back a part that is running. The
+// squeeze builds up slowly, and even a quick tap lasts long enough to see.
+export const newGrip=index=>({index,amount:0,held:true,age:0});
+export function advanceGrip(grip,dt){
+  grip.age+=dt;
+  grip.amount=clamp(grip.amount+(grip.held||grip.age<.7?dt/1.1:-dt/.4),0,1);
+}
+export const gripDone=grip=>!grip.held&&!grip.amount;
 
 // The tags on the speaker and the resistor step through these values. The
 // speaker plays the white piano keys.

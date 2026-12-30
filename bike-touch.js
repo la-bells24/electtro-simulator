@@ -1,8 +1,9 @@
-// Everything you can grab in the bike picture: the kit parts, the pedals and
-// the road. Positions use the drawing's own coordinates, which tilt with it.
+import {icon} from './icons.js?v=hold-20261230';
+// Everything you can grab in the bike picture: the kit parts, the pedals, the
+// front wheel and the road. Positions use the drawing's own coordinates, which tilt with it.
 const spots={
   motor:[268,352,72],battery:[452,292,50],controller:[535,201,54],
-  crank:[411,352,60],hill:[745,438,56]
+  crank:[411,352,60],brake:[565,352,92],hill:[745,438,56]
 };
 const isPart=id=>id==='motor'||id==='battery'||id==='controller';
 const slopes=[0,5,12];
@@ -29,10 +30,12 @@ export const gripMarks=`<g id="bike-grips">
     <path d="M-36-38A52 52 0 0 1 36-38m0 76A52 52 0 0 1-36 38"/>
     <path class="tips" d="m40-34-1-20-17 12Zm-80 68 1 20 17-12Z"/>
   </g>
+  <g class="brake-ring" transform="translate(565 352)"><circle r="95"/>
+    <g class="palm" transform="translate(67 67)"><circle r="23"/><g transform="translate(-15 -15) scale(1.25)">${icon('hand',24)}</g></g></g>
   <g class="hill-grip" transform="translate(745 438)"><circle r="27"/><path d="m-9-6 9-10 9 10M-9 6 0 16 9 6"/></g>
 </g>`;
 
-export function bikeTouch(root,{art,get,fit,remove,next,crank,road}){
+export function bikeTouch(root,{art,get,fit,remove,next,crank,road,brake}){
   const svg=root.querySelector('.track-drawing'),track=root.querySelector('.bike-track');
   const plane=root.querySelector('#bike-tilt');
   let held=null;
@@ -54,11 +57,14 @@ export function bikeTouch(root,{art,get,fit,remove,next,crank,road}){
   }
   function down(e,id,fromKit=false){
     if(held||e.button!==0||!e.isPrimary)return;
+    // A wheel that stands still has nothing to brake, so a swipe can scroll.
+    if(id==='brake'&&!brake.ready())return;
     const target=e.currentTarget;
     held={id,fromKit,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false,fitted:isPart(id)&&!!get()[id],
       grade:get().grade,scale:svg.getScreenCTM().a};
     target.setPointerCapture(e.pointerId);
     if(id==='crank'){held.angle=angleAt(local(e));crank.grab()}
+    if(id==='brake')brake.squeeze();
     track.classList.add('held-'+id);
   }
   function move(e){
@@ -94,6 +100,7 @@ export function bikeTouch(root,{art,get,fit,remove,next,crank,road}){
     held=null;ghost?.remove();
     track.classList.remove('fitting','held-'+id,'lifted-'+id);delete track.dataset.fitting;
     if(id==='crank'){crank.release(moved);return}
+    if(id==='brake'){brake.release();return}
     if(id==='hill'){road.settle(moved||cancelled?null:slopes[(slopes.indexOf(get().grade)+1)%slopes.length]);return}
     if(cancelled)return;
     if(fromKit){if(!moved||inside(e))fit(id);return}

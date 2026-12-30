@@ -26,6 +26,7 @@ const paths = {
   info:'<circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.15"/>',
   warning:'<path d="M10 4Q12 1 14 4l8 14q1 3-2 3H4q-3 0-2-3Z"/><path d="M12 9v4m0 3.5v.1"/>',
   reset:'<path d="M4 4v6h6m-6 0a8.5 8.5 0 1 1 .6 6"/>',
+  hand:'<path d="M7 12.5V6.2a1.6 1.6 0 0 1 3.2 0V11m0-1V3.9a1.6 1.6 0 0 1 3.2 0V11m0-5.6a1.6 1.6 0 0 1 3.2 0V12m0-3.6a1.6 1.6 0 0 1 3.2 0v6.1c0 4.200-2.600 7-6.600 7-3.400 0-4.900-1.700-6.200-4.100L3.900 13.600a1.700 1.700 0 0 1 2.800-1.800l1.500 2"/>',
   turn:'<path d="M3 8h16m-4-4 4 4-4 4M21 16H5m4-4-4 4 4 4" stroke-width="2.6"/>',
   stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>',
   play:'<path d="M6 4v16l14-8Z" fill="currentColor"/>',

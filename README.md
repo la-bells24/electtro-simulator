@@ -29,6 +29,16 @@ The buttons and keyboard controls do the same jobs.
 
 This works with the desk fan, turbo fan and both motors. A tap or the Enter key gives them one good flick.
 
+## Hold it still
+
+Press a spinning fan or motor and keep holding, or hold the hand tag beside it. The ring fills as you squeeze harder.
+
+1. Hold the fan in the starter circuit. It slows down, and its current climbs from 0.25 A to 1 A.
+2. Tap **Series** and hold it again. Now the bulb gets brighter, because the extra current flows through both parts.
+3. Let go and the fan speeds up again.
+
+The hand tag also works by holding Enter or Space. Never stop a real fan with your hand. Try **Hold that fan!** in Challenges.
+
 ## Turn a part around
 
 Drag the round arrow tag beside a part sideways to turn it around, or tap it. The wires stay where they are, so the current now goes in at the other end.
@@ -109,9 +119,9 @@ Try the same two **small** bulbs in series at 12 V on the workbench. Each gets 6
 
 - **Workbench** has a 0–48 V DC supply, 16 parts, and room for four parts at a time. Tap parts to add them. Motors hum and fans whoosh as they speed up. Use automatic series or parallel wiring, or join the terminals by hand in **Wire it**.
 - Tap the voltage display to use presets and a slider. The black dial also works with the arrow keys. Tap a part’s name or its numbers for details and adjustments.
-- **Bike Lab** lets you turn the pedals by hand and coast. Drag a motor, battery, and controller onto the bike, or tap its glowing circles. Tap a fitted part for the next size and pull it off to remove it. Drag the road up to make a hill. Change gears and slopes to see how the speed, torque, and estimated range change.
+- **Bike Lab** lets you turn the pedals by hand and coast. Drag a motor, battery, and controller onto the bike, or tap its glowing circles. Tap a fitted part for the next size and pull it off to remove it. Drag the road up to make a hill. Hold the front wheel, the **Brake** button or a key on it to slow down, and see how much room you needed to stop. Change gears and slopes to see how the speed, torque, and estimated range change.
 - **Story Labs** has nine machines to try on Lantern Night. You can hear Pip’s radio signal and the lighthouse flashes. All the clues are also visible with sound off.
-- **Challenges** offers 20 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
+- **Challenges** offers 22 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
 - Each of four players can keep eight saved builds, a current workbench, bike settings, story progress, and stars in this browser. Nothing is sent to an account. The sound button mutes the sound parts, motors and short effects, and stops the small buzzes on phones that vibrate.
 
 ## Model and limits
@@ -120,13 +130,15 @@ The DC solver uses nodal analysis with fixed load resistances, ideal closed swit
 
 When a fan or motor is turned by hand, its volts follow the turning speed, up to 12 V or the part’s own rating. Pretend gears make an easy finger speed enough to light a bulb. The hand always eases off before a part would burn out. A real motor needs to turn much faster and pushes back harder.
 
+Holding a fan or motor lowers its resistance to as little as a quarter, so a stopped one takes up to four times the current at the same volts. The hand eases off before another part would burn out. A real stalled motor can take even more, and overheats.
+
 Loose contacts alternate between several resistances and open gaps. The pattern and the response to dragging are illustrative. The heat reading is electrical power dissipated in watts. The simulation does not predict temperature or safe wire ratings. The continuity meter uses a simulated 0.2 V test source with the supply disconnected.
 
 Motor speed and light intensity are estimated from terminal voltage. The LED has a forward voltage drop and a built-in resistor. The sound parts have built-in tone generators. These are simplified teaching models.
 
 The 3 V LED, 6 V small bulb, and 12 V big bulb fail immediately above their ratings in this simulation. The burst is a cartoon effect. Real lights do not all fail instantly or explode. A failed light opens its path. The solver then recalculates current in the remaining paths. Lowering the voltage, switching power, and reopening a saved build cannot repair it. Shorts and excess voltage on other devices pause the simulated supply until the fault clears.
 
-Bike Lab estimates acceleration, hill resistance, and battery use. Its readings are for comparing pretend rides. When you turn the pedals by hand, speed follows your turns and the gear, up to the hills your legs can climb in the model.
+Bike Lab estimates acceleration, hill resistance, and battery use. Its readings are for comparing pretend rides. When you turn the pedals by hand, speed follows your turns and the gear, up to the hills your legs can climb in the model. The brake slows the bike by a steady 3.6 m/s each second while the motor rests, so twice the speed needs about four times the room. Real stopping distances depend on the brakes, tires, road and rider, and on how quickly the rider reacts.
 
 Story Labs use small time steps and simplified teaching models. Solar output depends on the angle of the sunlight. Wind power scales with rotor area and wind speed cubed. Radio uses three simulated stations, a filter and a signal threshold. The crane trades lifting speed for force. The boat uses thrust, water drag and a speed controller. The pump compares available pressure with the height of the outlet. Magnetic pull depends on current, coil turns, core and gap. Drone lift depends on motor power and propeller area. The lighthouse estimates brightness at a fixed distance and counts only complete flashes.
 

@@ -1,6 +1,6 @@
-import {at, bolt, duck, edge, gleam, line, many, pip, rocks, screw, sky, sparky, tower} from './scenery.js?v=turn-20261230';
-import {ironKey, workshop} from './harbor-art.js?v=turn-20261230';
-import {degrees} from './controls.js?v=turn-20261230';
+import {at, bolt, duck, edge, gleam, line, many, pip, rocks, screw, sky, sparky, tower} from './scenery.js?v=hold-20261230';
+import {ironKey, workshop} from './harbor-art.js?v=hold-20261230';
+import {degrees} from './controls.js?v=hold-20261230';
 
 function magnetScene() {
   const loops = n => many(n, i=>`<path d="M-60 ${-26+60/n*i}q59-18 119-1" fill="none" stroke="#ff9d48" stroke-width="${48/n}"/>`);

@@ -1,7 +1,7 @@
-import {landscape,animatePosition,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=turn-20261230';
-import {bikeSettings,attached,estimate,advance,kitOptions} from './bike-model.js?v=turn-20261230';
-import {bikeTouch,nearestSlope} from './bike-touch.js?v=turn-20261230';
-import {icon,buddy} from './icons.js?v=turn-20261230';
+import {landscape,animatePosition,placeStopBox,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=hold-20261230';
+import {bikeSettings,attached,estimate,advance,slowed,kitOptions} from './bike-model.js?v=hold-20261230';
+import {bikeTouch,nearestSlope} from './bike-touch.js?v=hold-20261230';
+import {icon,buddy} from './icons.js?v=hold-20261230';
 
 const $=s=>document.querySelector(s);
 const kitLabels={motor:'Motor',battery:'Battery',controller:'Controller'};
@@ -20,6 +20,8 @@ let goalDistance=0, bike,ride=zero(),running=false,frame=0,last=0,clock=0,estima
 // Hands on the pedals: how far they have turned since the last frame.
 // Each gear covers a different distance with one turn.
 let hand=null,crank=.65,tilt=null,tiltFrame=0,noted=false,freewheel=0;
+// A finger on the front wheel brakes. `from` is where the squeeze began.
+let brake={held:false,amount:0,from:null},stopNote='';
 const metresPerRadian={climb:.3,cruise:.46,fast:.7};
 
 function kitRow(id){
@@ -42,7 +44,8 @@ function optionButtons(options,type){
 
 export function buildBike(saved,callbacks){
   bike=bikeSettings(saved);actions=callbacks;
-  ride=zero();running=false;hand=null;crank=.65;tilt=null;
+  ride=zero();running=false;hand=null;crank=.65;tilt=null;stopNote='';
+  brake={held:false,amount:0,from:null};
   cancelAnimationFrame(tiltFrame);
   $('#bike').innerHTML=`
   <section class="panel bike-kit">
@@ -60,6 +63,7 @@ export function buildBike(saved,callbacks){
       ${landscape()}
       <div class="track-buttons">
         <div class="choices terrain" aria-label="Road" role="group">${optionButtons(terrain,'grade')}</div>
+        <button class="brake-key" aria-pressed="false" title="Press and hold to brake" hidden>${icon('hand',19)}Brake</button>
         <button class="primary" data-action="ride"></button>
       </div>
     </div>
@@ -76,8 +80,10 @@ export function buildBike(saved,callbacks){
     remove:part=>{fitPart(part,0);actions.notify(kitLabels[part]+' taken off.')},
     next:part=>fitPart(part,kitOptions[part][(kitOptions[part].indexOf(bike[part])+1)%3]),
     crank:{grab:grabPedals,turn:turnPedals,release:releasePedals},
-    road:{tilt:tiltRoad,settle:settleRoad}
+    road:{tilt:tiltRoad,settle:settleRoad},
+    brake:{ready:()=>running,squeeze,release:letRoll}
   });
+  brakeKey($('.brake-key'));
   updateBike();
 }
 const startingKit=part=>kitOptions[part][part==='controller'?2:1];
@@ -93,6 +99,7 @@ function fitPart(part,value){
   setTimeout(()=>fitted.classList.remove('popped'),420);
 }
 function saveBike(part){
+  stopNote='';
   goalDistance=ride.distance;
   actions.save({...bike});
   updateBike(part);
@@ -130,10 +137,46 @@ function coast(dt){
   hand.turned=0;
   const push=hand.rate*metresPerRadian[bike.gear];
   const drag=.45+9.8*bike.grade/100+.02*ride.speed**2;
-  ride.speed=push>ride.speed?ride.speed+(push-ride.speed)*Math.min(1,dt*6):Math.max(push,ride.speed-drag*dt,0);
+  ride.speed=brake.held?slowed(ride.speed,drag,dt,brake.amount):push>ride.speed?ride.speed+(push-ride.speed)*Math.min(1,dt*6):Math.max(push,ride.speed-drag*dt,0);
   ride.distance+=ride.speed*dt;
   // The hub clicks whenever the wheel runs ahead of the pedals.
   if(ride.speed>push+.05&&(freewheel+=ride.speed*dt)>.3){freewheel=0;actions.tick()}
+}
+
+// Hold the brake and the bike slows down. Let go and the ride carries on.
+function squeeze(){
+  if(!running||brake.held)return;
+  brake={held:true,amount:0,from:ride.speed>.5?{...ride}:null};
+  stopNote='';
+  actions.click(true);showBrake();advice();
+}
+function letRoll(){
+  if(!brake.held)return;
+  brake.held=false;brake.amount=0;
+  actions.click(false);showBrake();
+}
+function showBrake(){
+  $('.bike-track').classList.toggle('braking',brake.held);
+  $('.brake-key').setAttribute('aria-pressed',brake.held);
+}
+// Stopping from a higher speed takes much more room. Say how much.
+function noteStop(){
+  const metres=ride.distance-brake.from.distance,kmh=brake.from.speed*3.6;
+  stopNote=`You stopped in ${metres.toFixed(1)} m from ${kmh.toFixed(0)} km/h. Go faster and see how much more room you need!`;
+  brake.from=null;
+  const goal=actions.mission()?.stop,off=goal&&ride.distance-goal.at;
+  if(goal&&off<0)actions.notify(`${(-off).toFixed(1)} m too soon. Let go to roll on.`);
+  else if(goal&&off>goal.room)actions.notify(`${(off-goal.room).toFixed(1)} m too far! Stop the ride and try again.`);
+  advice();
+}
+function brakeKey(key){
+  key.addEventListener('pointerdown',e=>{if(e.button===0){key.setPointerCapture(e.pointerId);squeeze()}});
+  for(const type of ['pointerup','pointercancel','blur'])key.addEventListener(type,letRoll);
+  const press=e=>e.key===' '||e.key==='Enter';
+  key.addEventListener('keydown',e=>{if(press(e)){e.preventDefault();if(!e.repeat)squeeze()}});
+  key.addEventListener('keyup',e=>{if(press(e)){e.preventDefault();letRoll()}});
+  // A screen reader presses without a finger or a key, so it switches instead.
+  key.addEventListener('click',e=>{if(!e.detail){if(brake.held)letRoll();else squeeze()}});
 }
 
 // The road follows the finger, then settles on the nearest of three slopes.
@@ -168,6 +211,8 @@ function advice(lastPart){
   if(running&&attached(bike))tip='The battery sends energy through the controller. The motor turns the back wheel.';
   if(running&&hand)tip='You’re pedaling! One turn takes you further in Fast gear. Let go to coast.';
   else if(running&&!attached(bike))tip='Sparky is pedaling. Compare this speed with the motor on the same road.';
+  if(running&&brake.held)tip=attached(bike)?'The brake slows the wheel and the motor takes a rest. Let go to speed up again.':'The brake rubs on the wheel and slows it down.';
+  if(stopNote)tip=stopNote;
   if(estimateNow.stalled)tip='This hill needs more push. Try Climb gear, a stronger motor or a gentler road.';
   $('#bike-guide').innerHTML=buddy(estimateNow.stalled?'sad':'happy')+
     `<div class="bubble ${estimateNow.stalled?'warning':''}"><div><strong>${estimateNow.stalled?'Too steep!':'Sparky’s tip'}</strong><p>${tip}</p></div><button class="tip-next" aria-label="About the bike" data-action="bikeStats">${icon('info')}</button></div>`;
@@ -210,24 +255,33 @@ function updateRider(){
   btn.innerHTML=icon(running?'stop':'play',19)+(running?'Stop ride':attached(bike)?'Electric ride':'Pedal ride');
   $('.bike-track').classList.toggle('riding',running);
   btn.classList.toggle('stop',running);
+  const key=$('.brake-key');
+  if(!running&&key===document.activeElement)btn.focus({preventScroll:true});
+  key.hidden=!running;
   drawRide();
 }
 function drawRide(){
   $('#speed').textContent=(ride.speed*3.6).toFixed(1);
   $('#distance').textContent=ride.distance<1000?Math.floor(ride.distance)+' m':(ride.distance/1000).toFixed(2)+' km';
   animatePosition(smallMotion.matches?0:ride.distance,tilt??bike.grade,attached(bike),crank);
+  const goal=actions.mission()?.stop,away=goal?goal.at-ride.distance:null;
+  if(goal)$('#drive-label').textContent=away>0?'Stop in '+Math.ceil(away)+' m':-away<=goal.room?'Stop now!':'Too far!';
+  // The scenery stands still for reduced motion, so the countdown leads.
+  placeStopBox(smallMotion.matches?null:away);
 }
 function step(t){
   if(!running)return;
   const dt=Math.max(0,Math.min(.08,(t-last)/1000));
   last=t;
+  if(brake.held)brake.amount=Math.min(1,brake.amount+dt/.15);
   if(hand)coast(dt);
   else{
     const before=ride.distance;
-    ride=advance(ride,bike,dt);
+    ride=advance(ride,bike,dt,brake.amount);
     if(!smallMotion.matches)crank+=(ride.distance-before)*1.1;
     if(attached(bike))actions.hum(ride.speed);
   }
+  if(brake.held&&brake.from&&!ride.speed)noteStop();
   if(hand||!smallMotion.matches||t-clock>200){drawRide();clock=t}
   if(hand){
     if(!hand.held&&ride.speed<.05){stopBike();return}
@@ -243,13 +297,14 @@ function step(t){
 function startBike(){
   if(running){stopBike();return}
   if(estimateNow.stalled){actions.notify('Try a lower gear or a gentler hill.');return}
-  running=true;last=performance.now();ride=zero();goalDistance=0;
+  running=true;last=performance.now();ride=zero();goalDistance=0;stopNote='';
   updateRider();advice();
   frame=requestAnimationFrame(step);
 }
 export function stopBike(){
   if(!running)return;
   running=false;hand=null;cancelAnimationFrame(frame);
+  letRoll();
   ride.speed=0;
   actions.quiet();
   updateRider();advice();
@@ -265,6 +320,7 @@ export function handleBike(button){
       <li>${icon('energy')}<span><b>Top speed</b> is where the push from your pedals or motor balances air, hills and rolling resistance.</span></li>
       <li>${icon('reset')}<span><b>Start torque</b> is the turning force at the wheel when the bike sets off. Try Climb gear for more push.</span></li>
       <li>${icon('bolt')}<span><b>Battery range</b> is how far a full 10 Ah pack might go at that speed. Each test starts full.</span></li>
+      <li>${icon('hand')}<span><b>Brake</b> by holding the front wheel or the Brake button. The motor rests while you brake. Doubling your speed takes about four times the room to stop.</span></li>
       <li>${icon('tune')}<span><b>Controller</b> limits battery current to 15 A and scales the power. A small pack can limit a big motor.</span></li>
       </ul><p class="safety">These are pretend rides with estimated numbers. A real e-bike needs an adult mechanic, safe brakes and a helmet.</p><button class="primary wide" data-action="dismiss">Got it</button>`);return;
   }

@@ -99,9 +99,10 @@
  .trip strong{font-size:15px}.trip span{font-size:11px}
  .bike-main{gap:10px}
  .bike-track{height:clamp(313px,39dvh,450px)}
- .track-buttons{padding:7px 10px 12px;flex-direction:column;gap:6px}
- #bike .terrain{max-width:none;width:100%}#bike .terrain button{font-size:13px;padding:5px 3px;min-height:33px}
- .track-buttons .primary{height:37px;width:100%;font-size:16px}
+ .track-buttons{padding:7px 10px 12px;flex-wrap:wrap;gap:6px}
+ #bike .terrain{max-width:none;flex:0 0 100%}#bike .terrain button{font-size:13px;padding:5px 3px;min-height:33px}
+ .track-buttons .primary{height:37px;flex:1;font-size:16px}
+ .track-buttons .brake-key{height:37px;min-height:0;flex:1;margin:0;font-size:16px}
  .bike-stats{padding:8px 0;min-height:61px}
  .bike-stats span{font-size:11px}.bike-stats strong{font-size:15px}
  .bike-stats i{width:27px;height:27px;flex:none}
@@ -128,6 +129,18 @@
 .crank-ring .tips{fill:#ffc928;stroke-width:3}
 .hill-grip circle{fill:#fffffff2;stroke:#ffb928;stroke-width:5}
 .hill-grip path{fill:none;stroke:#10406a;stroke-width:6}
+
+.brake-ring{opacity:0;pointer-events:none}
+.riding .brake-ring{opacity:1;pointer-events:auto}
+.brake-ring>circle{fill:transparent;stroke:#ffc928;stroke-width:6;stroke-dasharray:16 13}
+.braking .brake-ring>circle{stroke:#ff6a1a;stroke-width:9;stroke-dasharray:none}
+.palm circle{fill:#fffffff2;stroke:#ffb928;stroke-width:5}
+.palm .icon{color:#10406a}
+.braking .palm circle{fill:#ff6a1a;stroke:#fff3d0}
+.braking .palm .icon{color:#fff}
+.brake-key{background:linear-gradient(#fff6e2,#e8d3b0);color:#7c2f00;border:2px solid #ffb21f;border-radius:10px;min-height:44px;padding:0 16px;font:600 clamp(15px,1.2vw,18px) var(--round);display:flex;align-items:center;justify-content:center;gap:7px;touch-action:none;margin-left:auto}
+.brake-key[hidden]{display:none}
+.brake-key[aria-pressed=true]{background:#ff6a1a;color:#fff;border-color:#fff3d0}
 .powered .crank-ring,.riding .crank-ring,.riding .socket,.held-crank .crank-ring{opacity:0}
 .fitting .socket{opacity:.3}
 .fitting[data-fitting=motor] [data-socket=motor],.fitting[data-fitting=battery] [data-socket=battery],
