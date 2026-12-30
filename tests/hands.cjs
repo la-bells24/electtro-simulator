@@ -136,7 +136,6 @@ async function check(browser, size, half) {
       for (let n=await volts();n!==12;n=await volts()) await page.keyboard.press(n<12?'ArrowUp':'ArrowDown');
 
       // With the supply off, a finger turning the fan lights the bulb.
-      const bulbVolts = () => page.locator('.device[data-part=lamp] [data-quantity=volts]').innerText().then(parseFloat);
       const press = selector => page.evaluate(s=>document.querySelector(s).click(),selector);
       assert.equal(await page.locator('.crank:visible').count(),0);
       await press('#power');
@@ -146,11 +145,15 @@ async function check(browser, size, half) {
       await page.evaluate(()=>{
         window.spun = {peak:0,said:''};
         const look = () => {
-          spun.peak = Math.max(spun.peak,parseFloat(document.querySelector('.device[data-part=lamp] [data-quantity=volts]').textContent)||0);
+          const volts = parseFloat(document.querySelector('.device[data-part=lamp] [data-quantity=volts]').textContent)||0;
+          spun.peak = Math.max(spun.peak,volts);
+          if (spun.free && volts) spun.ran = performance.now()-spun.free;
           spun.said += document.querySelector('#guide').innerText;
           spun.frame = requestAnimationFrame(look);
         };
         look();
+        document.addEventListener('pointerup',()=>{spun.free = performance.now(); spun.ran = 0},true);
+        document.addEventListener('pointerdown',()=>{spun.free = 0},true);
       });
       const twirl = async turns => {
         await page.evaluate(()=>{spun.peak = 0; spun.said = ''});
@@ -171,9 +174,9 @@ async function check(browser, size, half) {
       await up();
       assert.equal(await page.locator('.device .item[aria-pressed=false]').count(),0,'spinning is not a tap');
       await twirl(3); await up(); // let go at full speed
-      await page.waitForTimeout(250);
-      assert.ok(await bulbVolts() > 1,'it runs on after letting go');
       await page.waitForFunction(()=>document.querySelector('.device[data-part=lamp] [data-quantity=volts]').textContent==='0 V',null,{timeout:9000});
+      const ran = await page.evaluate(()=>spun.ran);
+      assert.ok(ran > 250,'it runs on after letting go, not '+ran+' ms');
       await twirl(-2);
       await up();
       assert.match(await page.evaluate(()=>spun.said),/Backwards/);
@@ -243,7 +246,17 @@ async function check(browser, size, half) {
       // Carry the red probe to a dot. The meter reads as soon as it touches.
       await press('[data-action=probes]');
       await page.locator('#test-value').waitFor();
-      await page.evaluate(()=>scrollTo(0,0));
+      // Opening the meter resizes the desk, which moves the dots once.
+      await page.evaluate(()=>new Promise(done=>{
+        scrollTo(0,0);
+        let last = '', same = 0;
+        const look = () => {
+          const b = document.querySelector('[data-test-pin="2"]').getBoundingClientRect(), now = b.x+','+b.y;
+          same = now === last ? same+1 : 0; last = now;
+          if (same > 5) done(); else requestAnimationFrame(look);
+        };
+        look();
+      }));
       // The screen follows one frame behind a finger.
       const reads = value => page.waitForFunction(v=>document.querySelector('#test-value').textContent===v,value,{timeout:2000});
       const spotOf = pin => middle('[data-test-pin="'+pin+'"]');
@@ -280,6 +293,7 @@ async function check(browser, size, half) {
       await reads('12.00 V');
       await page.locator('#probe-panel',{hasText:'Desk fan 1 −'}).waitFor();
       // Tapping dots still works, and moves the other probe next.
+      await page.locator('[data-action=probeTip][data-i="1"][aria-pressed=true]').waitFor();
       await page.waitForTimeout(320);
       await tap(await spotOf(0));
       await reads('0.00 V');
