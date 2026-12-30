@@ -113,6 +113,25 @@ async function check(browser, size) {
     await page.evaluate(()=>document.querySelector('[data-action=undo]').click());
     assert.deepEqual(await parts(),['fan','lamp']);
 
+    // The dial turns with the finger from where it was. It never jumps.
+    const volts = async () => (await saved()).build.voltage;
+    const knob = await page.locator('#dial').boundingBox(), [kx,ky] = await middle('#dial'), kr = knob.width*.36;
+    const around = d => [kx+kr*Math.sin(d*Math.PI/180),ky-kr*Math.cos(d*Math.PI/180)];
+    const sweep = async (from,to) => {
+      await down(...around(from));
+      for (let n=1;n<=12;n++) await move(...around(from+(to-from)*n/12));
+    };
+    await sweep(90,57); // six volts back, from the far side of the dial
+    assert.ok(Math.abs(await volts()-6) <= 1,'turned to '+await volts());
+    await up();
+    await sweep(-90,-400); // past the end stop, and straight back up
+    assert.equal(await volts(),0);
+    for (let n=1;n<=12;n++) await move(...around(-400+66*n/12));
+    assert.ok(Math.abs(await volts()-12) <= 1,'turned back to '+await volts());
+    await up();
+    await page.evaluate(()=>document.querySelector('#dial').focus());
+    for (let n=await volts();n!==12;n=await volts()) await page.keyboard.press(n<12?'ArrowUp':'ArrowDown');
+
     // Hand-made wires follow a swapped part, and a pulled one comes off.
     await page.evaluate(()=>document.querySelector('[data-mode=wire]').click());
     await page.evaluate(()=>{for (const pin of [0,4,5,1]) document.querySelector('[data-pin="'+pin+'"]').click()});
@@ -121,11 +140,64 @@ async function check(browser, size) {
     assert.deepEqual(await parts(),['lamp','fan']);
     assert.equal(await watts('lamp'),6);
     assert.deepEqual((await saved()).build.wires,[[0,2],[3,1]]);
+    // Move one end to another dot. A near miss still counts.
+    const dot = pin => middle('[data-pin="'+pin+'"]');
+    const near = async pin => { const [x,y] = await dot(pin); return [x+(width<640?-9:16),y+14]; };
+    const wires = async () => (await saved()).build.wires;
+    const loose = await wire(0), lampEnd = await dot(2), supply = await dot(0);
+    const gap = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const fixed = gap(loose,lampEnd) < gap(loose,supply) ? 0 : 2;
+    await glide(loose,await near(4));
+    assert.equal(await page.locator('.pin.snap').getAttribute('data-pin'),'4');
+    await snap('rewire');
+    await up();
+    assert.deepEqual((await wires())[0],fixed===0?[0,4]:[4,2]);
+    assert.equal(await page.locator('.pin.snap').count(),0);
+    await page.evaluate(()=>document.querySelector('[data-action=undo]').click());
+    assert.deepEqual((await wires())[0],[0,2]);
+    // A new wire snaps in too, and a shaky tap picks the dot it started on.
+    await drag(await dot(4),await near(1));
+    assert.deepEqual((await wires())[2],[4,1]);
+    await page.evaluate(()=>document.querySelector('[data-action=undo]').click());
+    const shaky = await dot(4);
+    await drag(shaky,[shaky[0]+5,shaky[1]+5]);
+    assert.equal((await wires()).length,2);
+    await page.locator('[data-pin="4"].selected').waitFor();
+    await page.evaluate(()=>document.querySelector('[data-action=cancelWire]').click());
     const made = await wire(0);
-    await drag(made,[made[0]+50,made[1]+60]);
+    // Drop it on bare desk, away from every dot.
+    const bare = await page.evaluate(from=>{
+      const box = document.querySelector('#stage').getBoundingClientRect();
+      const dots = [...document.querySelectorAll('.pin')].map(d=>d.getBoundingClientRect());
+      let best, far = 0;
+      for (let x=box.x+20;x<box.right-20;x+=15) for (let y=box.y+20;y<Math.min(box.bottom,innerHeight)-20;y+=15) {
+        const d = Math.min(...dots.map(b=>Math.hypot(b.x+b.width/2-x,b.y+b.height/2-y)));
+        if (d > far && Math.hypot(from[0]-x,from[1]-y) > 60) { far = d; best = [x,y]; }
+      }
+      return [...best,far];
+    },made);
+    assert.ok(bare[2] > 46,'room to drop a wire: '+bare[2]);
+    await drag(made,bare.slice(0,2));
     assert.equal((await saved()).build.wires.length,1);
     assert.equal(await watts('lamp'),0);
     await snap('wired');
+
+    // Solve a challenge from its hint. The hint rings the button to press.
+    await page.evaluate(()=>{
+      document.querySelector('nav [data-action=challenges]').click();
+      document.querySelector('[data-action=mission][data-id=first]').click();
+      document.querySelector('[data-action=hint]').click();
+      document.querySelector('dialog [data-show=step]').click();
+    });
+    assert.equal(await page.locator('#power.look-here').count(),1);
+    await snap('pointer');
+    await page.evaluate(()=>scrollTo(0,0));
+    await tap(await middle('#power'));
+    await page.locator('.prize').waitFor();
+    await page.waitForTimeout(350);
+    await snap('prize');
+    await page.locator('.prize').waitFor({state:'detached'});
+    assert.equal(await page.locator('#score').innerText(),'1');
 
     // The bike.
     await page.evaluate(()=>document.querySelector('nav [data-action=bike]').click());

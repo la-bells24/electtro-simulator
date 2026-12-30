@@ -1,9 +1,11 @@
-import {icon, buddy} from './icons.js?v=hands-20261230';
-import {story, chapters, chapterById} from './bay/story.js?v=hands-20261230';
-import {models, trial, advance, nextLab} from './bay/simulation.js?v=hands-20261230';
-import {readKit, startingKit} from './bay/controls.js?v=hands-20261230';
-import {artwork, storyArt, painter, paintPreview, cover} from './bay/art.js?v=hands-20261230';
-import {touchLayer} from './bay/touch.js?v=hands-20261230';
+import {icon, buddy} from './icons.js?v=feel-20261230';
+import {story, chapters, chapterById} from './bay/story.js?v=feel-20261230';
+import {models, trial, advance, nextLab} from './bay/simulation.js?v=feel-20261230';
+import {readKit, startingKit} from './bay/controls.js?v=feel-20261230';
+import {artwork, storyArt, painter, paintPreview, cover} from './bay/art.js?v=feel-20261230';
+import {touchLayer} from './bay/touch.js?v=feel-20261230';
+
+import {flyPrize} from './feel.js?v=feel-20261230';
 
 const root = document.getElementById('bay');
 const $ = selector => root.querySelector(selector);
@@ -288,6 +290,7 @@ function update(time) {
     controlsStatus();
     paint();
     $('.bay-guide').scrollIntoView({block:'nearest',behavior:'instant'});
+    if (state.done) flyPrize(lantern(true),$('.bay-window'),$('#bay-badge'));
     return;
   }
   if (time - painted >= (reduce.matches ? 125 : 1000/60 - 1)) {
@@ -345,9 +348,9 @@ function change(field, value) {
   paint();
   actions.save();
 }
-function explain(title, copy) {
+function explain(title, copy, show = '') {
   actions.modal(title, `<div class="explain">${buddy()}<p>${copy}</p></div>
-    <button class="primary wide" data-action="dismiss">Got it</button>`);
+    <button class="primary wide" data-action="dismiss" data-show="${show}">Got it</button>`);
 }
 function learn() {
   actions.modal(chapter.name, `<div class="explain">${buddy()}<p>${model.lesson}</p></div>
@@ -402,7 +405,7 @@ export function handleBay(button) {
       paint();
       actions.effect('click');
       break;
-    case 'bayHint': explain(chapter.task,model.hint); break;
+    case 'bayHint': explain(chapter.task,model.hint,'grips'); break;
     case 'bayLearn': learn(); break;
     case 'bayFact': explain(control.label,control.fact); break;
   }

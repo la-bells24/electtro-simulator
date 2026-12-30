@@ -1,5 +1,5 @@
-import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=hands-20261230';
-export {plus,minus,connections,removePart} from './leads.js?v=hands-20261230';
+import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=feel-20261230';
+export {plus,minus,connections,removePart} from './leads.js?v=feel-20261230';
 
 // Steady-state DC equivalents. Each part's resistance is chosen to match its
 // nameplate current. See README for the model's limits.

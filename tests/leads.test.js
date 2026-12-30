@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {bench,solve,applyPower,readBench,removePart,safeVoltage,repairLimit,resistanceBetween} from '../circuit.js';
-import {setLead,removeLead,swapParts,leadPairs,POS_RAIL,NEG_RAIL,cableOhms} from '../leads.js';
+import {setLead,removeLead,moveEnd,swapParts,leadPairs,POS_RAIL,NEG_RAIL,cableOhms} from '../leads.js';
 import {lessons} from '../lessons.js';
 
 const near=(value,expected)=>assert.ok(Math.abs(value-expected)<1e-6,`Expected ${expected}, got ${value}`);
@@ -304,4 +304,28 @@ test('Troubleshooting missions require a real repair or the specified measuremen
   const mystery=getLesson('detective');
   assert.equal(mystery.won(pair,solve(pair)),false);
   assert.ok(mystery.won(pair,solve(pair),null,true));
+});
+
+test('Moving one end of a wire keeps the cable and never doubles a connection',()=>{
+  const c=bench(['lamp','fan'],12,'wire');
+  c.wires=[[0,2],[3,1],[5,1]];
+  setLead(c,0,{metal:'copper',length:50,area:.2});
+  moveEnd(c,0,0,4);
+  assert.deepEqual(c.wires,[[0,4],[3,1],[5,1]]);
+  assert.equal(leadPairs(c).filter(p=>c.leads[p.key]).length,1);
+  assert.equal(c.leads[leadPairs(c)[0].key].length,50);
+  assert.ok(solve(c).parts[1].running);
+  moveEnd(c,1,1,5);           // already joined
+  moveEnd(c,1,1,1);           // onto itself
+  moveEnd(c,1,0,4);           // not an end of this wire
+  moveEnd(c,9,0,4);
+  assert.deepEqual(c.wires,[[0,4],[3,1],[5,1]]);
+  assert.ok(readBench(JSON.parse(JSON.stringify(c))));
+});
+
+test('Every challenge hint can point at its next step',()=>{
+  for(const m of lessons){
+    const start=m.start(),bike=m.bike?{motor:0,battery:0,controller:0,gear:'cruise',grade:0,...start}:null;
+    assert.match(m.show(start,m.bike?null:solve(start),bike,false),/^[.#\[]/,m.id);
+  }
 });

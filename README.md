@@ -12,7 +12,9 @@ Everything on the desk can be handled directly with a finger or a mouse.
 
 - **Drag a part onto another** to swap their places. Hand-made wires stay with their parts.
 - **Carry a part off the desk** to put it away. **Undo** brings it back.
-- **Pull a wire** to unplug it. The parts on that path stop while it is still in your hand. Pull it again to plug it in. In **Wire it**, pulling a wire takes it off.
+- **Pull a wire** to unplug it. The parts on that path stop while it is still in your hand. Pull it again to plug it in.
+- In **Wire it**, drag from one metal dot to another. The end jumps to the nearest dot. Pull a wire’s end onto a different dot to move it, or drop it on the desk to take it off.
+- **Turn the dial** from wherever you touch it. It clicks once for each volt. Tap a mark to jump there.
 - **Tap a part** to switch it off and on, or tap a wire to see its connection up close.
 
 The buttons and keyboard controls do the same jobs.
@@ -85,12 +87,12 @@ Try the same two **small** bulbs in series at 12 V on the workbench. Each gets 6
 
 ## Explore
 
-- **Workbench** has a 0–48 V DC supply, 16 parts, and room for four parts at a time. Tap parts to add them. Use automatic series or parallel wiring, or join the terminals by hand in **Wire it**.
+- **Workbench** has a 0–48 V DC supply, 16 parts, and room for four parts at a time. Tap parts to add them. Motors hum and fans whoosh as they speed up. Use automatic series or parallel wiring, or join the terminals by hand in **Wire it**.
 - Tap the voltage display to use presets and a slider. The black dial also works with the arrow keys. Tap a part’s name or its numbers for details and adjustments.
 - **Bike Lab** lets you turn the pedals by hand and coast. Drag a motor, battery, and controller onto the bike, or tap its glowing circles. Tap a fitted part for the next size and pull it off to remove it. Drag the road up to make a hill. Change gears and slopes to see how the speed, torque, and estimated range change.
 - **Story Labs** has nine machines to try on Lantern Night. You can hear Pip’s radio signal and the lighthouse flashes. All the clues are also visible with sound off.
-- **Challenges** offers 18 experiments with hints and stars. Challenge circuits are separate from the main workbench.
-- Each of four players can keep eight saved builds, a current workbench, bike settings, story progress, and stars in this browser. Nothing is sent to an account. The sound button mutes the speaker, buzzer, horn, siren, and short sound effects.
+- **Challenges** offers 18 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
+- Each of four players can keep eight saved builds, a current workbench, bike settings, story progress, and stars in this browser. Nothing is sent to an account. The sound button mutes the sound parts, motors and short effects, and stops the small buzzes on phones that vibrate.
 
 ## Model and limits
 

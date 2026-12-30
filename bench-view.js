@@ -1,8 +1,8 @@
-import {icon} from './icons.js?v=hands-20261230';
-import {illustration,burstArt,terminals} from './art.js?v=hands-20261230';
-import {setDisplay} from './instruments.js?v=hands-20261230';
-import {connections, PARTS, plus, minus, clamp} from './circuit.js?v=hands-20261230';
-import {POS_RAIL,NEG_RAIL} from './leads.js?v=hands-20261230';
+import {icon} from './icons.js?v=feel-20261230';
+import {illustration,burstArt,terminals} from './art.js?v=feel-20261230';
+import {setDisplay} from './instruments.js?v=feel-20261230';
+import {connections, PARTS, plus, minus, clamp} from './circuit.js?v=feel-20261230';
+import {POS_RAIL,NEG_RAIL} from './leads.js?v=feel-20261230';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.
@@ -411,6 +411,16 @@ export function pullPreview(index,end,x,y,loose){
   const path=`M${end.x} ${end.y} Q${(end.x+X)/2} ${Math.max(end.y,Y)+25} ${X} ${Y}`;
   $('#wires').insertAdjacentHTML('beforeend','<g id="loose-wire">'+cable(path,color,clamp($('#stage').clientWidth/121,5,15))+
     `<circle cx="${X}" cy="${Y}" r="9" fill="#cda677" stroke="#604327" stroke-width="3"/></g>`);
+}
+// A part dropped on nothing glides back to its own place.
+export function glideHome(ghost,index){
+  const device=$('.device[data-index="'+index+'"]');
+  if(!device||matchMedia('(prefers-reduced-motion: reduce)').matches){ghost.remove();return}
+  const box=device.getBoundingClientRect();
+  device.classList.add('lifted');
+  ghost.animate({left:box.x+box.width/2+'px',top:box.y+box.height*.56+'px'},{duration:190,easing:'ease-out',fill:'forwards'}).onfinish=()=>{
+    ghost.remove();device.classList.remove('lifted');showLanding(index);
+  };
 }
 export function showLanding(index){
   const device=$('.device[data-index="'+index+'"]');
