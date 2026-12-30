@@ -1,6 +1,7 @@
-import {landscape,animatePosition,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=wires-20261226';
-import {bikeSettings,attached,estimate,advance,kitOptions} from './bike-model.js?v=wires-20261226';
-import {icon,buddy} from './icons.js?v=wires-20261226';
+import {landscape,animatePosition,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=hands-20261230';
+import {bikeSettings,attached,estimate,advance,kitOptions} from './bike-model.js?v=hands-20261230';
+import {bikeTouch,nearestSlope} from './bike-touch.js?v=hands-20261230';
+import {icon,buddy} from './icons.js?v=hands-20261230';
 
 const $=s=>document.querySelector(s);
 const kitLabels={motor:'Motor',battery:'Battery',controller:'Controller'};
@@ -16,6 +17,10 @@ const terrain={0:'Flat',5:'Hill',12:'Steep'};
 const smallMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const zero=()=>({speed:0,distance:0,energy:0});
 let goalDistance=0, bike,ride=zero(),running=false,frame=0,last=0,clock=0,estimateNow,actions;
+// Hands on the pedals: how far they have turned since the last frame.
+// Each gear covers a different distance with one turn.
+let hand=null,crank=.65,tilt=null,tiltFrame=0,noted=false;
+const metresPerRadian={climb:.3,cruise:.46,fast:.7};
 
 function kitRow(id){
   const choices=kitOptions[id];
@@ -37,7 +42,8 @@ function optionButtons(options,type){
 
 export function buildBike(saved,callbacks){
   bike=bikeSettings(saved);actions=callbacks;
-  ride=zero();running=false;
+  ride=zero();running=false;hand=null;crank=.65;tilt=null;
+  cancelAnimationFrame(tiltFrame);
   $('#bike').innerHTML=`
   <section class="panel bike-kit">
     <div class="kit-heading"><h2>${icon('tune',25)} Motor kit</h2><span id="kit-count"></span></div>
@@ -64,18 +70,102 @@ export function buildBike(saved,callbacks){
     </section>
     <div id="bike-guide"></div>
   </div>`;
+  bikeTouch($('#bike'),{
+    art,get:()=>bike,
+    fit:part=>fitPart(part,bike[part]||startingKit(part)),
+    remove:part=>{fitPart(part,0);actions.notify(kitLabels[part]+' taken off.')},
+    next:part=>fitPart(part,kitOptions[part][(kitOptions[part].indexOf(bike[part])+1)%3]),
+    crank:{grab:grabPedals,turn:turnPedals,release:releasePedals},
+    road:{tilt:tiltRoad,settle:settleRoad}
+  });
   updateBike();
+}
+const startingKit=part=>kitOptions[part][part==='controller'?2:1];
+function fitPart(part,value){
+  if(running)stopBike();
+  ride=zero();bike[part]=value;
+  saveBike(part);
+  actions.click(!!value);
+  if(!value)return;
+  actions.notify(kitLabels[part]+': '+value+units[part]);
+  const fitted=$('#installed-'+part);
+  fitted.classList.add('popped');
+  setTimeout(()=>fitted.classList.remove('popped'),420);
+}
+function saveBike(part){
+  goalDistance=ride.distance;
+  actions.save({...bike});
+  updateBike(part);
+}
+
+// Turning the pedals moves the bike straight away. Let go and it coasts.
+function grabPedals(){
+  noted=false;
+  if(hand)hand.held=true;
+}
+function turnPedals(angle){
+  if(attached(bike)){
+    if(!noted&&!running){startBike();actions.notify('The motor turns the wheel for you!')}
+    noted=true;return;
+  }
+  if(estimateNow.stalled){
+    if(!noted)actions.notify('Too steep to pedal! Try a gentler road or fit the motor kit.');
+    noted=true;return;
+  }
+  if(!hand){
+    hand={turned:0,rate:0,held:true};
+    if(!running){running=true;last=performance.now();frame=requestAnimationFrame(step)}
+    updateRider();advice();
+  }
+  crank+=angle;
+  // Pedaling backwards spins freely, just like a real bike.
+  hand.turned+=Math.max(0,angle);
+}
+function releasePedals(moved){
+  if(hand)hand.held=false;
+  if(!moved&&!running)actions.notify('Hold the pedals and turn them round and round!');
+}
+function coast(dt){
+  hand.rate+=(hand.turned/Math.max(dt,.004)-hand.rate)*(1-Math.exp(-9*dt));
+  hand.turned=0;
+  const push=hand.rate*metresPerRadian[bike.gear];
+  const drag=.45+9.8*bike.grade/100+.02*ride.speed**2;
+  ride.speed=push>ride.speed?ride.speed+(push-ride.speed)*Math.min(1,dt*6):Math.max(push,ride.speed-drag*dt,0);
+  ride.distance+=ride.speed*dt;
+}
+
+// The road follows the finger, then settles on the nearest of three slopes.
+function tiltRoad(grade){
+  cancelAnimationFrame(tiltFrame);
+  tilt=grade;
+  const nearest=nearestSlope(grade);
+  if(nearest!==bike.grade){bike.grade=nearest;saveBike();actions.click(true)}
+  drawRide();
+}
+function settleRoad(target){
+  const from=tilt??bike.grade;
+  if(target!=null&&target!==bike.grade){bike.grade=target;saveBike();actions.click(true)}
+  const start=performance.now();
+  cancelAnimationFrame(tiltFrame);
+  function ease(now){
+    const left=smallMotion.matches?0:Math.max(0,1-(now-start)/240);
+    tilt=left?bike.grade+(from-bike.grade)*left**2:null;
+    drawRide();
+    if(left)tiltFrame=requestAnimationFrame(ease);
+  }
+  ease(start);
 }
 
 function advice(lastPart){
   if(actions.mission()){actions.guide();return}
-  let tip='Try a pedal ride first. Then add the motor, battery and controller to power your bike.';
+  let tip='Grab the pedals and turn them to ride. Then drag the motor, battery and controller onto your bike.';
   const missing=Object.keys(kitOptions).filter(key=>!bike[key]);
   if(missing.length<3)tip=missing.length?'Next, fit the '+kitLabels[missing[0]].toLowerCase()+'. You need all three parts to go electric.':
     'Test your e-bike on different hills. Climb gear gives more push at the wheel.';
   if(lastPart&&attached(bike))tip=facts[lastPart];
   if(running&&attached(bike))tip='The battery sends energy through the controller. The motor turns the back wheel.';
-  if(running&&!attached(bike))tip='Sparky is pedaling. Compare this speed with the motor on the same road.';
+  if(running&&hand)tip='You’re pedaling! One turn takes you further in Fast gear. Let go to coast.';
+  else if(running&&!attached(bike))tip='Sparky is pedaling. Compare this speed with the motor on the same road.';
   if(estimateNow.stalled)tip='This hill needs more push. Try Climb gear, a stronger motor or a gentler road.';
   $('#bike-guide').innerHTML=buddy(estimateNow.stalled?'sad':'happy')+
     `<div class="bubble ${estimateNow.stalled?'warning':''}"><div><strong>${estimateNow.stalled?'Too steep!':'Sparky’s tip'}</strong><p>${tip}</p></div><button class="tip-next" aria-label="About the bike" data-action="bikeStats">${icon('info')}</button></div>`;
@@ -87,6 +177,7 @@ function updateBike(lastPart){
   for(const [key,name] of Object.entries(kitLabels)){
     const fitted=!!bike[key];
     if(fitted)count++;
+    $('[data-socket='+key+']').setAttribute('visibility',fitted?'hidden':'visible');
     $('#installed-'+key).setAttribute('visibility',fitted?'visible':'hidden');
     const button=$('.attach[data-part="'+key+'"]');
     button.setAttribute('aria-pressed',String(fitted));
@@ -122,14 +213,23 @@ function updateRider(){
 function drawRide(){
   $('#speed').textContent=(ride.speed*3.6).toFixed(1);
   $('#distance').textContent=ride.distance<1000?Math.floor(ride.distance)+' m':(ride.distance/1000).toFixed(2)+' km';
-  animatePosition(smallMotion.matches?0:ride.distance,bike.grade,attached(bike));
+  animatePosition(smallMotion.matches?0:ride.distance,tilt??bike.grade,attached(bike),crank);
 }
 function step(t){
   if(!running)return;
   const dt=Math.max(0,Math.min(.08,(t-last)/1000));
   last=t;
-  ride=advance(ride,bike,dt);
-  if(!smallMotion.matches||t-clock>200){drawRide();clock=t}
+  if(hand)coast(dt);
+  else{
+    const before=ride.distance;
+    ride=advance(ride,bike,dt);
+    if(!smallMotion.matches)crank+=(ride.distance-before)*1.1;
+  }
+  if(hand||!smallMotion.matches||t-clock>200){drawRide();clock=t}
+  if(hand){
+    if(!hand.held&&ride.speed<.05){stopBike();return}
+    frame=requestAnimationFrame(step);return;
+  }
   if(ride.energy>=bike.battery*10&&attached(bike)){stopBike();actions.notify('Battery empty. Start another ride to recharge.');return}
   if(actions.mission()&&actions.check(bike,{...ride,goalDistance:ride.distance-goalDistance})){
     stopBike();return;
@@ -146,7 +246,7 @@ function startBike(){
 }
 export function stopBike(){
   if(!running)return;
-  running=false;cancelAnimationFrame(frame);
+  running=false;hand=null;cancelAnimationFrame(frame);
   ride.speed=0;
   updateRider();advice();
 }
@@ -165,14 +265,16 @@ export function handleBike(button){
       </ul><p class="safety">These are pretend rides with estimated numbers. A real e-bike needs an adult mechanic, safe brakes and a helmet.</p><button class="primary wide" data-action="dismiss">Got it</button>`);return;
   }
   if(action==='gear')bike.gear=value;
-  else if(action==='grade')bike.grade=Number(value);
+  else if(action==='grade'){
+    const from=tilt??bike.grade;
+    bike.grade=Number(value);tilt=from;
+  }
   else if(action==='attach'||action==='fit'){
     if(running)stopBike();ride=zero();
-    bike[part]=action==='attach'?(bike[part]?0:kitOptions[part][part==='controller'?2:1]):Number(value);
+    bike[part]=action==='attach'?(bike[part]?0:startingKit(part)):Number(value);
   }else if(action==='pedals'){
     stopBike();bike=bikeSettings();ride=zero();
   }else return;
-  goalDistance=ride.distance;
-  actions.save({...bike});
-  updateBike(part);
+  saveBike(part);
+  if(action==='grade')settleRoad();
 }

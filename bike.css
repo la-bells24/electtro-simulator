@@ -115,3 +115,33 @@
  #bike .bike-kit .choices{flex:1.48}
  #bike .choices button{font-size:11.5px}
 }
+
+/* The parts of the bike picture you can grab. */
+.track-drawing{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.kit-icon{cursor:grab;touch-action:none}
+#bike-grips{stroke-linecap:round;stroke-linejoin:round}
+#bike-grips g{cursor:pointer}
+#bike-grips .crank-ring,#bike-grips .hill-grip,#installed-motor,#installed-battery,#installed-controller,#pedal-crank,#pedal-foot{cursor:grab}
+.socket circle{fill:#fff9d8c9;stroke:#ff9d0b;stroke-width:5;stroke-dasharray:9 8}
+.socket path{fill:none;stroke:#b85b00;stroke-width:6}
+.crank-ring path{fill:none;stroke:#ffc928;stroke-width:7}
+.crank-ring .tips{fill:#ffc928;stroke-width:3}
+.hill-grip circle{fill:#fffffff2;stroke:#ffb928;stroke-width:5}
+.hill-grip path{fill:none;stroke:#10406a;stroke-width:6}
+.powered .crank-ring,.riding .crank-ring,.riding .socket,.held-crank .crank-ring{opacity:0}
+.fitting .socket{opacity:.3}
+.fitting[data-fitting=motor] [data-socket=motor],.fitting[data-fitting=battery] [data-socket=battery],
+.fitting[data-fitting=controller] [data-socket=controller]{opacity:1}
+.lifted-motor #installed-motor,.lifted-battery #installed-battery,.lifted-controller #installed-controller{opacity:.25}
+.bike-ghost{position:fixed;z-index:11;width:clamp(74px,8vw,120px);transform:translate(-50%,-62%);pointer-events:none;filter:drop-shadow(1px 7px 4px #31190a80)}
+.bike-ghost svg{display:block;width:100%}
+.popped>g{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+ .socket circle,.crank-ring{animation:bike-grip 1.7s ease-in-out infinite}
+ .riding .crank-ring,.held-crank .crank-ring,.powered .crank-ring{animation:none}
+ .popped>g{animation:bike-pop .4s ease-out}
+}
+@keyframes bike-grip{50%{opacity:.45}}
+@keyframes bike-pop{0%{scale:1.5}55%{scale:.88}100%{scale:1}}
+@media(hover:hover){.kit-icon:hover{scale:1.12}}
+@media(max-width:685px){.kit-title .kit-icon{width:34px;margin-block:-3px}}

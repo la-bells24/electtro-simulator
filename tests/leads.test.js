@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {bench,solve,applyPower,readBench,removePart,safeVoltage,repairLimit,resistanceBetween} from '../circuit.js';
-import {setLead,removeLead,leadPairs,POS_RAIL,NEG_RAIL,cableOhms} from '../leads.js';
+import {setLead,removeLead,swapParts,leadPairs,POS_RAIL,NEG_RAIL,cableOhms} from '../leads.js';
 import {lessons} from '../lessons.js';
 
 const near=(value,expected)=>assert.ok(Math.abs(value-expected)<1e-6,`Expected ${expected}, got ${value}`);
@@ -258,6 +258,34 @@ test('A short through a cable remains protected and an open wire clears that fau
   setLead(c,2,{contact:'open'});
   assert.ok(!solve(c).short);
   near(solve(c).current,.25);
+});
+
+test('Swapping two parts keeps hand-made wires and wire settings with them',()=>{
+  const c=bench(['lamp','fan','bulb'],12,'wire');
+  c.wires=[[0,2],[3,1],[5,6]];
+  setLead(c,0,copper);setLead(c,2,{contact:'open'});
+  const before=solve(c);
+  swapParts(c,0,2);
+  assert.deepEqual(c.loads.map(p=>p.kind),['bulb','fan','lamp']);
+  assert.deepEqual(c.wires,[[0,6],[7,1],[5,2]]);
+  const after=solve(c);
+  near(after.current,before.current);
+  near(after.parts[2].volts,before.parts[0].volts);
+  assert.deepEqual(after.leads.map(w=>w.contact),['tight','tight','open']);
+  assert.equal(after.leads[0].config.length,50);
+  // An empty place, or the same place twice, changes nothing.
+  const copy=structuredClone(c);
+  swapParts(c,0,0);swapParts(c,1,3);
+  assert.deepEqual(c,copy);
+});
+
+test('A swapped branch takes its loose wire along in parallel',()=>{
+  const c=configure(bench(),0,{contact:'open'});
+  swapParts(c,0,1);
+  assert.deepEqual(c.loads.map(p=>p.kind),['fan','lamp']);
+  const r=solve(c);
+  near(r.parts[0].amps,.25);
+  near(r.parts[1].amps,0);
 });
 
 test('Troubleshooting missions require a real repair or the specified measurement',()=>{

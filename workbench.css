@@ -472,3 +472,28 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
   #parts .part-tile{gap:1px}
   #parts strong,#parts small{font-size:clamp(10.5px,1.6vw,13px)}
 }
+
+/* Parts and wires can be picked up straight from the desk. */
+.board{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.device .item{cursor:grab;touch-action:none}
+.wire-hit{cursor:grab;touch-action:none}
+.probing .item,.probing .wire-hit{cursor:pointer}
+.device.lifted .drawing{opacity:.22}
+.device.swap-here .item:before{outline:4px dashed #ffc23d;outline-offset:-4px;background:#ffc23d30}
+.dragging.placed{transform:translate(-50%,-56%) rotate(-5deg);z-index:12}
+.dragging.placed .drawing{width:100%;height:auto;display:block}
+.dragging.placed span{
+  position:absolute;left:50%;top:100%;transform:translateX(-50%) rotate(5deg);display:none;align-items:center;gap:4px;
+  padding:5px 12px;border-radius:14px;white-space:nowrap;color:#fff;background:#b3300f;font:700 15px/1.2 var(--engraved)
+}
+.dragging.placed.away span{display:flex}
+.dragging.placed.away .drawing{opacity:.6}
+.cable.pulled path:not(.wire-hit){opacity:.13}
+@media(prefers-reduced-motion:no-preference){
+  .device .item:active .drawing{scale:.96}
+  .device .item .drawing{transition:scale .12s}
+  .landed .item{animation:part-land .4s cubic-bezier(.3,.7,.3,1.2)}
+}
+@keyframes part-land{0%{translate:0 -16px;scale:1.07}60%{translate:0 2px;scale:.98}100%{translate:0;scale:1}}
+/* A wire in your hand stays in front of the reading plates. */
+#wires:has(#loose-wire){z-index:5}

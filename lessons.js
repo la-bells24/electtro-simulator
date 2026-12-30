@@ -1,6 +1,6 @@
-import {bench} from './circuit.js?v=wires-20261226';
-import {attached} from './bike-model.js?v=wires-20261226';
-import {setLead} from './leads.js?v=wires-20261226';
+import {bench} from './circuit.js?v=hands-20261230';
+import {attached} from './bike-model.js?v=hands-20261230';
+import {setLead} from './leads.js?v=hands-20261230';
 
 const count=(c,r,kind,target)=>c.loads.filter((p,i)=>p.kind===kind&&r.parts[i].running&&
   (target===undefined||Math.abs(r.parts[i].volts-target)<.01)).length;

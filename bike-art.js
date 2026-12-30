@@ -1,3 +1,4 @@
+import {gripMarks} from './bike-touch.js?v=hands-20261230';
 // The wheel centers, crank, pedals and the road are all in one coordinate
 // system. The rider's two knees follow the crank using two rigid links.
 const many=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
@@ -104,6 +105,7 @@ export function bikeDrawing(){
   <circle cx="411" cy="352" r="7" fill="#e1eeff"/>
   <path id="pedal-foot" d="M399 319h24m-24 66h24" stroke-width="8"/>
   <g id="rider" visibility="hidden">${body}${leg('front')}</g>
+  ${gripMarks}
   </g>`;
 }
 function cloud(x,y,s){
@@ -154,10 +156,10 @@ export function landscape(){
   </svg>`;
 }
 
-export function animatePosition(distance,grade,motorized){
+export function animatePosition(distance,grade,motorized,crank){
   const spin=distance*180/(.31*Math.PI);
   document.querySelectorAll('.wheel-spokes').forEach(el=>el.setAttribute('transform','rotate('+spin%360+')'));
-  const angle=motorized?.65:distance*1.1+.65;
+  const angle=motorized?.65:crank;
   const dx=Math.cos(angle)*34,dy=Math.sin(angle)*34;
   const footpath=[];
   for(const side of ['back','front']){

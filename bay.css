@@ -230,6 +230,63 @@
   .bay-guide .bubble button {font-size:15px;padding:0 11px}
 }
 
+/* The parts of a picture you can grab. Sized to match the drawing exactly. */
+.bay-window {container-type:size;touch-action:pan-y}
+.bay-grips {
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(100cqw,calc(100cqh * 900 / 420));aspect-ratio:900/420;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+}
+.bay-lab[data-status=done] .bay-grips,.bay-lab[data-status=empty] .bay-grips {display:none}
+.bay-grip {
+  position:absolute;min-width:40px;min-height:40px;border-radius:22px;cursor:grab;
+  transform:translate(-50%,-50%) rotate(var(--angle,0deg));touch-action:none;
+  -webkit-tap-highlight-color:transparent
+}
+.bay-grip[data-move=tap],.bay-grip[data-move=hold] {cursor:pointer}
+.bay-grip[data-move=tap] {touch-action:manipulation}
+.bay-grip.held {cursor:grabbing}
+.bay-grip i {
+  position:absolute;left:calc(50% + var(--px,0%));top:calc(50% + var(--py,0%));width:32px;height:32px;margin:-16px;
+  display:grid;place-items:center;border-radius:50%;color:#10406a;background:#fffffff2;
+  border:2.5px solid #ffb928;box-shadow:0 2px 7px #10294d66;pointer-events:none;
+  transform:rotate(calc(-1 * var(--angle,0deg)));transition:opacity .25s,scale .16s;
+  animation:grip-glow 1.8s ease-out infinite
+}
+.bay-grip i svg {width:20px;height:20px}
+.bay-grip.used i {opacity:0;animation:none}
+.bay-grip[data-grip=tow] i {opacity:1;width:44px;height:44px;margin:-22px;border-color:#ff7043}
+.bay-grip[data-grip=tow] i svg {width:27px;height:27px}
+.bay-grip.pressed i,.bay-grip.held i {opacity:1;scale:1.18;animation:none}
+.bay-grip.pop i {animation:grip-pop .38s ease-out}
+.bay-grips.show .bay-grip.used i {animation:grip-show 1.7s ease-out}
+.bay-grips.holding .bay-grip:not(.held) i {opacity:.25;animation:none}
+@media (hover:hover) {.bay-grip:hover i {opacity:1;scale:1.1}}
+@keyframes grip-glow {
+  0% {box-shadow:0 2px 7px #10294d66,0 0 0 0 #ffd24cdd}
+  75%,100% {box-shadow:0 2px 7px #10294d66,0 0 0 13px #ffd24c00}
+}
+@keyframes grip-pop {0% {scale:.75;opacity:1} 55% {scale:1.4;opacity:1} 100% {scale:1}}
+@keyframes grip-show {0%,70% {opacity:1} 100% {opacity:0}}
+.bay-tether {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.bay-tether path {fill:none;stroke:#fff3a8;stroke-width:6;stroke-linecap:round;stroke-dasharray:3 13}
+.bay-lab[data-lab=boat] .bay-tether path {stroke:#ffd34c;stroke-dasharray:none;stroke-width:5}
+.bay-bubble {
+  position:absolute;transform:translate(-50%,-112%);padding:4px 12px;border-radius:12px;white-space:nowrap;
+  color:white;background:#133a63;font:600 clamp(15px,1.35vw,22px) var(--round);pointer-events:none;z-index:3;
+  box-shadow:0 2px 0 #0b2442
+}
+.bay-touch-note {
+  position:absolute;left:50%;bottom:7px;transform:translateX(-50%);padding:5px 14px;border-radius:14px;
+  white-space:nowrap;color:#3a2609;background:#ffd95cf5;font:600 clamp(12px,1.15vw,18px) var(--round);pointer-events:none
+}
+@media (max-width:690px) {
+  .bay-grip i {width:22px;height:22px;margin:-11px;border-width:2px}
+  .bay-grip i svg {width:14px;height:14px}
+  .bay-grip[data-grip=tow] i {width:32px;height:32px;margin:-16px}
+  .bay-grip[data-grip=tow] i svg {width:20px;height:20px}
+  .bay-touch-note {bottom:3px;padding:2px 9px}
+}
 
 /* On touch screens the live test comes first, with the kit right below. */
 @media (max-width:880px) {
