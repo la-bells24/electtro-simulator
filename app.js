@@ -1,14 +1,14 @@
-import { PARTS, bench, solve, applyPower, canBurn, canSpin, canTurn, renew, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=hoist-20261230';
-import { illustration } from './art.js?v=hoist-20261230';
-import { icon, star, buddy } from './icons.js?v=hoist-20261230';
-import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=hoist-20261230';
-import { setLead, removeLead, moveEnd, hasWire, swapParts, turnPart, contactAt, STEP_MS } from './leads.js?v=hoist-20261230';
-import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=hoist-20261230';
+import { PARTS, bench, solve, applyPower, canBurn, canSpin, canTurn, renew, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=throttle-20261231';
+import { illustration } from './art.js?v=throttle-20261231';
+import { icon, star, buddy } from './icons.js?v=throttle-20261231';
+import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=throttle-20261231';
+import { setLead, removeLead, moveEnd, hasWire, swapParts, turnPart, contactAt, STEP_MS } from './leads.js?v=throttle-20261231';
+import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=throttle-20261231';
 
-import {newSpin,advanceSpin,spinDone,handVolts,FLICK,newGrip,advanceGrip,gripDone,tunable,tuneStep} from './hand-power.js?v=hoist-20261230';
-import {buildMeters,updateMeters} from './instruments.js?v=hoist-20261230';
-import {advanceCranes,loadY,marks,nearestMark,parked,weights} from './hoist.js?v=hoist-20261230';
-import {aimHoist,positionHoist} from './hoist-view.js?v=hoist-20261230';
+import {newSpin,advanceSpin,spinDone,handVolts,FLICK,newGrip,advanceGrip,gripDone,tunable,tuneStep} from './hand-power.js?v=throttle-20261231';
+import {buildMeters,updateMeters} from './instruments.js?v=throttle-20261231';
+import {advanceCranes,loadY,marks,nearestMark,parked,weights} from './hoist.js?v=throttle-20261231';
+import {aimHoist,positionHoist} from './hoist-view.js?v=throttle-20261231';
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -62,7 +62,7 @@ function setup(){
   $('#score').innerHTML=star+'<span>0</span>';
   $('#sound').innerHTML=icon('audio');
 }
-import { powerStation, updateSupply, drawDevices, updateDevices, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, pullPreview, showBurst, showReplacement, showLanding, glideHome, turnRotor, twist, settleTwist } from './bench-view.js?v=hoist-20261230';
+import { powerStation, updateSupply, drawDevices, updateDevices, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, pullPreview, showBurst, showReplacement, showLanding, glideHome, turnRotor, twist, settleTwist } from './bench-view.js?v=throttle-20261231';
 
 let selectedPin=null, selectedWire=null, cableDraft=null, probes=null;
 let simulationStep=0, simulationTimer=null, scopeTimer=null, wiggleTimer=null, wireWiggle=null;
@@ -266,8 +266,8 @@ function render(full=true,tick=false){
   }
   scheduleSimulation();
 }
-import {enableAudio,playCircuit,playSignal,rideSound,silence,clickSound,tickSound,winSound,popSound,continuityBeep} from './audio.js?v=hoist-20261230';
-import {buzz,flyPrize,pointAt} from './feel.js?v=hoist-20261230';
+import {enableAudio,playCircuit,playSignal,rideSound,silence,clickSound,tickSound,winSound,popSound,continuityBeep} from './audio.js?v=throttle-20261231';
+import {buzz,flyPrize,pointAt} from './feel.js?v=throttle-20261231';
 const dialog=$('dialog');
 // A click you can hear, and feel on phones that vibrate.
 function feel(on){
@@ -468,6 +468,7 @@ function status(){
 function audio(){playCircuit(circuit,result,sound&&scene==='bench'&&!document.hidden)}
 function dialogBox(title,content,cls=''){
   if(scene==='bay')stopBay();
+  if(scene==='bike')pauseBike();
   dialog.className=cls;
   dialog.innerHTML=`<div class="modal-top"><h2 id="dialog-title">${title}</h2><button data-action="dismiss" aria-label="Close" class="round">${icon('close')}</button></div>`+content;
   if(!dialog.open)dialog.showModal();
@@ -814,7 +815,7 @@ function help(){
     <li>${icon('wire')}<span><b>Wire it</b> lets you join two dots. Pull the end of a wire onto another dot to move it, or away to take it off.</span></li>
     <li>${icon('tune')}<span><b>Check wires.</b> Pull a wire to unplug it. Pull it again to plug it in. Tap a wire to look closer. In the picture, pull it left to loosen it or push it right to tighten. Try Cable to change the length and thickness.</span></li>
     <li>${icon('energy')}<span><b>Test probes.</b> Tap Probes. Drag the red and black tips onto two dots, or tap a wire. Read volts with the power on. Switch it off before checking resistance.</span></li>
-    <li>${icon('bike')}<span><b>Bike Lab</b> lets you turn the pedals by hand. Drag the motor kit onto the bike and pull the road up to make a hill. Hold the front wheel to brake. Try <b>Challenges</b> to win stars.</span></li>
+    <li>${icon('bike')}<span><b>Bike Lab</b> lets you turn the pedals by hand. Drag the motor kit onto the bike. Lift the orange lever to speed up or lower it to coast. Pull the road up to make a hill. Hold the front wheel to brake.</span></li>
     <li>${icon('book')}<span><b>Story Labs</b> has nine machines. Help Sparky bring Pip home and light a lantern for each lab. Grab the marked parts in each picture, or use the buttons. You can change them while a machine runs.</span></li>
     </ul><p class="safety">Play on the screen. Never connect real wires to a wall socket or a battery by yourself. Ask a grown-up for help.</p>
     <div class="button-row"><button class="secondary" data-action="profiles">Players</button><button class="primary" data-action="dismiss">Got it!</button></div>`);
@@ -1549,6 +1550,7 @@ function attach(){
     scheduleSimulation();
   });
   window.addEventListener('pagehide',()=>{silence();if(scene==='bike')bikeStop();if(scene==='bay')stopBay()});
+  dialog.addEventListener('close',()=>{if(scene==='bike'&&!dialog.open)resumeBike()});
   dialog.addEventListener('click',e=>{
     if(e.target!==dialog)return;
     const b=dialog.getBoundingClientRect();
@@ -1574,9 +1576,9 @@ function init(){
 }
 
 
-import {buildBike,handleBike as bikeAction,stopBike as bikeStop} from './bike.js?v=hoist-20261230';
-import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=hoist-20261230';
-import {isLab,readBay} from './bay/simulation.js?v=hoist-20261230';
+import {buildBike,handleBike as bikeAction,stopBike as bikeStop,pauseBike,resumeBike} from './bike.js?v=throttle-20261231';
+import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=throttle-20261231';
+import {isLab,readBay} from './bay/simulation.js?v=throttle-20261231';
 function bikeLab(){
   buildBike(activeMission?activeMission.kit:profiles[player].bike,{
     save:settings=>{
@@ -1598,8 +1600,8 @@ function bayLab(labId){
   },labId);
 }
 
-import {lessons} from './lessons.js?v=hoist-20261230';
-import {bikeSettings} from './bike-model.js?v=hoist-20261230';
+import {lessons} from './lessons.js?v=throttle-20261231';
+import {bikeSettings} from './bike-model.js?v=throttle-20261231';
 
 let workBeforeMission=null;
 function challenges(){
@@ -1704,7 +1706,6 @@ function exitMission(){
   render();audio();
 }
 function missionHint(){
-  if(activeMission.bike)bikeStop();
   dialogBox(activeMission.title,`
     <div class="explain">${buddy()}<div><p>${activeMission.hint}</p></div></div>
     <div class="button-row">

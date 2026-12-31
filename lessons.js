@@ -1,6 +1,6 @@
-import {bench} from './circuit.js?v=hoist-20261230';
-import {attached} from './bike-model.js?v=hoist-20261230';
-import {setLead,turnPart} from './leads.js?v=hoist-20261230';
+import {bench} from './circuit.js?v=throttle-20261231';
+import {attached} from './bike-model.js?v=throttle-20261231';
+import {setLead,turnPart} from './leads.js?v=throttle-20261231';
 
 const count=(c,r,kind,target)=>c.loads.filter((p,i)=>p.kind===kind&&r.parts[i].running&&
   (target===undefined||Math.abs(r.parts[i].volts-target)<.01)).length;
@@ -10,6 +10,15 @@ const starterFixed=(c,r)=>c.wiring==='parallel'&&c.voltage===12&&c.loads.length=
   count(c,r,'lamp',12)===1&&count(c,r,'fan',12)===1;
 const pair=()=>bench(['bulb','bulb'],12,'series');
 const pairFixed=(c,r)=>c.wiring==='series'&&c.voltage===12&&c.loads.length===2&&steady(r)&&count(c,r,'bulb',6)===2;
+const electricBike=()=>({motor:500,battery:36,controller:100});
+const bikeTarget=(k,ready)=>{
+  const next=['motor','battery','controller'].find(id=>!k[id]);
+  return next?'.attach[data-part='+next+']':ready;
+};
+const rideCourse=course=>({
+  bike:true,course,start:electricBike,show:(c,r,k)=>bikeTarget(k,'#throttle'),
+  won:({k,ride})=>attached(k)&&ride.stage===course.length
+});
 // Point at the next move, including how to get back below a missed stop.
 function craneStep(kg,cm,hand=false){
   const step=(c,r)=>{
@@ -96,7 +105,7 @@ export const lessons=[
     learned:'Reversing the current makes this DC motor turn the opposite way.',
     start:()=>bench(['motor'],6,'wire'),won:(c,r)=>c.wiring==='wire'&&c.loads.some((p,i)=>p.kind==='motor'&&r.parts[i].rpm<0)},
   {id:'boost',picture:'bike',title:'Go electric',goal:'Fit all three parts and ride your electric bike for 10 meters.',
-    show:(c,r,k)=>{const next=['motor','battery','controller'].find(id=>!k[id]);return next?'.attach[data-part='+next+']':'[data-action=ride]'},
+    show:(c,r,k)=>bikeTarget(k,'[data-action=ride]'),
     hint:'Choose a motor, battery and controller. Stay on Flat and tap Electric ride. Watch the distance grow.',
     learned:'The controller feeds energy from the battery to the motor, which turns the back wheel.',
     bike:true, start:()=>({}),won:({k,ride})=>attached(k)&&ride.distance>=10&&ride.speed>0},
@@ -160,7 +169,7 @@ export const lessons=[
     show:()=>'[data-action=ride]',
     hint:'Watch the countdown in the corner. A fast bike needs about 8 meters to stop, so brake early. Let go to roll on a little.',
     learned:'The faster you go, the more room you need to stop. Good riders look ahead and brake early.',
-    bike:true,stop:{at:40,room:3},start:()=>({motor:500,battery:36,controller:100}),
+    bike:true,stop:{at:40,room:3},start:electricBike,
     won:({ride})=>ride.speed===0&&ride.distance>=40&&ride.distance<=43},
   {id:'halfway',picture:'lift',title:'Halfway up',goal:'Lift 3 kg and stop at 50 cm. Find enough volts to get moving.',
     ...craneStep(3,50),
@@ -174,5 +183,13 @@ export const lessons=[
     learned:'Your hand turned a generator. Its electricity ran a motor that lifted the weight. The brake saved every bit of height.',
     hand:true,start:()=>{const c=bench(['fan','lift'],12,'parallel',false);c.loads[1].target=25;return c},
     won:(c,r)=>!c.power&&c.loads.some((load,i)=>load.kind==='fan'&&r.parts[i].making)&&
-      !!r.stops?.some(s=>s.up&&s.kg===1&&s.height===25)}
+      !!r.stops?.some(s=>s.up&&s.kg===1&&s.height===25)},
+  {id:'coast',picture:'bike',title:'Quiet wheels',goal:'Speed up, then pull the orange lever down to 0%. Coast 12 meters without braking.',
+    ...rideCourse([{metres:12}]),
+    hint:'Lift the orange lever all the way up. At 12 km/h, pull it to the bottom. Leave the brake alone and watch the meters add up.',
+    learned:'The motor rested but the wheels kept rolling. Air and the road slowly took away your speed.'},
+  {id:'pace',picture:'bike',title:'Steady rider',goal:'Use the orange lever to stay at 13–16 km/h, then 22–27 km/h. Hold each speed for 2 seconds.',
+    ...rideCourse([{low:13,high:16,seconds:2},{low:22,high:27,seconds:2}]),
+    hint:'On the flat road, lift the lever to 50%. Wait for the green bar to fill, then try 75%. If you miss, slow down and try that speed again.',
+    learned:'The motor speeds you up until its push balances the drag from the air and the road. More power lets you ride faster.'}
 ];

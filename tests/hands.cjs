@@ -479,6 +479,8 @@ async function check(browser, size, half) {
     await page.evaluate(()=>document.querySelector('nav [data-action=bike]').click());
     await page.locator('.track-drawing').waitFor();
     await page.locator('.bike-track').scrollIntoViewIfNeeded();
+    const lever=page.getByRole('slider',{name:'Motor power'});
+    assert.equal(await lever.isVisible(),false);
     await snap('bike');
     const turn = async (times,r = 46) => {
       await down(...await picture(411,352-r));
@@ -538,12 +540,50 @@ async function check(browser, size, half) {
     await tap(await picture(535,201));
     assert.ok(await seen('controller'));
     assert.equal(await page.locator('#drive-label').innerText(),'Electric');
+    assert.equal(await lever.inputValue(),'0');
+    await page.locator('.bike-track').scrollIntoViewIfNeeded();
+    const b=await lever.boundingBox(),x=b.x+b.width/2;
+    const top=[x,b.y+1],middleMark=[x,b.y+b.height/2],bottom=[x,b.y+b.height-1];
+    assert.ok(b.width>=44&&b.height>=70,'room to slide the lever');
+    await drag([x,bottom[1]-10],top);
+    await page.locator('.bike-track.driving').waitFor();
+    assert.equal(await lever.inputValue(),'100');
+    assert.ok(await page.locator('#watts').isVisible());
+    assert.ok(parseInt(await page.locator('#watts').innerText())>5);
+    await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>10);
+    await drag([x,top[1]+10],middleMark);
+    assert.equal(await lever.inputValue(),'50');
+    assert.equal(await page.locator('#predicted').innerText(),'17.8 km/h');
+    assert.equal(await page.locator('#range').innerText(),'77 km');
+    await snap('lever');
+    await drag(middleMark,bottom);
+    await page.locator('.bike-track.riding:not(.driving)').waitFor();
+    assert.equal(await lever.inputValue(),'0');
+    assert.equal(await page.locator('#watts').innerText(),'5 W');
+    assert.equal(await page.locator('#drive-label').innerText(),'Coasting');
+    assert.equal(await page.locator('#range').innerText(),'—');
+    const coastFrom=await metres();
+    await page.waitForFunction(d=>parseFloat(document.querySelector('#distance').textContent)>d,coastFrom);
+    await lever.press('End');
+    await lever.press('ArrowDown');
+    assert.equal(await lever.inputValue(),'95');
+    await page.locator('.bike-track.driving').waitFor();
+    await down(...await picture(565,330));
+    await page.locator('.bike-track.braking:not(.driving)').waitFor();
+    assert.equal(await page.locator('#watts').innerText(),'5 W');
+    await up();
+    await page.locator('.bike-track.driving').waitFor();
+    assert.equal(await lever.inputValue(),'95','the brake leaves the lever where you put it');
+    assert.equal((await saved()).bike.throttle,undefined);
     // Tap a fitted part for the next size.
     assert.equal(await pressed('motor',500),'true');
     await tap(await picture(268,352));
     assert.equal(await pressed('motor',750),'true');
+    assert.equal(await lever.inputValue(),'0');
+    assert.ok(await page.locator('#torque').isVisible());
     await turn(1); await up();
     await page.locator('.bike-track.riding').waitFor();
+    assert.equal(await lever.inputValue(),'100');
     await page.waitForFunction(()=>parseFloat(document.querySelector('#speed').textContent)>3);
     await snap('electric');
     // Hold the front wheel to brake. Let go and the motor pulls again.
@@ -576,11 +616,12 @@ async function check(browser, size, half) {
     // Pull a part off to remove it.
     await drag(await picture(535,201),await picture(690,130));
     assert.equal(await seen('controller'),false);
+    assert.equal(await lever.isVisible(),false);
     assert.equal((await saved()).bike.controller,0);
     const {scroll,wide} = await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,wide:innerWidth}));
     assert.ok(scroll <= wide,'the page scrolls sideways');
     assert.deepEqual(errors,[]);
-    console.log(size,'pedalling, hills, braking and building the bike by hand passed');
+    console.log(size,'pedalling, hills, motor power, coasting, braking and building the bike by hand passed');
   } catch (error) {
     await snap('failed-'+half);
     throw error;

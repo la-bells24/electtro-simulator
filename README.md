@@ -123,13 +123,23 @@ Tap **Probes** on the workbench. Drag the red and black probes onto metal dots a
 
 Try the same two **small** bulbs in series at 12 V on the workbench. Each gets 6 V, so both stay lit.
 
+## Ride the electric bike
+
+1. Open [Bike Lab](https://la-bells24.github.io/electtro-simulator/#bike). Turn the pedals by hand, then tap the three glowing circles to fit a motor, battery and controller. Tap a fitted part to change its size or pull it off to remove it.
+2. Lift the orange lever to ride. Tap the middle mark for half power, or press **Electric ride** for full power. With the lever selected, use the arrow keys for 5% steps, **Home** to coast and **End** for full power.
+3. Try [Quiet wheels](https://la-bells24.github.io/electtro-simulator/#coast). Reach 12 km/h, pull down to 0% and glide for 12 meters to the checkered flag. Braking or adding power starts the count again. With reduced motion, follow the distance under the speedometer.
+4. In [Steady rider](https://la-bells24.github.io/electtro-simulator/#pace), stay at 13–16 km/h for two seconds, then 22–27 km/h for two seconds. The green bar fills while you are on target. Try 50% power, then 75%. If you miss the second target, you keep the first one.
+5. Hold the front wheel or **Brake** to slow down. You can also hold Enter or Space on the button. Let go to return to your lever setting. Try [Stop in the box](https://la-bells24.github.io/electtro-simulator/#stop-line) to see how much room you need.
+
+Reading a hint or a part description pauses the ride. Close it to keep going. Stopping the ride resets the lever. Challenge bikes are separate from your own bike.
+
 ## Explore
 
 - **Workbench** has a 0–48 V DC supply, 16 parts, and room for four parts at a time. Tap parts to add them. Motors hum and fans whoosh as they speed up. Use automatic series or parallel wiring, or join the terminals by hand in **Wire it**.
 - Tap the voltage display to use presets and a slider. The black dial also works with the arrow keys. Tap a part’s name or its numbers for details and adjustments.
-- **Bike Lab** lets you turn the pedals by hand and coast. Drag a motor, battery, and controller onto the bike, or tap its glowing circles. Tap a fitted part for the next size and pull it off to remove it. Drag the road up to make a hill. Hold the front wheel, the **Brake** button or a key on it to slow down, and see how much room you needed to stop. Change gears and slopes to see how the speed, torque, and estimated range change.
+- **Bike Lab** lets you pedal by hand or drag a motor kit onto the bike. Move the power lever, change gears or pull the road up to make a hill. Watch the speed, watts and battery range change.
 - **Story Labs** has nine machines to try on Lantern Night. You can hear Pip’s radio signal and the lighthouse flashes. All the clues are also visible with sound off.
-- **Challenges** offers 24 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
+- **Challenges** offers 26 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
 - Each of four players can keep eight saved builds, a current workbench, bike settings, story progress, and stars in this browser. Nothing is sent to an account. The sound button mutes the sound parts, motors and short effects, and stops the small buzzes on phones that vibrate.
 
 ## Model and limits
@@ -148,7 +158,9 @@ Motor speed and light intensity are estimated from terminal voltage. The LED has
 
 The 3 V LED, 6 V small bulb, and 12 V big bulb fail immediately above their ratings in this simulation. The burst is a cartoon effect. Real lights do not all fail instantly or explode. A failed light opens its path. The solver then recalculates current in the remaining paths. Lowering the voltage, switching power, and reopening a saved build cannot repair it. Shorts and excess voltage on other devices pause the simulated supply until the fault clears.
 
-Bike Lab estimates acceleration, hill resistance, and battery use. Its readings are for comparing pretend rides. When you turn the pedals by hand, speed follows your turns and the gear, up to the hills your legs can climb in the model. The brake slows the bike by a steady 3.6 m/s each second while the motor rests, so twice the speed needs about four times the room. Real stopping distances depend on the brakes, tires, road and rider, and on how quickly the rider reacts.
+Bike Lab estimates acceleration, hill resistance and battery use. At rest the estimates assume full power. While riding, **Battery use** shows the watts drawn right now. **Cruise speed** and **Battery range** predict a steady ride at the chosen lever setting with a full 10 Ah pack. At 0% the motor rests and only the controller draws 5 W. The bike rolls on until air, the road or the brake slows it to a stop.
+
+When you turn the pedals by hand, speed follows your turns and the gear, up to the hills your legs can climb in the model. The brake slows the bike by a steady 3.6 m/s each second while the motor rests, so twice the speed needs about four times the room. Real stopping distances depend on the brakes, tires, road and rider, and on how quickly the rider reacts.
 
 Story Labs use small time steps and simplified teaching models. Solar output depends on the angle of the sunlight. Wind power scales with rotor area and wind speed cubed. Radio uses three simulated stations, a filter and a signal threshold. The crane trades lifting speed for force. The boat uses thrust, water drag and a speed controller. The pump compares available pressure with the height of the outlet. Magnetic pull depends on current, coil turns, core and gap. Drone lift depends on motor power and propeller area. The lighthouse estimates brightness at a fixed distance and counts only complete flashes.
 

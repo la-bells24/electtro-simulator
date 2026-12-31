@@ -1,7 +1,7 @@
-import {landscape,animatePosition,placeStopBox,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=hoist-20261230';
-import {bikeSettings,attached,estimate,advance,slowed,kitOptions} from './bike-model.js?v=hoist-20261230';
-import {bikeTouch,nearestSlope} from './bike-touch.js?v=hoist-20261230';
-import {icon,buddy} from './icons.js?v=hoist-20261230';
+import {landscape,animatePosition,placeStopBox,placeFinish,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=throttle-20261231';
+import {bikeSettings,attached,drive,estimate,advance,slowed,kitOptions} from './bike-model.js?v=throttle-20261231';
+import {bikeTouch,nearestSlope} from './bike-touch.js?v=throttle-20261231';
+import {icon,buddy} from './icons.js?v=throttle-20261231';
 
 const $=s=>document.querySelector(s);
 const kitLabels={motor:'Motor',battery:'Battery',controller:'Controller'};
@@ -16,7 +16,7 @@ const gears={climb:'Climb',cruise:'Cruise',fast:'Fast'};
 const terrain={0:'Flat',5:'Hill',12:'Steep'};
 const smallMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const zero=()=>({speed:0,distance:0,energy:0});
-let goalDistance=0, bike,ride=zero(),running=false,frame=0,last=0,clock=0,estimateNow,actions;
+let goalDistance=0,bike,ride=zero(),running=false,paused=false,frame=0,last=0,clock=0,estimateNow,actions,throttle=0;
 // Hands on the pedals: how far they have turned since the last frame.
 // Each gear covers a different distance with one turn.
 let hand=null,crank=.65,tilt=null,tiltFrame=0,noted=false,freewheel=0;
@@ -44,7 +44,7 @@ function optionButtons(options,type){
 
 export function buildBike(saved,callbacks){
   bike=bikeSettings(saved);actions=callbacks;
-  ride=zero();running=false;hand=null;crank=.65;tilt=null;stopNote='';
+  ride=zero();running=false;paused=false;hand=null;crank=.65;tilt=null;stopNote='';throttle=0;
   brake={held:false,amount:0,from:null};
   cancelAnimationFrame(tiltFrame);
   $('#bike').innerHTML=`
@@ -57,19 +57,32 @@ export function buildBike(saved,callbacks){
   </section>
   <div class="bike-main">
     <div class="bike-track panel">
-      <div class="track-top"><div class="track-speed"><span id="speed">0.0</span><b>km/h</b></div>
+      <div class="track-top">
+        <div class="track-speed">
+          <div><span id="speed">0.0</span> <b>km/h</b></div>
+          <div id="course" hidden><span id="target"></span><progress aria-labelledby="target" max="1" value="0"></progress></div>
+        </div>
         <div class="trip"><strong id="distance">0 m</strong><span id="drive-label"></span></div>
       </div>
-      ${landscape()}
+      <div class="bike-picture">
+        ${landscape(actions.mission()?.course?.[0]?.metres)}
+        <div class="throttle-control" hidden>
+          <span aria-hidden="true">${icon('bolt',16)}<b id="throttle-readout">0%</b></span>
+          <div class="lever">
+            <input id="throttle" type="range" min="0" max="100" step="5" value="0" aria-label="Motor power" aria-orientation="vertical" aria-describedby="lever-help">
+            <span id="lever-help" class="sr">Raise to ride. Use the up and down arrows to change power. Home coasts and End gives full power.</span>
+          </div>
+        </div>
+      </div>
       <div class="track-buttons">
         <div class="choices terrain" aria-label="Road" role="group">${optionButtons(terrain,'grade')}</div>
         <button class="brake-key" aria-pressed="false" title="Press and hold to brake" hidden>${icon('hand',19)}Brake</button>
         <button class="primary" data-action="ride"></button>
       </div>
     </div>
-    <section class="panel bike-stats" aria-label="Estimates">
-      <button data-action="bikeStats"><i>${icon('energy',28)}</i><span>Top speed <strong id="predicted"></strong></span></button>
-      <button data-action="bikeStats"><i>${icon('reset',28)}</i><span>Start torque <strong id="torque"></strong></span></button>
+    <section class="panel bike-stats" aria-label="Bike readings">
+      <button data-action="bikeStats"><i>${icon('energy',28)}</i><span><span id="speed-label">Top speed</span> <strong id="predicted"></strong></span></button>
+      <button data-action="bikeStats"><i id="drive-icon"></i><span id="launch">Start torque <strong id="torque"></strong></span><span id="draw" hidden>Battery use <strong id="watts"></strong></span></button>
       <button data-action="bikeStats"><i>${icon('bolt',28)}</i><span>Battery range <strong id="range"></strong></span></button>
     </section>
     <div id="bike-guide"></div>
@@ -84,7 +97,40 @@ export function buildBike(saved,callbacks){
     brake:{ready:()=>running,squeeze,release:letRoll}
   });
   brakeKey($('.brake-key'));
+  $('#throttle').addEventListener('input',moveLever);
   updateBike();
+}
+
+// The lever belongs to this ride. Moving it starts the bike directly.
+function moveLever(e){
+  const power=e.target.valueAsNumber/100;
+  if(!running){
+    if(power>0)startBike(power);
+    return;
+  }
+  const changedMode=(power===0)!==(throttle===0);
+  if(Math.floor(power*4)!==Math.floor(throttle*4))actions.tick();
+  throttle=power;
+  if(power&&actions.mission()?.course?.[ride.stage]?.metres)ride.progress=0;
+  if(changedMode||stopNote){stopNote='';advice()}
+  showLever();
+  drawRide();
+}
+function showLever(){
+  const value=Math.round(throttle*100);
+  const lever=$('#throttle');
+  if(lever.valueAsNumber!==value)lever.value=value;
+  lever.setAttribute('aria-valuetext',value?value+'% power':'0%, coast');
+  $('#throttle-readout').textContent=value+'%';
+  $('.lever').style.setProperty('--power',value+'%');
+  // At rest, compare kits at full power. Riding, compare the speeds and
+  // distances a full pack could sustain at the selected lever position.
+  const live=running&&attached(bike);
+  const predicted=live?estimate(bike,throttle):estimateNow;
+  const off=live&&!throttle;
+  $('#speed-label').textContent=live?'Cruise speed':'Top speed';
+  $('#predicted').textContent=off?'—':predicted.speed.toFixed(1)+' km/h';
+  $('#range').textContent=off?'—':attached(bike)?Math.round(predicted.range)+' km':bike.battery?'Pedals':'No pack';
 }
 const startingKit=part=>kitOptions[part][part==='controller'?2:1];
 function fitPart(part,value){
@@ -147,6 +193,7 @@ function coast(dt){
 function squeeze(){
   if(!running||brake.held)return;
   brake={held:true,amount:0,from:ride.speed>.5?{...ride}:null};
+  if(ride.progress)ride.progress=0;
   stopNote='';
   actions.click(true);showBrake();advice();
 }
@@ -154,10 +201,12 @@ function letRoll(){
   if(!brake.held)return;
   brake.held=false;brake.amount=0;
   actions.click(false);showBrake();
+  if(running)advice();
 }
 function showBrake(){
   $('.bike-track').classList.toggle('braking',brake.held);
   $('.brake-key').setAttribute('aria-pressed',brake.held);
+  if(running)drawRide();
 }
 // Stopping from a higher speed takes much more room. Say how much.
 function noteStop(){
@@ -206,12 +255,14 @@ function advice(lastPart){
   let tip='Grab the pedals and turn them to ride. Then drag the motor, battery and controller onto your bike.';
   const missing=Object.keys(kitOptions).filter(key=>!bike[key]);
   if(missing.length<3)tip=missing.length?'Next, fit the '+kitLabels[missing[0]].toLowerCase()+'. You need all three parts to go electric.':
-    'Test your e-bike on different hills. Climb gear gives more push at the wheel.';
-  if(lastPart&&attached(bike))tip=facts[lastPart];
-  if(running&&attached(bike))tip='The battery sends energy through the controller. The motor turns the back wheel.';
+    'Lift the orange lever to ride. Pull it down to coast, or hold the front wheel to brake.';
+  if(lastPart&&attached(bike))tip=facts[lastPart]+' Lift the orange lever to ride!';
+  if(running&&attached(bike))tip=throttle?
+    'Try half power, then full power. Watch the speed and the watts drawn from the battery.':
+    'At 0% the wheels can roll with the motor off. Just 5 watts keep the controller awake. Lift the lever to speed up.';
   if(running&&hand)tip='You’re pedaling! One turn takes you further in Fast gear. Let go to coast.';
   else if(running&&!attached(bike))tip='Sparky is pedaling. Compare this speed with the motor on the same road.';
-  if(running&&brake.held)tip=attached(bike)?'The brake slows the wheel and the motor takes a rest. Let go to speed up again.':'The brake rubs on the wheel and slows it down.';
+  if(running&&brake.held)tip=attached(bike)?'The brake slows the wheel and the motor takes a rest. Let go to use the lever again.':'The brake rubs on the wheel and slows it down.';
   if(stopNote)tip=stopNote;
   if(estimateNow.stalled)tip='This hill needs more push. Try Climb gear, a stronger motor or a gentler road.';
   $('#bike-guide').innerHTML=buddy(estimateNow.stalled?'sad':'happy')+
@@ -237,11 +288,10 @@ function updateBike(lastPart){
     const field=b.dataset.part||b.dataset.action;
     b.setAttribute('aria-pressed',String(String(bike[field])===b.dataset.value));
   }
-  $('#predicted').textContent=estimateNow.speed.toFixed(1)+' km/h';
   $('#torque').textContent=estimateNow.torque.toFixed(1)+' Nm';
-  $('#range').textContent=active?Math.round(estimateNow.range)+' km':'No pack';
-  if(!active&&bike.battery)$('#range').textContent='Pedals';
-  $('#drive-label').textContent=active?'Electric':'Pedals';
+  $('.throttle-control').hidden=!active;
+  $('#course').hidden=!actions.mission()?.course;
+  if(actions.mission()?.course)$('#drive-label').setAttribute('role','status');
   $('[data-action=pedals]').disabled=!count;
   $('.bike-track').classList.toggle('powered',active);
   updateRider();
@@ -258,28 +308,79 @@ function updateRider(){
   const key=$('.brake-key');
   if(!running&&key===document.activeElement)btn.focus({preventScroll:true});
   key.hidden=!running;
+  const live=running&&attached(bike);
+  $('#drive-icon').innerHTML=icon(live?'current':'reset',28);
+  $('#launch').hidden=live;
+  $('#draw').hidden=!live;
+  showLever();
   drawRide();
 }
+function showText(selector,text){
+  const node=$(selector);
+  if(node.textContent!==text)node.textContent=text;
+}
+// Give the next move only when it changes. The bar can fill continuously
+// without asking a screen reader to announce a new number every frame.
+function courseCue(course,kmh){
+  const stage=ride.stage??0,leg=course[stage],progress=ride.progress||0;
+  const meter=$('#course progress');
+  meter.value=leg?progress/(leg.metres||leg.seconds):1;
+  $('.track-speed').classList.toggle('on-target',meter.value>0);
+  const glide=course[0].metres;
+  if(glide){
+    const remaining=progress&&!smallMotion.matches?glide-progress:null;
+    placeFinish(leg?remaining:0);
+  }
+  if(!leg){showText('#target',glide?glide+' / '+glide+' m':'Both speeds!');return 'Well done!'}
+  showText('#target',leg.metres?Math.floor(progress)+' / '+leg.metres+' m':
+    (stage+1)+'/'+course.length+' · '+leg.low+'–'+leg.high+' km/h');
+  if(!attached(bike))return 'Fit the kit';
+  if(brake.held)return 'Release brake';
+  if(estimateNow.stalled)return 'Try Flat';
+  if(!running||(!throttle&&!ride.speed))return 'Lift the lever';
+  if(leg.metres){
+    if(!throttle)return 'Coasting';
+    if(bike.grade)return 'Try Flat';
+    return kmh>=12?'Pull to 0%':'Speed up';
+  }
+  if(kmh>leg.high)return 'Slow down';
+  if(kmh<leg.low&&estimateNow.speed<leg.low)return bike.grade?'Try Flat':'Try a faster kit';
+  if(kmh<leg.low)return 'Speed up';
+  return 'Hold for '+leg.seconds+' s';
+}
 function drawRide(){
-  $('#speed').textContent=(ride.speed*3.6).toFixed(1);
-  $('#distance').textContent=ride.distance<1000?Math.floor(ride.distance)+' m':(ride.distance/1000).toFixed(2)+' km';
-  animatePosition(smallMotion.matches?0:ride.distance,tilt??bike.grade,attached(bike),crank);
-  const goal=actions.mission()?.stop,away=goal?goal.at-ride.distance:null;
-  if(goal)$('#drive-label').textContent=away>0?'Stop in '+Math.ceil(away)+' m':-away<=goal.room?'Stop now!':'Too far!';
+  const electric=attached(bike),kmh=(ride.speed*3.6).toFixed(1);
+  showText('#speed',kmh);
+  showText('#distance',ride.distance<1000?Math.floor(ride.distance)+' m':(ride.distance/1000).toFixed(2)+' km');
+  animatePosition(smallMotion.matches?0:ride.distance,tilt??bike.grade,electric,crank);
+  const motor=running&&electric?drive(bike,ride.speed,brake.held?0:throttle):null;
+  $('.bike-track').classList.toggle('driving',!paused&&!!motor?.force);
+  let label=electric?'Electric':'Pedals';
+  if(motor){
+    showText('#watts',Math.round(motor.watts)+' W');
+    if(!paused)actions.hum(motor.force?ride.speed:0);
+    if(!ride.speed&&motor.acceleration<=0)label=throttle?'More power':'Lift the lever';
+    else if(!motor.force)label='Coasting';
+  }
+  if(brake.held)label='Braking';
+  const mission=actions.mission(),goal=mission?.stop,away=goal?goal.at-ride.distance:null;
+  if(goal)label=away>0?'Stop in '+Math.ceil(away)+' m':-away<=goal.room?'Stop now!':'Too far!';
+  if(mission?.course)label=courseCue(mission.course,Number(kmh));
+  showText('#drive-label',label);
   // The scenery stands still for reduced motion, so the countdown leads.
   placeStopBox(smallMotion.matches?null:away);
 }
 function step(t){
-  if(!running)return;
+  if(!running||paused)return;
   const dt=Math.max(0,Math.min(.08,(t-last)/1000));
   last=t;
   if(brake.held)brake.amount=Math.min(1,brake.amount+dt/.15);
   if(hand)coast(dt);
   else{
-    const before=ride.distance;
-    ride=advance(ride,bike,dt,brake.amount);
+    const before=ride.distance,stage=ride.stage??0,course=actions.mission()?.course;
+    ride=advance(ride,bike,dt,brake.amount,throttle,course);
+    if(course&&ride.stage>stage&&ride.stage<course.length)actions.click(true);
     if(!smallMotion.matches)crank+=(ride.distance-before)*1.1;
-    if(attached(bike))actions.hum(ride.speed);
   }
   if(brake.held&&brake.from&&!ride.speed)noteStop();
   if(hand||!smallMotion.matches||t-clock>200){drawRide();clock=t}
@@ -288,24 +389,48 @@ function step(t){
     frame=requestAnimationFrame(step);return;
   }
   if(ride.energy>=bike.battery*10&&attached(bike)){stopBike();actions.notify('Battery empty. Start another ride to recharge.');return}
-  if(actions.mission()&&actions.check(bike,{...ride,goalDistance:ride.distance-goalDistance})){
+  const mission=actions.mission();
+  // Replaying a finished course still stops on the line, with only one star.
+  if(mission&&(actions.check(bike,{...ride,goalDistance:ride.distance-goalDistance})||
+     mission.course&&ride.stage===mission.course.length)){
     stopBike();return;
   }
   if(estimateNow.stalled&&ride.speed<=0){stopBike();actions.notify('This gear can’t climb that hill.');return}
   frame=requestAnimationFrame(step);
 }
-function startBike(){
+function startBike(power=1){
   if(running){stopBike();return}
-  if(estimateNow.stalled){actions.notify('Try a lower gear or a gentler hill.');return}
+  if(estimateNow.stalled){showLever();actions.notify('Try a lower gear or a gentler hill.');return}
+  throttle=attached(bike)?power:0;
   running=true;last=performance.now();ride=zero();goalDistance=0;stopNote='';
   updateRider();advice();
   frame=requestAnimationFrame(step);
 }
+// Reading a hint or a part description should never cost a rider a
+// checkpoint. A scene change or a hidden tab still ends the ride.
+export function pauseBike(){
+  if(!running||paused)return;
+  paused=true;
+  cancelAnimationFrame(frame);
+  if(hand)hand.held=false;
+  letRoll();
+  actions.quiet();
+  $('.bike-track').classList.remove('driving');
+}
+export function resumeBike(){
+  if(!paused)return;
+  paused=false;
+  last=performance.now();
+  drawRide();
+  frame=requestAnimationFrame(step);
+}
 export function stopBike(){
   if(!running)return;
-  running=false;hand=null;cancelAnimationFrame(frame);
+  running=false;paused=false;hand=null;cancelAnimationFrame(frame);
   letRoll();
-  ride.speed=0;
+  ride.speed=0;throttle=0;
+  const course=actions.mission()?.course;
+  if(course&&ride.stage!==course.length){ride.stage=0;ride.progress=0}
   actions.quiet();
   updateRider();advice();
 }
@@ -317,9 +442,11 @@ export function handleBike(button){
   }
   if(action==='bikeStats'){
     actions.modal('How the bike works',`<ul class="steps">
-      <li>${icon('energy')}<span><b>Top speed</b> is where the push from your pedals or motor balances air, hills and rolling resistance.</span></li>
+      <li>${icon('tune')}<span><b>Lift the orange lever</b> to ride. Use the arrow keys or tap any mark. At 0% the motor rests and you coast. Electric ride starts at 100%.</span></li>
+      <li>${icon('energy')}<span><b>Top speed</b> is how fast you can go at full power. While riding, <b>cruise speed</b> shows where your speed will settle if you leave the lever alone.</span></li>
       <li>${icon('reset')}<span><b>Start torque</b> is the turning force at the wheel when the bike sets off. Try Climb gear for more push.</span></li>
-      <li>${icon('bolt')}<span><b>Battery range</b> is how far a full 10 Ah pack might go at that speed. Each test starts full.</span></li>
+      <li>${icon('current')}<span><b>Battery use</b> shows watts drawn right now. When you coast or brake, just 5 W keep the controller awake.</span></li>
+      <li>${icon('bolt')}<span><b>Battery range</b> is how far a full 10 Ah pack might go at that steady speed. Try half power and see how far you could ride.</span></li>
       <li>${icon('hand')}<span><b>Brake</b> by holding the front wheel or the Brake button. The motor rests while you brake. Doubling your speed takes about four times the room to stop.</span></li>
       <li>${icon('tune')}<span><b>Controller</b> limits battery current to 15 A and scales the power. A small pack can limit a big motor.</span></li>
       </ul><p class="safety">These are pretend rides with estimated numbers. A real e-bike needs an adult mechanic, safe brakes and a helmet.</p><button class="primary wide" data-action="dismiss">Got it</button>`);return;

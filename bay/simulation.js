@@ -1,8 +1,8 @@
-import {solar, radio, wind} from './energy.js?v=hoist-20261230';
-import {crane, boat, pump} from './harbor.js?v=hoist-20261230';
-import {magnet, drone, lighthouse} from './tower.js?v=hoist-20261230';
-import {startingKit} from './controls.js?v=hoist-20261230';
-import {chapters} from './story.js?v=hoist-20261230';
+import {solar, radio, wind} from './energy.js?v=throttle-20261231';
+import {crane, boat, pump} from './harbor.js?v=throttle-20261231';
+import {magnet, drone, lighthouse} from './tower.js?v=throttle-20261231';
+import {startingKit} from './controls.js?v=throttle-20261231';
+import {chapters} from './story.js?v=throttle-20261231';
 
 export const models = {solar, radio, wind, crane, boat, pump, magnet, drone, lighthouse};
 export const isLab = id => Object.hasOwn(models, id);

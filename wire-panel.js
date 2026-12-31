@@ -1,6 +1,6 @@
-import {icon} from './icons.js?v=hoist-20261230';
-import {PARTS} from './circuit.js?v=hoist-20261230';
-import {lengths,areas,cableOhms,POS_RAIL} from './leads.js?v=hoist-20261230';
+import {icon} from './icons.js?v=throttle-20261231';
+import {PARTS} from './circuit.js?v=throttle-20261231';
+import {lengths,areas,cableOhms,POS_RAIL} from './leads.js?v=throttle-20261231';
 
 const $=s=>document.querySelector(s);
 const num=(v,d=2)=>Number(v.toFixed(d));

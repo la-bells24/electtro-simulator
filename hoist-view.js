@@ -1,5 +1,5 @@
 // The weight, scale and handle all share the crane picture's coordinate system.
-import {loadY,marks,parked} from './hoist.js?v=hoist-20261230';
+import {loadY,marks,parked} from './hoist.js?v=throttle-20261231';
 
 export function hoistControl(index){
   return `<div class="hoist-scale" aria-hidden="true">
