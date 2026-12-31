@@ -1,6 +1,6 @@
-import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=signal-20261231';
-import {hoistSettings,liftSpeed,parked} from './hoist.js?v=signal-20261231';
-export {plus,minus,connections,removePart} from './leads.js?v=signal-20261231';
+import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=fan-pip-20261231';
+import {hoistSettings,liftSpeed,parked} from './hoist.js?v=fan-pip-20261231';
+export {plus,minus,connections,removePart} from './leads.js?v=fan-pip-20261231';
 
 // Steady-state DC equivalents. Each part's resistance is chosen to match its
 // nameplate current. See README for the model's limits.

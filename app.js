@@ -1,16 +1,16 @@
-import { PARTS, bench, solve, applyPower, isSwitch, canBurn, canSpin, canTurn, renew, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=signal-20261231';
-import {flashType, flashMs, longPressMs, nextFlash, newSignal, signalWords} from './signal.js?v=signal-20261231';
-import {pipBadge} from './bay/art.js?v=signal-20261231';
-import { illustration } from './art.js?v=signal-20261231';
-import { icon, star, buddy } from './icons.js?v=signal-20261231';
-import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=signal-20261231';
-import { setLead, removeLead, moveEnd, hasWire, swapParts, turnPart, contactAt, STEP_MS } from './leads.js?v=signal-20261231';
-import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=signal-20261231';
+import { PARTS, bench, solve, applyPower, isSwitch, canBurn, canSpin, canTurn, renew, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=fan-pip-20261231';
+import {flashType, flashMs, longPressMs, nextFlash, newSignal, signalWords} from './signal.js?v=fan-pip-20261231';
+import {pipBadge} from './bay/art.js?v=fan-pip-20261231';
+import { illustration } from './art.js?v=fan-pip-20261231';
+import { icon, star, buddy } from './icons.js?v=fan-pip-20261231';
+import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=fan-pip-20261231';
+import { setLead, removeLead, moveEnd, hasWire, swapParts, turnPart, contactAt, STEP_MS } from './leads.js?v=fan-pip-20261231';
+import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=fan-pip-20261231';
 
-import {newSpin,advanceSpin,spinDone,handVolts,FLICK,newGrip,advanceGrip,gripDone,tunable,tuneStep} from './hand-power.js?v=signal-20261231';
-import {buildMeters,updateMeters} from './instruments.js?v=signal-20261231';
-import {advanceCranes,loadY,marks,nearestMark,parked,weights,inCatchZone,turnBack,nextCatch} from './hoist.js?v=signal-20261231';
-import {aimHoist,positionHoist,showCatch} from './hoist-view.js?v=signal-20261231';
+import {newSpin,advanceSpin,spinDone,handVolts,FLICK,newGrip,advanceGrip,gripDone,tunable,tuneStep} from './hand-power.js?v=fan-pip-20261231';
+import {buildMeters,updateMeters} from './instruments.js?v=fan-pip-20261231';
+import {advanceCranes,loadY,marks,nearestMark,parked,weights,inCatchZone,turnBack,nextCatch} from './hoist.js?v=fan-pip-20261231';
+import {aimHoist,positionHoist,showCatch} from './hoist-view.js?v=fan-pip-20261231';
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -65,7 +65,7 @@ function setup(){
   $('#score').innerHTML=star+'<span>0</span>';
   $('#sound').innerHTML=icon('audio');
 }
-import { powerStation, updateSupply, drawDevices, updateDevices, showSignal, playPip, stopPip, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, pullPreview, showBurst, showReplacement, showLanding, glideHome, turnRotor, twist, settleTwist } from './bench-view.js?v=signal-20261231';
+import { powerStation, updateSupply, drawDevices, updateDevices, showFanStep, showSignal, playPip, stopPip, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, pullPreview, showBurst, showReplacement, showLanding, glideHome, turnRotor, twist, settleTwist } from './bench-view.js?v=fan-pip-20261231';
 
 let selectedPin=null, selectedWire=null, cableDraft=null, probes=null;
 let simulationStep=0, simulationTimer=null, scopeTimer=null, wiggleTimer=null, wireWiggle=null;
@@ -194,9 +194,11 @@ function spinStory(){
 
 // Hold a running fan or motor back with a finger. The longer the press, the
 // harder the squeeze. Nothing is saved, and it speeds up again after.
-let grip=null,gripFrame=0,triedFan=false;
+let grip=null,gripFrame=0;
+// Only the two ways of wiring the starter fan count towards this comparison.
+const fanTrials=new Set();
 function starterFan(){
-  return !activeMission&&circuit.voltage===12&&circuit.wiring!=='wire'&&circuit.loads.length===2&&
+  return !activeMission&&circuit.power&&circuit.voltage===12&&circuit.wiring!=='wire'&&circuit.loads.length===2&&
     circuit.loads.some(p=>p.kind==='lamp')&&circuit.loads.some(p=>p.kind==='fan')&&
     result.parts.every(r=>r.running||r.grip)&&!result.leads.some(w=>w.cable||fault(w));
 }
@@ -211,18 +213,26 @@ function holdBack(index){
     if(!circuit.power||!canSpin(circuit.loads[index]?.kind)||!result.parts[index].running)return false;
     stopGrip();
     grip=newGrip(index);
+    if(starterFan())grip.trial=circuit.wiring;
     let last=performance.now(),shown=0,drawn=0;
     const frame=now=>{
       if(!grip)return;
       advanceGrip(grip,clamp((now-last)/1000,0,.08));
       last=now;
       if(gripDone(grip)||result.trip){
-        stopGrip();render(false,true);audio();guide();return;
+        const follow=grip.follow&&document.activeElement.matches('.holder');
+        stopGrip();render(false,true);audio();guide();
+        if(follow)$('.try-mode,.pip-key[data-action=mission]')?.focus();
+        return;
       }
       if(now-shown>60&&grip.amount!==drawn){
         shown=now;drawn=grip.amount;
         render(false,true);audio();
-        if(grip.amount>.98&&starterFan())triedFan=true;
+        // Count the stop the child actually sees, after the readings settle.
+        if(grip.held&&result.grip===1&&grip.trial===circuit.wiring&&starterFan()){
+          fanTrials.add(grip.trial);
+          guide();
+        }
         if(activeMission)checkMission();
       }
       if(grip)gripFrame=requestAnimationFrame(frame);
@@ -230,15 +240,30 @@ function holdBack(index){
     gripFrame=requestAnimationFrame(frame);
     guide();
   }
-  grip.held=true;
+  grip.held=true;grip.follow=false;
   markHolder(index,true);
   feel(true);
   return true;
 }
-function letSpin(){
+function letSpin(keyboard=false){
   if(!grip)return;
+  grip.follow=keyboard&&result.grip===1&&grip.trial===circuit.wiring;
   grip.held=false;
   markHolder(grip.index,false);
+}
+function nextFanStep(){
+  const series=circuit.wiring==='series';
+  if(grip?.held&&result.grip===1&&grip.trial===circuit.wiring)return series?
+    ['release','The bulb got brighter!','Let go. The bulb went from 4 V to 8 V.']:
+    ['release','The fan stopped!','Let go. The bulb stayed at 12 V on its own path.'];
+  if(grip)return null;
+  if(fanTrials.size===2)return ['pip','You tried both paths!','The bulb changed only in Series. Tap Pip to make it blink.'];
+  if(fanTrials.has(circuit.wiring))return series?
+    ['parallel','Try Parallel','Hold the fan again in Parallel. Does the bulb still get brighter?']:
+    ['series','Try Series','Hold the fan again in Series. What happens to the bulb?'];
+  return series?
+    ['hold','One path in series','Hold the fan on screen. Watch the bulb get brighter as the fan slows.']:
+    ['hold','Hold the fan on screen','Watch the fan’s amps rise. Does the bulb change?'];
 }
 function gripStory(){
   const name=PARTS[circuit.loads[grip.index].kind].name.toLowerCase();
@@ -419,8 +444,8 @@ function render(full=true,tick=false){
   }
   scheduleSimulation();
 }
-import {enableAudio,playCircuit,playSignal,stopSignal,rideSound,silence,clickSound,tickSound,winSound,popSound,continuityBeep} from './audio.js?v=signal-20261231';
-import {buzz,flyPrize,pointAt,watchPicture,protectSliders} from './feel.js?v=signal-20261231';
+import {enableAudio,playCircuit,playSignal,stopSignal,rideSound,silence,clickSound,tickSound,winSound,popSound,continuityBeep} from './audio.js?v=fan-pip-20261231';
+import {buzz,flyPrize,pointAt,watchPicture,protectSliders} from './feel.js?v=fan-pip-20261231';
 const dialog=$('dialog');
 // A click you can hear, and feel on phones that vibrate.
 function feel(on){
@@ -458,8 +483,8 @@ function guide(){
   const broken=loads.findIndex(p=>p.burntAt);
   const backward=result.parts.findIndex(p=>p.reversed);
   const crane=loads.findIndex((p,i)=>p.kind==='lift'&&p.on&&(parked(p)||result.parts[i].amps));
-  const starter=!probes&&selectedWire===null&&circuit.power&&starterFan();
-  $('#stage').classList.toggle('try-hold',starter&&!triedFan&&!grip);
+  const trial=!probes&&selectedWire===null&&starterFan()?nextFanStep():null;
+  showFanStep(trial?.[0]);
   if(probes&&!result.trip&&broken<0){
     if(probes.mode==='ohms'){
       title='Continuity test';
@@ -509,6 +534,12 @@ function guide(){
     action='starter'; label='Try a build';
   }else if(spinning){
     [title,copy]=spinStory();
+  }else if(trial){
+    [,title,copy]=trial;
+    if(!grip){
+      if(wiring==='series'){action='meter';label='See volts'}
+      else{action='looseDemo';label='Fix a wire'}
+    }
   }else if(grip){
     [title,copy]=gripStory();
   }else if(!circuit.power){
@@ -589,18 +620,13 @@ function guide(){
     title='You made a circuit!';copy='White dots show the direction of current. Tap a wire to check its connection.';action='wireList';label='Wires';
   }else if(wiring==='series'&&loads.length>1){
     title='One path in series';
-    copy=starter?'Hold the fan on screen. Watch the bulb get brighter as the fan slows.':
-      result.loss>0?'The amps match everywhere. Some of the voltage drops across the wires.':
+    copy=result.loss>0?'The amps match everywhere. Some of the voltage drops across the wires.':
       'The same current flows through every part. They share '+voltage(volts)+' between them.';
     action='meter';label='See volts';
   }else if(result.current<1e-6){
     title='No current is flowing';copy=off>=0?'Tap a part to turn it back on.':'Try raising the voltage. An LED needs enough push to light up.';
     if(off>=0){action='closeLoop';label='Switch on'}
   }else if(tipIndex===0&&loads.some(p=>p.kind==='lamp')&&loads.some(p=>p.kind==='fan')){
-    if(starter){
-      title=triedFan?'Try Series':'Hold the fan on screen';
-      copy=triedFan?'Hold the fan again in Series. What happens to the bulb?':'Watch the fan’s amps rise. Does the bulb change?';
-    }
     action='looseDemo';label='Fix a wire';
   }else if(tipIndex===0){
     copy='Tap any part to switch it off and on. Tap its name for more controls.';
@@ -670,6 +696,7 @@ function changed(full=true){
   if(full||!circuit.power||!circuit.loads[grip?.index]?.on)stopGrip();
   if(full)resetInspector();
   render(full);persist();audio();
+  if(!activeMission&&!starterFan())fanTrials.clear();
   if(activeMission)checkMission();
 }
 function edit(change,full=true){
@@ -1082,7 +1109,12 @@ function dispatch(btn,event){
       if(scene==='bike')bikeStop();
       if(activeMission)exitMission();
       player=i;persistPlayer();break;
-    case 'mode':changeMode(mode);break;
+    case 'mode':{
+      const follow=event.detail===0&&btn.classList.contains('try-mode');
+      changeMode(mode);
+      if(follow)$('#stage.try-hold .holder')?.focus();
+      break;
+    }
     case 'parts':partsBox($('#toolbox').hidden);break;
     case 'closeParts':partsBox(false);break;
     case 'add':partsBox(false);insert(kind);break;
@@ -1118,7 +1150,7 @@ function dispatch(btn,event){
     }
     // Reached without a finger or a key, such as from a screen reader.
     case 'holdStill':
-      if(grip?.held)letSpin();else holdBack(i);
+      if(grip?.held)letSpin(event.detail===0);else holdBack(i);
       break;
     case 'turn':
       closeDialog();
@@ -1241,7 +1273,11 @@ function dispatch(btn,event){
     case 'wireHelp':wireHelp();break;
     case 'dismiss':
       closeDialog();
-      if(btn.dataset.show==='step'&&activeMission)pointAt(activeMission.show?.(circuit,result,activeMission.kit,activeMission.found));
+      if(btn.dataset.show==='step'&&activeMission){
+        const target=activeMission.show?.(circuit,result,activeMission.kit,activeMission.found);
+        pointAt(target);
+        if(event.detail===0&&target&&(activeMission.signal||activeMission.catchZone))$(target)?.focus({preventScroll:true});
+      }
       if(btn.dataset.show==='grips'){
         const grips=$('.bay-grips');
         grips?.classList.remove('show');void grips?.offsetWidth;grips?.classList.add('show');
@@ -1258,12 +1294,12 @@ function dispatch(btn,event){
       dialogBox('Remove build '+(i+1)+'?',`<p>You’ll have ${profile.saved.length-1} saved builds left. Your workbench will stay the same.</p>
         <div class="button-row"><button class="secondary" data-action="save">Keep it</button><button data-action="delete" data-i="${i}" class="danger">Remove</button></div>`);break;
     case 'delete':profile.saved.splice(i,1);persist();myBuilds();break;
-    case 'mission':startMission(id);break;
+    case 'mission':startMission(id,event.detail===0);break;
     case 'leaveMission':exitMission();switchScene('challenges');break;
     case 'hint':missionHint();break;
     case 'nextMission':{
       const next=lessons[lessons.findIndex(m=>m.id===activeMission.id)+1];
-      if(next)startMission(next.id);else switchScene('challenges');break;
+      if(next)startMission(next.id,event.detail===0);else switchScene('challenges');break;
     }
     default:if(scene==='bike')bikeAction(btn);else if(scene==='bay')bayAction(btn);
   }
@@ -1287,7 +1323,7 @@ function openSwitch(){
   if(i>=0)togglePart(i);
 }
 function persistPlayer(){
-  circuit=clone(profiles[player].build);history=[];future=[];selectedPin=null;tipIndex=0;triedFan=false;
+  circuit=clone(profiles[player].build);history=[];future=[];selectedPin=null;tipIndex=0;fanTrials.clear();
   persist();switchScene(scene);notify('Welcome, '+profiles[player].id+'!');
 }
 let gesture=null,ignoreClickUntil=0, holdTimer;
@@ -1774,7 +1810,7 @@ function keyUp(e){
     e.preventDefault();pushUp(flashType(e.timeStamp-press.at));return;
   }
   if(!e.target.matches?.('.holder')||e.key!==' '&&e.key!=='Enter')return;
-  e.preventDefault();letSpin();
+  e.preventDefault();letSpin(true);
 }
 let activeInput=null;
 function adjust(e){
@@ -1882,9 +1918,9 @@ function init(){
 }
 
 
-import {buildBike,handleBike as bikeAction,stopBike as bikeStop,pauseBike,resumeBike} from './bike.js?v=signal-20261231';
-import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=signal-20261231';
-import {isLab,readBay} from './bay/simulation.js?v=signal-20261231';
+import {buildBike,handleBike as bikeAction,stopBike as bikeStop,pauseBike,resumeBike} from './bike.js?v=fan-pip-20261231';
+import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=fan-pip-20261231';
+import {isLab,readBay} from './bay/simulation.js?v=fan-pip-20261231';
 function bikeLab(){
   buildBike(activeMission?activeMission.kit:profiles[player].bike,{
     save:settings=>{
@@ -1906,8 +1942,8 @@ function bayLab(labId){
   },labId);
 }
 
-import {lessons,craneCatch} from './lessons.js?v=signal-20261231';
-import {bikeSettings} from './bike-model.js?v=signal-20261231';
+import {lessons,craneCatch} from './lessons.js?v=fan-pip-20261231';
+import {bikeSettings} from './bike-model.js?v=fan-pip-20261231';
 
 let workBeforeMission=null;
 function challenges(){
@@ -1992,7 +2028,7 @@ function renderMissionGuide(){
       <button class="round" data-action="leaveMission" aria-label="Exit challenge">${icon('close',18)}</button>
     </div></div>`;
 }
-function startMission(id){
+function startMission(id,keyboard=false){
   const m=lessons.find(l=>l.id===id);
   if(!m)return;
   switchScene(m.bike?'bike':'bench');
@@ -2006,6 +2042,7 @@ function startMission(id){
   if(m.mystery)probes.pins=[2,3];
   render();audio();
   if(m.inspect!=null||m.meter||m.signal||m.catchZone||m.id==='broken-wire')keepExperimentVisible();
+  if(keyboard&&(m.signal||m.catchZone))$('.plunger').focus({preventScroll:true});
 }
 function exitMission(){
   if(!activeMission)return;

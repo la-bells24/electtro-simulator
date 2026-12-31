@@ -1,12 +1,12 @@
-import {icon} from './icons.js?v=signal-20261231';
-import {illustration,burstArt,terminals,hub} from './art.js?v=signal-20261231';
-import {setDisplay} from './instruments.js?v=signal-20261231';
-import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=signal-20261231';
-import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=signal-20261231';
-import {tunable,tuneValue} from './hand-power.js?v=signal-20261231';
-import {hoistControl,showHoist,catchScale} from './hoist-view.js?v=signal-20261231';
-import {pipBadge} from './bay/art.js?v=signal-20261231';
-import {flashMs,longPressMs} from './signal.js?v=signal-20261231';
+import {icon} from './icons.js?v=fan-pip-20261231';
+import {illustration,burstArt,terminals,hub} from './art.js?v=fan-pip-20261231';
+import {setDisplay} from './instruments.js?v=fan-pip-20261231';
+import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=fan-pip-20261231';
+import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=fan-pip-20261231';
+import {tunable,tuneValue} from './hand-power.js?v=fan-pip-20261231';
+import {hoistControl,showHoist,catchScale} from './hoist-view.js?v=fan-pip-20261231';
+import {pipBadge} from './bay/art.js?v=fan-pip-20261231';
+import {flashMs,longPressMs} from './signal.js?v=fan-pip-20261231';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.
@@ -104,6 +104,23 @@ export function turnRotor(index,radians,angle){
   spin.playbackRate=0;
   spin.currentTime=((Number(spin.currentTime)||0)+radians/2/Math.PI*1000+1e6)%1e6;
 }
+// After the fan experiment, the same boat takes the child straight from
+// the starter bulb to sending a signal. The existing circuit stays intact.
+function boatKey(invite=false){
+  const action=invite?'data-action="mission" data-id="pip-signal" aria-label="Play Signal to Pip"':'data-action="pip"';
+  return `<button class="pip-key" ${action}>${pipBadge('desk-pip')}<b>Pip</b></button>`;
+}
+export function showFanStep(step){
+  $('#stage').classList.toggle('try-hold',step==='hold');
+  $('#stage').classList.toggle('release-fan',step==='release');
+  for(const button of document.querySelectorAll('.modes button')){
+    button.classList.toggle('try-mode',button.dataset.mode===step);
+  }
+  const invite=$('.pip-key[data-action="mission"]');
+  if(step!=='pip')invite?.remove();
+  else if(!invite)$('#loads [data-part=lamp]').insertAdjacentHTML('afterbegin',boatKey(true));
+}
+
 // The red cap is a real button. The metal case below it stays draggable.
 function pushControl(i,signal,zone){
   // Give the base its own tap target. Phones otherwise redirect a touch
@@ -197,7 +214,7 @@ export function drawDevices(circuit,mission){
         <span class="off-marker">${icon('power',15)} Off</span>
       </button>`;
     return `<div class="device${burntAt?' burnt':''}" data-index="${i}" data-part="${kind}">
-      ${i===pipAt?`<button class="pip-key" data-action="pip">${pipBadge('desk-pip')}<b>Pip</b></button>`:''}
+      ${i===pipAt?boatKey():''}
       ${item}${crank(kind,i)}${holder(kind,i)}${tuner(load,i)}${turner(load,i)}
       ${kind==='lift'?hoistControl(i,catchZone):''}
       <button class="caption${burntAt?' repair':''}" data-action="${burntAt?'replace':'details'}" data-i="${i}"

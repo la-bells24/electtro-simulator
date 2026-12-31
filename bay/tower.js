@@ -1,5 +1,5 @@
-import {pipCode as code} from '../signal.js?v=signal-20261231';
-import {choices, lever, slider, limit, fixed, pct, degrees, volts, voltLabels} from './controls.js?v=signal-20261231';
+import {pipCode as code} from '../signal.js?v=fan-pip-20261231';
+import {choices, lever, slider, limit, fixed, pct, degrees, volts, voltLabels} from './controls.js?v=fan-pip-20261231';
 
 // An idealized magnetic circuit. Fixed core and leakage losses are folded
 // into a core factor. A current cutout protects the coil above 2 A.

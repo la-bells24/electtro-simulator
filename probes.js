@@ -1,6 +1,6 @@
-import {icon} from './icons.js?v=signal-20261231';
-import {PARTS,resistanceBetween,clamp} from './circuit.js?v=signal-20261231';
-import {POS_RAIL,NEG_RAIL} from './leads.js?v=signal-20261231';
+import {icon} from './icons.js?v=fan-pip-20261231';
+import {PARTS,resistanceBetween,clamp} from './circuit.js?v=fan-pip-20261231';
+import {POS_RAIL,NEG_RAIL} from './leads.js?v=fan-pip-20261231';
 
 const $=s=>document.querySelector(s);
 export const meterIcon=`<svg class="meter-art" viewBox="0 0 60 60" aria-hidden="true" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">

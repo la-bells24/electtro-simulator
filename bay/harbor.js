@@ -1,4 +1,4 @@
-import {choices, lever, limit, fixed, fraction, volts, voltLabels} from './controls.js?v=signal-20261231';
+import {choices, lever, limit, fixed, fraction, volts, voltLabels} from './controls.js?v=fan-pip-20261231';
 
 // The pack weighs 392.4 N. A geared drum has a linear torque/speed curve.
 // The hoist brake holds the load when the motor cannot lift it. The trolley

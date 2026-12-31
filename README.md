@@ -32,7 +32,7 @@ Open [Signal to Pip](https://la-bells24.github.io/electtro-simulator/#pip-signal
 2. Tap **PUSH** twice. Hold it down the third time until the sign says **Let go**. Watch the bulb and the meters as you press. Take as long as you like between flashes.
 3. Pip blinks back when you get it right. Tap the boat again to try a different pattern. Practice rounds keep the same star. With reduced motion, read the pattern in words.
 
-On a keyboard, focus **PUSH** and hold **Space** or **Enter**. For a fixed length, press **S** or **L**, or tap the name **Button** and choose **Short** or **Long**. A press becomes long at 0.4 seconds, just like the lamp in Lighthouse Lab.
+Open either button game with the keyboard and **PUSH** is ready to use. Hold **Space** or **Enter**. For a fixed length, press **S** or **L**, or tap the name **Button** and choose **Short** or **Long**. A press becomes long at 0.4 seconds, just like the lamp in Lighthouse Lab.
 
 ## Make your own electricity
 
@@ -60,11 +60,11 @@ This works with the desk fan, turbo fan and both motors. A tap or the Enter key 
 
 Press a spinning fan or motor and keep holding, or hold the hand tag beside it. The ring fills as you squeeze harder.
 
-1. Press **Hold** on the starter fan and keep pressing. The fan slows down. Its blue reading climbs from 0.25 A to 1 A. The bulb stays just as bright because it has its own path.
-2. Tap **Series** and hold the fan again. Now the bulb gets brighter, because the extra current flows through both parts.
-3. Let go and the fan speeds up again.
+1. Press **Hold** on the starter fan until it says **Let go**. The fan slows down. Its blue reading climbs from 0.25 A to 1 A. The bulb stays at 12 V because it has its own path.
+2. Let go and the fan speeds up again. A yellow arrow points to **Series**. Tap it and hold the fan again. Both parts share the same path. The bulb goes from 4 V to 8 V and gets brighter.
+3. After you have held the fan in both modes, tap the little boat beside the bulb to play **Signal to Pip**. Choose **Workbench** to return to your circuit. You can try the two modes in either order.
 
-The hand tag also works by holding Enter or Space. Never stop a real fan with your hand. Try **Hold that fan!** in Challenges.
+Hold **Enter** or **Space** on the hand tag to try this with a keyboard. After you let go, focus moves to the next step. Press **Enter** to change the wiring or play with Pip. Never stop a real fan with your hand. Try **Hold that fan!** in Challenges.
 
 ## Turn a part around
 

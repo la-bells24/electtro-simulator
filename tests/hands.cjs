@@ -197,7 +197,7 @@ async function check(browser, size, half) {
       await down(...await middle(fanItem));
       await says('fan','1 A');
       assert.equal(await page.locator('.device.gripped[data-part=fan]').count(),1);
-      assert.match(await page.locator('#guide').innerText(),/amps climb/);
+      assert.match(await page.locator('#guide').innerText(),/Let go.*stayed at 12 V/);
       await snap('hold');
       await up();
       await says('fan','0.25 A');
