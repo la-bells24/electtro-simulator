@@ -2,6 +2,51 @@
 // a prize that flies to the score, and a glow around the thing to touch next.
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 
+// An observer also reports its initial state and partial crossings. Only
+// real changes should start or stop the simulation clock.
+export function watchPicture(node,change){
+  if(!window.IntersectionObserver)return;
+  let visible=true;
+  const observer=new IntersectionObserver(entries=>{
+    const shown=entries.at(-1).isIntersecting;
+    if(!node.isConnected||visible===shown)return;
+    visible=shown;
+    node.classList.toggle('out-of-view',!shown);
+    change?.(shown);
+  });
+  observer.observe(node);
+  return observer;
+}
+
+// On phones, a native range can jump to the finger on touchstart, before the
+// browser recognizes a page swipe. Wait for a tap or horizontal drag before
+// applying that first value. A vertical scroll must never burn out a lamp.
+export function protectSliders(){
+  let touch;
+  document.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.pointerType!=='touch'||!e.target.matches('input.range'))return;
+    touch={id:e.pointerId,input:e.target,x:e.clientX,y:e.clientY,start:e.target.value};
+  });
+  document.addEventListener('input',e=>{
+    if(touch?.input!==e.target)return;
+    touch.value=e.target.value;
+    e.target.value=touch.start;
+    e.stopPropagation();
+  },true);
+  function decide(e){
+    if(e.pointerId!==touch?.id)return;
+    const dx=Math.abs(e.clientX-touch.x),dy=Math.abs(e.clientY-touch.y);
+    if(e.type==='pointermove'&&(dx<8||dy>dx))return;
+    const {input,value}=touch;
+    touch=null;
+    if(e.type==='pointercancel'||dy>Math.max(8,dx)||value==null||input.value===value)return;
+    input.value=value;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  for(const type of ['pointermove','pointerup','pointercancel'])document.addEventListener(type,decide);
+  window.addEventListener('blur',()=>{touch=null});
+}
+
 // Phones that can vibrate only allow it after the first touch.
 export function buzz(ms=8){
   if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.(ms);

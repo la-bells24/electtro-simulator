@@ -1,14 +1,14 @@
-import { PARTS, bench, solve, applyPower, canBurn, canSpin, canTurn, renew, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=throttle-20261231';
-import { illustration } from './art.js?v=throttle-20261231';
-import { icon, star, buddy } from './icons.js?v=throttle-20261231';
-import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=throttle-20261231';
-import { setLead, removeLead, moveEnd, hasWire, swapParts, turnPart, contactAt, STEP_MS } from './leads.js?v=throttle-20261231';
-import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=throttle-20261231';
+import { PARTS, bench, solve, applyPower, canBurn, canSpin, canTurn, renew, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=visibility-20261231';
+import { illustration } from './art.js?v=visibility-20261231';
+import { icon, star, buddy } from './icons.js?v=visibility-20261231';
+import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=visibility-20261231';
+import { setLead, removeLead, moveEnd, hasWire, swapParts, turnPart, contactAt, STEP_MS } from './leads.js?v=visibility-20261231';
+import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=visibility-20261231';
 
-import {newSpin,advanceSpin,spinDone,handVolts,FLICK,newGrip,advanceGrip,gripDone,tunable,tuneStep} from './hand-power.js?v=throttle-20261231';
-import {buildMeters,updateMeters} from './instruments.js?v=throttle-20261231';
-import {advanceCranes,loadY,marks,nearestMark,parked,weights} from './hoist.js?v=throttle-20261231';
-import {aimHoist,positionHoist} from './hoist-view.js?v=throttle-20261231';
+import {newSpin,advanceSpin,spinDone,handVolts,FLICK,newGrip,advanceGrip,gripDone,tunable,tuneStep} from './hand-power.js?v=visibility-20261231';
+import {buildMeters,updateMeters} from './instruments.js?v=visibility-20261231';
+import {advanceCranes,loadY,marks,nearestMark,parked,weights} from './hoist.js?v=visibility-20261231';
+import {aimHoist,positionHoist} from './hoist-view.js?v=visibility-20261231';
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -62,7 +62,7 @@ function setup(){
   $('#score').innerHTML=star+'<span>0</span>';
   $('#sound').innerHTML=icon('audio');
 }
-import { powerStation, updateSupply, drawDevices, updateDevices, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, pullPreview, showBurst, showReplacement, showLanding, glideHome, turnRotor, twist, settleTwist } from './bench-view.js?v=throttle-20261231';
+import { powerStation, updateSupply, drawDevices, updateDevices, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, pullPreview, showBurst, showReplacement, showLanding, glideHome, turnRotor, twist, settleTwist } from './bench-view.js?v=visibility-20261231';
 
 let selectedPin=null, selectedWire=null, cableDraft=null, probes=null;
 let simulationStep=0, simulationTimer=null, scopeTimer=null, wiggleTimer=null, wireWiggle=null;
@@ -173,7 +173,12 @@ function spinStory(){
 
 // Hold a running fan or motor back with a finger. The longer the press, the
 // harder the squeeze. Nothing is saved, and it speeds up again after.
-let grip=null,gripFrame=0;
+let grip=null,gripFrame=0,triedFan=false;
+function starterFan(){
+  return !activeMission&&circuit.voltage===12&&circuit.wiring!=='wire'&&circuit.loads.length===2&&
+    circuit.loads.some(p=>p.kind==='lamp')&&circuit.loads.some(p=>p.kind==='fan')&&
+    result.parts.every(r=>r.running||r.grip)&&!result.leads.some(w=>w.cable||fault(w));
+}
 function stopGrip(){
   cancelAnimationFrame(gripFrame);
   if(grip)markHolder(grip.index,false);
@@ -196,6 +201,7 @@ function holdBack(index){
       if(now-shown>60&&grip.amount!==drawn){
         shown=now;drawn=grip.amount;
         render(false,true);audio();
+        if(grip.amount>.98&&starterFan())triedFan=true;
         if(activeMission)checkMission();
       }
       if(grip)gripFrame=requestAnimationFrame(frame);
@@ -215,6 +221,9 @@ function letSpin(){
 }
 function gripStory(){
   const name=PARTS[circuit.loads[grip.index].kind].name.toLowerCase();
+  if(starterFan())return circuit.wiring==='series'?
+    ['The bulb gets brighter!', 'Both parts share one path. More current goes through the bulb too.']:
+    ['Watch the amps climb!', 'The bulb has its own path, so it stays just as bright. Only try this on screen!'];
   if(circuit.loads.length>1&&circuit.wiring==='series')
     return ['You’re holding the '+name+'!','More current flows all around this loop, so the other part gets more push. Let go and compare.'];
   return ['Watch the amps climb!','The '+name+' lets more current through when it can’t turn. Never stop a real fan with your hand!'];
@@ -236,10 +245,10 @@ function render(full=true,tick=false){
   }
   updateDevices(circuit,result);
   updateSupply(circuit,result);
-  if(!tick||applied.burnt.length){
+  const redraw=!tick||applied.burnt.length>0;
+  if(redraw){
     showInspector(circuit,result.leads[selectedWire]);
     showProbes(circuit,probes);
-    redrawCircuit();
     $$('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===circuit.wiring));
     $('[data-action=undo]').disabled=!history.length;
     $('[data-action=redo]').disabled=!future.length;
@@ -254,7 +263,10 @@ function render(full=true,tick=false){
     probes.reading=readProbes(circuit,result,probes,instant,()=>{if(sound)continuityBeep()});
   }
   updateMeters($('#meters'),result,supplyReadings());
-  if(!tick||applied.burnt.length||before.trip!==result.trip||before.short!==result.short)guide();
+  if(redraw||before.trip!==result.trip||before.short!==result.short)guide();
+  // The meter and tip take space below the desk. Size the wires after both
+  // have their text so the first tap lands on the wire the child can see.
+  if(redraw)redrawCircuit();
   if(dialog.open){
     updateList(result);
     if($('#meter-data'))updateMeterTable();
@@ -266,8 +278,8 @@ function render(full=true,tick=false){
   }
   scheduleSimulation();
 }
-import {enableAudio,playCircuit,playSignal,rideSound,silence,clickSound,tickSound,winSound,popSound,continuityBeep} from './audio.js?v=throttle-20261231';
-import {buzz,flyPrize,pointAt} from './feel.js?v=throttle-20261231';
+import {enableAudio,playCircuit,playSignal,rideSound,silence,clickSound,tickSound,winSound,popSound,continuityBeep} from './audio.js?v=visibility-20261231';
+import {buzz,flyPrize,pointAt,watchPicture,protectSliders} from './feel.js?v=visibility-20261231';
 const dialog=$('dialog');
 // A click you can hear, and feel on phones that vibrate.
 function feel(on){
@@ -305,6 +317,8 @@ function guide(){
   const broken=loads.findIndex(p=>p.burntAt);
   const backward=result.parts.findIndex(p=>p.reversed);
   const crane=loads.findIndex((p,i)=>p.kind==='lift'&&p.on&&(parked(p)||result.parts[i].amps));
+  const starter=!probes&&selectedWire===null&&circuit.power&&starterFan();
+  $('#stage').classList.toggle('try-hold',starter&&!triedFan&&!grip);
   if(probes&&!result.trip&&broken<0){
     if(probes.mode==='ohms'){
       title='Continuity test';
@@ -412,14 +426,19 @@ function guide(){
     title='You made a circuit!';copy='White dots show the direction of current. Tap a wire to check its connection.';action='wireList';label='Wires';
   }else if(wiring==='series'&&loads.length>1){
     title='One path in series';
-    copy=result.loss>0?'The amps match everywhere. Some of the voltage drops across the wires.':
+    copy=starter?'Hold the fan on screen. Watch the bulb get brighter as the fan slows.':
+      result.loss>0?'The amps match everywhere. Some of the voltage drops across the wires.':
       'The same current flows through every part. They share '+voltage(volts)+' between them.';
     action='meter';label='See volts';
   }else if(result.current<1e-6){
     title='No current is flowing';copy=off>=0?'Tap a part to turn it back on.':'Try raising the voltage. An LED needs enough push to light up.';
     if(off>=0){action='closeLoop';label='Switch on'}
   }else if(tipIndex===0&&loads.some(p=>p.kind==='lamp')&&loads.some(p=>p.kind==='fan')){
-    action='looseDemo';label='Try it';
+    if(starter){
+      title=triedFan?'Try Series':'Hold the fan on screen';
+      copy=triedFan?'Hold the fan again in Series. What happens to the bulb?':'Watch the fan’s amps rise. Does the bulb change?';
+    }
+    action='looseDemo';label='Fix a wire';
   }else if(tipIndex===0){
     copy='Tap any part to switch it off and on. Tap its name for more controls.';
   }
@@ -468,7 +487,7 @@ function status(){
 function audio(){playCircuit(circuit,result,sound&&scene==='bench'&&!document.hidden)}
 function dialogBox(title,content,cls=''){
   if(scene==='bay')stopBay();
-  if(scene==='bike')pauseBike();
+  if(scene==='bike')pauseBike('reading');
   dialog.className=cls;
   dialog.innerHTML=`<div class="modal-top"><h2 id="dialog-title">${title}</h2><button data-action="dismiss" aria-label="Close" class="round">${icon('close')}</button></div>`+content;
   if(!dialog.open)dialog.showModal();
@@ -631,8 +650,7 @@ function flipPart(i,snapshot=true){
 function connect(pin){
   if(selectedPin==null||selectedPin===pin){
     selectedPin=selectedPin===pin?null:pin;
-    redrawCircuit();
-    guide();return;
+    guide();redrawCircuit();return;
   }
   const start=selectedPin;
   if(hasWire(circuit,start,pin)){notify('That wire is already connected.');selectedPin=null;render(false);return}
@@ -704,7 +722,13 @@ function updateMeterTable(){
   table.innerHTML=rows.map(row=>'<tr>'+row.map((x,j)=>`<td class="${i+1===j?'highlight':''}">${x}</td>`).join('')+'</tr>').join('');
 }
 
-function redrawCircuit(){
+let drawnWidth,drawnHeight;
+function redrawCircuit(resize=false){
+  const stage=$('#stage'),width=stage.clientWidth,height=stage.clientHeight;
+  // A resize notification can arrive after we've just drawn this size.
+  // Keep the original tap targets, including any focused terminal.
+  if(!width||resize&&width===drawnWidth&&height===drawnHeight)return;
+  drawnWidth=width;drawnHeight=height;
   drawCircuit(circuit,result,selectedPin,selectedWire,findingBreak());
   drawProbes(probes);
 }
@@ -825,6 +849,7 @@ function players(){
 }
 
 function switchScene(next,labId){
+  cancelPress();
   stopSpin();stopGrip();
   $('#toast').classList.remove('show');
   partsBox(false);
@@ -1056,7 +1081,7 @@ function openSwitch(){
   if(i>=0)togglePart(i);
 }
 function persistPlayer(){
-  circuit=clone(profiles[player].build);history=[];future=[];selectedPin=null;tipIndex=0;
+  circuit=clone(profiles[player].build);history=[];future=[];selectedPin=null;tipIndex=0;triedFan=false;
   persist();switchScene(scene);notify('Welcome, '+profiles[player].id+'!');
 }
 let gesture=null,ignoreClickUntil=0, holdTimer;
@@ -1132,6 +1157,7 @@ function pointerDown(e){
     Object.assign(g,{type:'pull',key:lead.key,index:lead.index,open:lead.contact==='open',anchor:fixedEnd(target,e)});
   }else{
     g.type='hold';
+    target.setPointerCapture(e.pointerId);
     function step(){
       if(gesture!==g)return;
       const before=circuit.voltage;
@@ -1442,7 +1468,7 @@ function pointerUp(e){
     return;
   }
   // Find the actual drop target before revealing the drawer above the desk.
-  const over=g.moved?document.elementFromPoint(e.clientX,e.clientY):null;
+  const over=g.moved&&e.type!=='pointercancel'?document.elementFromPoint(e.clientX,e.clientY):null;
   if(g.type==='part')$('#toolbox').classList.remove('drag-out');
   if(g.type==='contact'&&g.moved&&result.leads[selectedWire]?.key===g.key){
     const pull=wireWiggle?.pull;
@@ -1524,10 +1550,43 @@ function adjust(e){
     if(dialog.open&&$('#hz'))$('#hz').textContent=v+' Hz';
   }
 }
+function cancelPress(){
+  if(!gesture)return;
+  pointerUp({pointerId:gesture.id,type:'pointercancel'});
+  // A release after switching back can still generate a click. Only a
+  // fresh pointerdown should allow a click through. Keys still work.
+  ignoreClickUntil=Infinity;
+}
+function releaseBench(){
+  cancelPress();
+  if(scene==='bench'&&(spinning||grip)){
+    stopSpin();stopGrip();
+    render(false,true);guide();
+  }
+}
+function leavePage(){
+  releaseBench();
+  if(scene==='bike')pauseBike();
+  if(scene==='bay')stopBay();
+  silence();
+}
 function attach(){
+  // CSS artwork pauses when the desk leaves the viewport. The console stays
+  // live so readings do not become stale while a child scrolls to them.
+  watchPicture($('#stage'));
+  protectSliders();
   document.addEventListener('pointerdown',pointerDown);
   document.addEventListener('pointerup',pointerUp);
   document.addEventListener('pointercancel',pointerUp);
+  document.addEventListener('lostpointercapture',e=>{
+    // Moving a part transfers capture to the stage. Only cancel when
+    // the control still responsible for the gesture loses it.
+    if(gesture?.id!==e.pointerId)return;
+    const carried=gesture.held||(gesture.type==='move'&&gesture.ghost);
+    const owner=carried?$('#stage'):gesture.target;
+    if(e.target===owner)cancelPress();
+  });
+  window.addEventListener('blur',releaseBench);
   document.addEventListener('pointermove',pointerMove);
   document.addEventListener('keydown',keyDown);
   document.addEventListener('keyup',keyUp);
@@ -1545,18 +1604,18 @@ function attach(){
   for(const id of ['#wires','#test-leads'])$(id).addEventListener('touchmove',e=>{if(['pull','probe'].includes(gesture?.type)&&e.cancelable)e.preventDefault()},{passive:false});
   document.addEventListener('click',handleClick);
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){silence();if(scene==='bike')bikeStop();if(scene==='bay')stopBay()}
+    if(document.hidden)leavePage();
     else audio();
     scheduleSimulation();
   });
-  window.addEventListener('pagehide',()=>{silence();if(scene==='bike')bikeStop();if(scene==='bay')stopBay()});
-  dialog.addEventListener('close',()=>{if(scene==='bike'&&!dialog.open)resumeBike()});
+  window.addEventListener('pagehide',leavePage);
+  dialog.addEventListener('close',()=>{if(scene==='bike'&&!dialog.open)resumeBike('reading')});
   dialog.addEventListener('click',e=>{
     if(e.target!==dialog)return;
     const b=dialog.getBoundingClientRect();
     if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeDialog();
   });
-  new ResizeObserver(redrawCircuit).observe($('#stage'));
+  new ResizeObserver(()=>redrawCircuit(true)).observe($('#stage'));
   const box=$('#toolbox');
   const fitBox=new ResizeObserver(()=>box.classList.toggle('scrollable',box.scrollHeight>box.clientHeight));
   fitBox.observe(box);
@@ -1576,9 +1635,9 @@ function init(){
 }
 
 
-import {buildBike,handleBike as bikeAction,stopBike as bikeStop,pauseBike,resumeBike} from './bike.js?v=throttle-20261231';
-import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=throttle-20261231';
-import {isLab,readBay} from './bay/simulation.js?v=throttle-20261231';
+import {buildBike,handleBike as bikeAction,stopBike as bikeStop,pauseBike,resumeBike} from './bike.js?v=visibility-20261231';
+import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=visibility-20261231';
+import {isLab,readBay} from './bay/simulation.js?v=visibility-20261231';
 function bikeLab(){
   buildBike(activeMission?activeMission.kit:profiles[player].bike,{
     save:settings=>{
@@ -1600,8 +1659,8 @@ function bayLab(labId){
   },labId);
 }
 
-import {lessons} from './lessons.js?v=throttle-20261231';
-import {bikeSettings} from './bike-model.js?v=throttle-20261231';
+import {lessons} from './lessons.js?v=visibility-20261231';
+import {bikeSettings} from './bike-model.js?v=visibility-20261231';
 
 let workBeforeMission=null;
 function challenges(){

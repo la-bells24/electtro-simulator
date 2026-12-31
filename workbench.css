@@ -564,6 +564,15 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
 }
 .holder:before{content:"";position:absolute;inset:-7px}
 .holder svg{width:80%;height:auto;flex:none}
+.try-hold .holder{
+  width:auto;height:clamp(27px,9.7cqw,35px);aspect-ratio:auto;gap:3px;padding:0 6px;
+  border-radius:16px;background:#ffcf58;color:#301b05;font:700 clamp(12px,5cqw,15px) var(--engraved)
+}
+.try-hold .holder:after{content:"Hold"}
+.try-hold .holder:before{inset:-6px -2px -4px -6px}
+.try-hold .holder svg{width:1.3em}
+@container (max-width:150px){.try-hold .holder svg{display:none}}
+.gripped [data-quantity=amps]{box-shadow:inset 0 0 0 2px #8ed9ff}
 .device:is(.working:not(.making),.gripped) .holder{display:flex}
 .device .holder[aria-pressed=true]{background:#ff7a1a;color:#fff;border-color:#fff3d0;transform:none}
 .holder:focus-visible{outline:3px solid #fff3b0;outline-offset:2px}

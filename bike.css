@@ -42,6 +42,9 @@
 #bike .terrain{margin:0;flex:1;max-width:470px}
 #bike .terrain button{font-size:clamp(13px,1.1vw,17px);padding:7px 9px}
 .track-buttons .primary{min-width:152px}
+.track-buttons .pause-key{width:117px;padding-inline:8px;gap:5px}
+.paused .pause-key{color:#fff;background:#0d6653;border-color:#0f4639}
+.paused .brake-key{opacity:.63}
 .stop{background:#b33212;color:#fff;box-shadow:0 3px #772707}
 .battery-flow{opacity:0}
 .driving .battery-flow{opacity:1;animation:battery 1s linear infinite}
@@ -63,6 +66,17 @@
  .bike-stats i svg{width:60%}
  #bike .terrain button{padding:7px 4px}
  .track-buttons .primary{min-width:131px;font-size:16px;padding:0 11px}
+}
+@media(min-width:686px) and (max-width:1199px){
+ .track-buttons{gap:6px;padding-inline:10px}
+ .track-buttons :is(.brake-key,.primary,.pause-key){font-size:15px;padding-inline:8px;gap:4px}
+ .track-buttons .pause-key{width:98px}
+ .track-buttons .primary.stop{min-width:107px}
+ #bike .terrain button{font-size:13px;padding-inline:2px;flex-basis:auto}
+}
+@media(min-width:881px) and (max-width:950px){
+ .track-buttons .primary.stop .icon{display:none}
+ .track-buttons .primary.stop{min-width:84px}
 }
 @media(max-height:760px) and (min-width:881px){
  #bike{min-height:590px;height:max(590px,calc(100dvh - var(--bar) - 2 * var(--space)))}
@@ -110,8 +124,8 @@
  .bike-track{height:clamp(313px,39dvh,450px)}
  .track-buttons{padding:7px 10px 12px;flex-wrap:wrap;gap:6px}
  #bike .terrain{max-width:none;flex:0 0 100%}#bike .terrain button{font-size:13px;padding:5px 3px;min-height:33px}
- .track-buttons .primary{height:37px;flex:1;font-size:16px}
- .track-buttons .brake-key{height:37px;min-height:0;flex:1;margin:0;font-size:16px}
+ .track-buttons :is(.primary,.brake-key,.pause-key){height:38px;min-height:0;min-width:0;flex:1;margin:0;font-size:15px;gap:4px;padding-inline:3px}
+ .track-buttons .primary.stop{flex:1.1}
  .bike-stats{padding:8px 0;min-height:61px}
  .bike-stats span{font-size:11px}.bike-stats strong{font-size:15px}
  .bike-stats i{width:27px;height:27px;flex:none}
@@ -119,6 +133,8 @@
  #bike-guide{gap:10px}#bike-guide .buddy{width:52px}
 }
 @media(max-width:379px){
+ .track-buttons :is(.primary,.brake-key,.pause-key){font-size:14px;gap:3px}
+ .track-buttons :is(.primary,.brake-key,.pause-key) .icon{width:15px}
  .bike-stats i,.kit-title .kit-icon{display:none}
  .kit-heading h2{font-size:16px;gap:4px}
  .kit-heading h2 .icon{display:none}
@@ -167,7 +183,7 @@
 }
 
 /* The parts of the bike picture you can grab. */
-.track-drawing{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.track-drawing{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .kit-icon{cursor:grab;touch-action:none}
 #bike-grips{stroke-linecap:round;stroke-linejoin:round}
 #bike-grips g{cursor:pointer}
@@ -180,7 +196,7 @@
 .hill-grip path{fill:none;stroke:#10406a;stroke-width:6}
 
 .brake-ring{opacity:0;pointer-events:none}
-.riding .brake-ring{opacity:1;pointer-events:auto}
+.riding:not(.paused) .brake-ring{opacity:1;pointer-events:auto}
 .brake-ring>circle{fill:transparent;stroke:#ffc928;stroke-width:6;stroke-dasharray:16 13}
 .braking .brake-ring>circle{stroke:#ff6a1a;stroke-width:9;stroke-dasharray:none}
 .palm circle{fill:#fffffff2;stroke:#ffb928;stroke-width:5}

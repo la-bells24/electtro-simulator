@@ -231,7 +231,7 @@
 }
 
 /* The parts of a picture you can grab. Sized to match the drawing exactly. */
-.bay-window {container-type:size;touch-action:pan-y}
+.bay-window {container-type:size;touch-action:pan-y pinch-zoom}
 .bay-grips {
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:min(100cqw,calc(100cqh * 900 / 420));aspect-ratio:900/420;
@@ -245,6 +245,7 @@
 }
 .bay-grip[data-move=tap],.bay-grip[data-move=hold] {cursor:pointer}
 .bay-grip[data-move=tap] {touch-action:manipulation}
+.bay-grip[data-move=x] {touch-action:pan-y pinch-zoom}
 .bay-grip.held {cursor:grabbing}
 .bay-grip i {
   position:absolute;left:calc(50% + var(--px,0%));top:calc(50% + var(--py,0%));width:32px;height:32px;margin:-16px;
