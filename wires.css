@@ -156,7 +156,7 @@
  .wire-choices button{font-size:14px}
  .wire-bottom button{font-size:13px}
 }
-.wire-cutaway{overflow:hidden;touch-action:pan-y}
+.wire-cutaway{overflow:hidden;touch-action:pan-y pinch-zoom}
 #wire-panel:not([data-state=broken]) .wire-cutaway{cursor:grab}
 #wire-panel:not([data-state=broken]) .wire-cutaway:active{cursor:grabbing;transform:none}
 #wire-panel.pulling .clamp-tip{transform:translateX(var(--shift));transition:none}

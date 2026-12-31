@@ -1,17 +1,17 @@
-import {icon, buddy} from './icons.js?v=throttle-20261231';
-import {story, chapters, chapterById} from './bay/story.js?v=throttle-20261231';
-import {models, trial, advance, nextLab} from './bay/simulation.js?v=throttle-20261231';
-import {readKit, startingKit} from './bay/controls.js?v=throttle-20261231';
-import {artwork, storyArt, painter, paintPreview, cover} from './bay/art.js?v=throttle-20261231';
-import {touchLayer} from './bay/touch.js?v=throttle-20261231';
+import {icon, buddy} from './icons.js?v=visibility-20261231';
+import {story, chapters, chapterById} from './bay/story.js?v=visibility-20261231';
+import {models, trial, advance, nextLab} from './bay/simulation.js?v=visibility-20261231';
+import {readKit, startingKit} from './bay/controls.js?v=visibility-20261231';
+import {artwork, storyArt, painter, paintPreview, cover} from './bay/art.js?v=visibility-20261231';
+import {touchLayer} from './bay/touch.js?v=visibility-20261231';
 
-import {flyPrize} from './feel.js?v=throttle-20261231';
+import {flyPrize, watchPicture} from './feel.js?v=visibility-20261231';
 
 const root = document.getElementById('bay');
 const $ = selector => root.querySelector(selector);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 let book, actions, chapter, model, kit, state, draw, touch;
-let running = false, frame = 0, last = 0, painted = 0;
+let running = false, inView = true, frame = 0, last = 0, painted = 0, viewObserver = null;
 const pageOf = c => chapters.indexOf(c) + 1;
 const done = c => book.completed.includes(c.id);
 const chapterCount = chapters.length;
@@ -169,6 +169,17 @@ function lab() {
     </div>
   </article>`;
   draw = painter($('.bay-window'),chapter.id);
+  viewObserver = watchPicture($('.bay-window'), visible => {
+    inView = visible;
+    if (!running) return;
+    if (visible) {
+      last = performance.now();
+      frame = requestAnimationFrame(update);
+    } else {
+      cancelAnimationFrame(frame);
+      actions.silence();
+    }
+  });
   touch = touchLayer($('.bay-window'),{
     id: chapter.id, controls: model.controls,
     kit: () => kit, state: () => state, running: () => running,
@@ -240,7 +251,8 @@ function showSignal(readings) {
   }
   const lock = !running || !readings.visible || sent.length >= 3;
   for (const button of root.querySelectorAll('[data-signal]')) {
-    button.disabled = button.dataset.signal==='clear' ? state.done || !sent.length : lock;
+    const disabled = button.dataset.signal==='clear' ? state.done || !sent.length : lock;
+    if (button.disabled !== disabled) button.disabled = disabled;
   }
 }
 
@@ -249,12 +261,12 @@ function setText(node, text) {
 }
 function paint() {
   const readings = model.read(kit,state);
-  if (running && chapter.id==='radio') {
+  if (inView && running && chapter.id==='radio') {
     const hiss = readings.clipped ? 1 : Math.min(1,readings.noise/(readings.signal+0.01));
     const t = state.lock;
     actions.signal(hiss,readings.clear && (t<0.42 || (t>=0.68 && t<1.1) || (t>=1.36 && t<2.51)));
   }
-  if (running && model.flashes) actions.signal(null,state.remaining>0 || state.held);
+  if (inView && running && model.flashes) actions.signal(null,state.remaining>0 || state.held);
   const panel = model.panel(state,kit,readings);
   if (model.flashes && !running && readings.visible) {
     panel.tip = state.time ? 'Tap Resume to send your flashes.' : 'The beam is on target! Tap Power on to send your flashes.';
@@ -263,7 +275,8 @@ function paint() {
   touch.place();
   setText($('#bay-label'),panel.label);
   setText($('#bay-value'),panel.value);
-  $('progress').value = panel.progress;
+  const progress = $('progress');
+  if (progress.value !== panel.progress) progress.value = panel.progress;
   root.querySelectorAll('.bay-meters strong').forEach((el,i)=>setText(el,panel.stats[i]));
   if (model.flashes) showSignal(readings);
   if (chapter.id === 'drone') setText($('.bay-hover-note'),panel.note);
@@ -271,7 +284,7 @@ function paint() {
 }
 
 function update(time) {
-  if (!running) return;
+  if (!running || !inView) return;
   const dt = Math.max(0, Math.min(0.1,(time-last)/1000));
   last = time;
   touch.steer();
@@ -325,7 +338,7 @@ function run(scroll = true) {
   painted = 0;
   controlsStatus();
   paint();
-  frame = requestAnimationFrame(update);
+  if (inView) frame = requestAnimationFrame(update);
   if (!scroll) return; // Never move the picture under a finger.
   // On short phones, keep the picture and lever in view after fitting parts.
   const main = $('.bay-main');
@@ -360,6 +373,9 @@ function learn() {
 }
 
 export function buildBay(progress, api, id) {
+  viewObserver?.disconnect();
+  viewObserver = null;
+  inView = true;
   stopBay();
   actions = api;
   book = progress;
@@ -370,6 +386,7 @@ export function buildBay(progress, api, id) {
   } else {
     model = state = draw = kit = touch = null;
     hub();
+    viewObserver = watchPicture($('.bay-hero-pic'));
   }
   $('h2').focus({preventScroll:true});
 }

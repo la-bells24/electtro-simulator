@@ -1,10 +1,10 @@
-import {at, duck, edge, gleam, lightDefs, many, pip, rocks, sky, tower} from './scenery.js?v=throttle-20261231';
-import {energyArt} from './energy-art.js?v=throttle-20261231';
-import {harborArt} from './harbor-art.js?v=throttle-20261231';
-import {towerArt} from './tower-art.js?v=throttle-20261231';
-import {pierScene, letterScene} from './book-art.js?v=throttle-20261231';
-import {models, trial} from './simulation.js?v=throttle-20261231';
-import {readKit} from './controls.js?v=throttle-20261231';
+import {at, duck, edge, gleam, lightDefs, many, pip, rocks, sky, tower} from './scenery.js?v=visibility-20261231';
+import {energyArt} from './energy-art.js?v=visibility-20261231';
+import {harborArt} from './harbor-art.js?v=visibility-20261231';
+import {towerArt} from './tower-art.js?v=visibility-20261231';
+import {pierScene, letterScene} from './book-art.js?v=visibility-20261231';
+import {models, trial} from './simulation.js?v=visibility-20261231';
+import {readKit} from './controls.js?v=visibility-20261231';
 
 const scenes = {...energyArt, ...harborArt, ...towerArt};
 
@@ -27,19 +27,20 @@ export function storyArt(kind = 'opening') {
 export function painter(root, id) {
   const bits = {};
   for (const node of root.querySelectorAll('[data-bit]')) bits[node.dataset.bit] = node;
-  function set(name, attribute, value) {
-    const node = bits[name];
+  function write(node, attribute, value) {
     if (attribute === 'textContent') {
       if (node.textContent !== String(value)) node.textContent = value;
     } else if (node.getAttribute(attribute) !== String(value)) node.setAttribute(attribute, value);
   }
+  const set = (name, attribute, value) => write(bits[name],attribute,value);
   const bars = root.querySelectorAll('[data-bar]');
   const blades = root.querySelectorAll('[data-blade]');
   set.bars = level => {
-    for (const bar of bars) bar.setAttribute('fill',level > +bar.dataset.bar/5 ? '#62ffae' : '#426583');
+    for (const bar of bars) write(bar,'fill',level > +bar.dataset.bar/5 ? '#62ffae' : '#426583');
   };
   set.blades = (width, angle) => {
-    for (const blade of blades) blade.setAttribute('transform', angle == null ? `scale(${width} 1)` : `rotate(${angle}) scale(${width})`);
+    const transform = angle == null ? `scale(${width} 1)` : `rotate(${angle}) scale(${width})`;
+    for (const blade of blades) write(blade,'transform',transform);
   };
   return (kit, state, readings, reduce = false) =>
     scenes[id].paint(set, kit, state, readings, reduce ? 0 : state.time, reduce);

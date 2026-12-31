@@ -1,7 +1,7 @@
 // Real fingers for the Story Lab pictures. This layer sits exactly on top of
 // the drawing. The labelled buttons do the same jobs, so it stays silent for
 // screen readers and out of the way of the keyboard.
-import {grips, snap, wording} from './grips.js?v=throttle-20261231';
+import {grips, snap, wording} from './grips.js?v=visibility-20261231';
 
 const badges = {
   tap: '<circle cx="12" cy="12" r="3.6" fill="currentColor"/><circle cx="12" cy="12" r="8.6" opacity=".55"/>',
@@ -85,7 +85,7 @@ export function touchLayer(windowNode, lab) {
       const [x,y] = hold.grip.anchor(kit,state);
       if (Math.hypot(hold.goal[0]-x,hold.goal[1]-y) > 24) path = `M${x} ${y}L${hold.goal}`;
     }
-    rope.setAttribute('d',path);
+    if (rope.getAttribute('d') !== path) rope.setAttribute('d',path);
   }
 
   // Lead a crane, drone or winch. It chases the finger with its own motor.
@@ -140,7 +140,7 @@ export function touchLayer(windowNode, lab) {
     look = null;
     hold = {grip, node, from, id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, moved: false};
     node.setPointerCapture(e.pointerId);
-    e.preventDefault();
+    if (e.pointerType !== 'touch') e.preventDefault();
     if (grip.hold) {
       begin();
       if (hold) { lab.state().held = true; lab.paint(); }
@@ -155,11 +155,19 @@ export function touchLayer(windowNode, lab) {
   layer.addEventListener('pointermove', e => {
     if (!hold || e.pointerId !== hold.id || hold.grip.hold) return;
     if (!hold.moved) {
-      if (Math.hypot(e.clientX-hold.x,e.clientY-hold.y) < 5) return;
+      const dx = e.clientX-hold.x, dy = e.clientY-hold.y;
+      if (Math.hypot(dx,dy) < 5) return;
       if (!hold.move && !hold.offset && !hold.grip.spin) return;
+      // A vertical swipe on a horizontal handle scrolls the page. The
+      // browser sends a few moves before pointercancel, so decide first.
+      if (e.pointerType === 'touch' && hold.grip.icon === 'x' && Math.abs(dy) > Math.abs(dx)) {
+        letGo();
+        return;
+      }
       begin();
       if (!hold) return;
     }
+    if (e.pointerType === 'touch' && e.cancelable) e.preventDefault();
     const {grip} = hold, p = point(e);
     if (grip.spin) spin(e);
     else if (hold.offset) {

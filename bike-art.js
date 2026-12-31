@@ -1,4 +1,4 @@
-import {gripMarks} from './bike-touch.js?v=throttle-20261231';
+import {gripMarks} from './bike-touch.js?v=visibility-20261231';
 // The wheel centers, crank, pedals and the road are all in one coordinate
 // system. The rider's two knees follow the crank using two rigid links.
 const many=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
@@ -132,10 +132,16 @@ const stopBox=`<g id="stop-box" visibility="hidden">
   ${many(5,i=>`<path d="M${578+i*27} 464l18-46" stroke="#fff7d0" stroke-width="7"/>`)}
   ${post(565+3*metre,'STOP')}${post(565-10*metre,'10 m')}${post(565-20*metre,'20 m')}
 </g>`;
+function moveMarker(id,x){
+  const marker=document.getElementById(id);
+  const visibility=x==null?'hidden':'visible';
+  if(marker.getAttribute('visibility')!==visibility)marker.setAttribute('visibility',visibility);
+  if(x==null)return;
+  const transform=`translate(${x} 0)`;
+  if(marker.getAttribute('transform')!==transform)marker.setAttribute('transform',transform);
+}
 export function placeStopBox(away){
-  const box=document.getElementById('stop-box'),near=away!=null&&Math.abs(away)<34;
-  box.setAttribute('visibility',near?'visible':'hidden');
-  if(near)box.setAttribute('transform',`translate(${away*metre} 0)`);
+  moveMarker('stop-box',away!=null&&Math.abs(away)<34?away*metre:null);
 }
 // Start a fresh stretch of road when the lever drops to zero. Each mark
 // passes under the front wheel one meter before the next one.
@@ -161,9 +167,7 @@ function coastFinish(metres){
   </g>`;
 }
 export function placeFinish(away){
-  const line=document.getElementById('coast-finish');
-  line.setAttribute('visibility',away==null?'hidden':'visible');
-  if(away!=null)line.setAttribute('transform',`translate(${565+away*metre} 0)`);
+  moveMarker('coast-finish',away==null?null:565+away*metre);
 }
 export function landscape(coastMetres){
   const mountains=`<path fill="#9ccdef" d="M-1 248 122 128l47 49 72-44 57 59 79-44 105 102 147-111 35 34 82-82 95 157v170H-1Z"/>
@@ -202,10 +206,34 @@ export function landscape(coastMetres){
   </svg>`;
 }
 
-export function animatePosition(distance,grade,motorized,crank){
-  const spin=distance*180/(.31*Math.PI);
-  document.querySelectorAll('.wheel-spokes').forEach(el=>el.setAttribute('transform','rotate('+spin%360+')'));
-  const angle=motorized?.65:crank;
+// The legs stay still on electric rides. Cache changes per picture so even
+// on a fast display the bike only repaints what actually moved.
+export function bikePainter(svg){
+  const wheels=svg.querySelectorAll('.wheel-spokes');
+  const planes=svg.querySelectorAll('#bike-tilt,#incline');
+  const layers=[['clouds',.65],['mountains',2.6],['trees',12],['near',23],['pavement',metre]]
+    .map(([id,ratio])=>[svg.querySelector('#'+id),ratio]);
+  let lastDistance,lastGrade,lastAngle;
+  return (distance,grade,motorized,crank)=>{
+    if(distance!==lastDistance){
+      lastDistance=distance;
+      const spin=distance*180/(.31*Math.PI);
+      for(const wheel of wheels)wheel.setAttribute('transform','rotate('+spin%360+')');
+      for(const [layer,ratio] of layers)layer.setAttribute('transform',`translate(${-(distance*ratio)%840} 0)`);
+    }
+    if(grade!==lastGrade){
+      lastGrade=grade;
+      const hill=-Math.atan(grade/100)*180/Math.PI;
+      for(const plane of planes)plane.setAttribute('transform',`rotate(${hill} 420 438)`);
+    }
+    const angle=motorized?.65:crank;
+    if(angle!==lastAngle){
+      lastAngle=angle;
+      poseRider(angle);
+    }
+  };
+}
+function poseRider(angle){
   const dx=Math.cos(angle)*34,dy=Math.sin(angle)*34;
   const footpath=[];
   for(const side of ['back','front']){
@@ -225,9 +253,4 @@ export function animatePosition(distance,grade,motorized,crank){
   }
   document.getElementById('pedal-crank').setAttribute('d',`M${411-dx} ${352-dy}l${2*dx} ${2*dy}`);
   document.getElementById('pedal-foot').setAttribute('d',footpath.join(' '));
-  const hill=-Math.atan(grade/100)*180/Math.PI;
-  for(const id of ['bike-tilt','incline'])document.getElementById(id).setAttribute('transform',`rotate(${hill} 420 438)`);
-  for(const [id,ratio] of [['clouds',.65],['mountains',2.6],['trees',12],['near',23],['pavement',48]]){
-    document.getElementById(id).setAttribute('transform',`translate(${-(distance*ratio)%840} 0)`);
-  }
 }

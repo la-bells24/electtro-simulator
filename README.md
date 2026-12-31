@@ -21,6 +21,8 @@ Everything on the desk can be handled directly with a finger or a mouse.
 
 The buttons and keyboard controls do the same jobs.
 
+Switching tabs releases anything you are holding on the desk, including the **+** and **−** voltage buttons. A part you were carrying stays where you picked it up.
+
 ## Make your own electricity
 
 1. Turn the supply off. A yellow ring appears around the desk fan.
@@ -41,8 +43,8 @@ This works with the desk fan, turbo fan and both motors. A tap or the Enter key 
 
 Press a spinning fan or motor and keep holding, or hold the hand tag beside it. The ring fills as you squeeze harder.
 
-1. Hold the fan in the starter circuit. It slows down, and its current climbs from 0.25 A to 1 A.
-2. Tap **Series** and hold it again. Now the bulb gets brighter, because the extra current flows through both parts.
+1. Press **Hold** on the starter fan and keep pressing. The fan slows down. Its blue reading climbs from 0.25 A to 1 A. The bulb stays just as bright because it has its own path.
+2. Tap **Series** and hold the fan again. Now the bulb gets brighter, because the extra current flows through both parts.
 3. Let go and the fan speeds up again.
 
 The hand tag also works by holding Enter or Space. Never stop a real fan with your hand. Try **Hold that fan!** in Challenges.
@@ -92,15 +94,17 @@ Choose [Story Labs](https://la-bells24.github.io/electtro-simulator/#story) and 
 | 8. [Drone Lab](https://la-bells24.github.io/electtro-simulator/#story/drone) | Fly a spare lamp up to the balcony and hover long enough to deliver it. |
 | 9. [Lighthouse Lab](https://la-bells24.github.io/electtro-simulator/#story/lighthouse) | Focus the lens, aim the beam at Pip and send Sparky’s signal. |
 
-Grab the marked parts of each picture: push the clouds, turn the dials, pull the hook across and fly the drone. The first move starts the machine. The buttons and sliders show the same settings and work too.
+Grab the marked parts of each picture. Push the clouds, turn the dials, pull the hook across and fly the drone. The first move starts the machine. The buttons and sliders show the same settings and work too. On a phone, you can swipe up or down over a sideways handle or slider to scroll without changing it.
 
 Change the controls as you play. Tap a setting’s name for a quick explanation, **Hint** for a working setup, or the three live readings for **How it works**. Reading pauses a running machine. **Resume** continues from the same point. **Reset** gives you the original setup and keeps your lanterns.
+
+If you scroll a running picture off-screen, the machine and its sounds pause until the picture comes back. If you tap **Pause** or switch tabs, tap **Resume** to continue.
 
 Each solved chapter lights one lantern. Open the **Storybook** to read it again. Light all nine to open the last letter. **Continue** takes you to the first unfinished lab. Each player keeps their own lanterns and machine settings in this browser. Returning starts a fresh attempt with the chosen equipment. Challenge stars are separate.
 
 ## Find a loose connection
 
-1. Tap **Try it** under the starter circuit. The loose wire feeds the big bulb. Watch the bulb change while the desk fan keeps spinning.
+1. Tap **Fix a wire** under the starter circuit. The loose wire feeds the big bulb. Watch the bulb change while the desk fan keeps spinning.
 2. Drag the wire left inside the picture of the screw. The green line shows the current. The meter also shows how much voltage is lost and how much power becomes heat in the wire.
 3. Leave the wire halfway out. Tap **Wiggle** to make or break contact for a moment. Push the wire back in or tap **Tighten**. The lamp now draws a steady 0.5 A.
 4. On the workbench, tap the supply’s black terminal and choose **Unplug**. Both parts stop because they share this wire. Tap **Plug in** to restore the path.
@@ -130,8 +134,9 @@ Try the same two **small** bulbs in series at 12 V on the workbench. Each gets 6
 3. Try [Quiet wheels](https://la-bells24.github.io/electtro-simulator/#coast). Reach 12 km/h, pull down to 0% and glide for 12 meters to the checkered flag. Braking or adding power starts the count again. With reduced motion, follow the distance under the speedometer.
 4. In [Steady rider](https://la-bells24.github.io/electtro-simulator/#pace), stay at 13–16 km/h for two seconds, then 22–27 km/h for two seconds. The green bar fills while you are on target. Try 50% power, then 75%. If you miss the second target, you keep the first one.
 5. Hold the front wheel or **Brake** to slow down. You can also hold Enter or Space on the button. Let go to return to your lever setting. Try [Stop in the box](https://la-bells24.github.io/electtro-simulator/#stop-line) to see how much room you need.
+6. Tap **Pause** to keep your speed, distance and challenge progress. Tap **Resume** to continue. Switching tabs also pauses the ride until you tap **Resume**. Scrolling the bike off-screen pauses it until it comes back into view.
 
-Reading a hint or a part description pauses the ride. Close it to keep going. Stopping the ride resets the lever. Challenge bikes are separate from your own bike.
+Reading a hint or a part description pauses a moving bike. Closing it continues the ride unless you had already paused. **Stop ride** ends the ride and resets the lever. Challenge bikes are separate from your own bike.
 
 ## Explore
 
@@ -171,5 +176,7 @@ Distances, times and battery sizes are chosen for short experiments. Each chapte
 The site runs directly from static files. Run `npm start` with Python 3 installed, then open <http://127.0.0.1:4173/>.
 
 Run `npm test` with a current Node.js release for the circuit, bike, challenge and Story Lab checks. With Playwright and Chromium available, run `npm run test:browser` while the local server is running. Run `node tests/bay.cjs` for just the nine-lab playthrough, `node tests/touch.cjs` to play its pictures by hand (`LABS=boat,drone` picks some), or `node tests/hands.cjs` to handle the workbench and bike. The play and hands suites each run in two halves side by side, and `PART` picks one. Set `URL` to test a published page or `SIZES=320x568,1024x768` to check other screen sizes.
+
+`node tests/visibility.cjs` uses a short phone in landscape to check touch scrolling, off-screen pauses, reduced motion, sound and resuming a challenge. It runs as part of `npm run test:browser`.
 
 GitHub Pages publishes the root of the `main` branch of [la-bells24/electtro-simulator](https://github.com/la-bells24/electtro-simulator).

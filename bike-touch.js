@@ -1,4 +1,4 @@
-import {icon} from './icons.js?v=throttle-20261231';
+import {icon} from './icons.js?v=visibility-20261231';
 // Everything you can grab in the bike picture: the kit parts, the pedals, the
 // front wheel and the road. Positions use the drawing's own coordinates, which tilt with it.
 const spots={
@@ -96,7 +96,7 @@ export function bikeTouch(root,{art,get,fit,remove,next,crank,road,brake}){
   function up(e){
     if(!held||e.pointerId!==held.pointer)return;
     const {id,fromKit,moved,fitted,ghost}=held;
-    const cancelled=e.type==='pointercancel';
+    const cancelled=e.type!=='pointerup';
     held=null;ghost?.remove();
     track.classList.remove('fitting','held-'+id,'lifted-'+id);delete track.dataset.fitting;
     if(id==='crank'){crank.release(moved);return}
@@ -114,6 +114,7 @@ export function bikeTouch(root,{art,get,fit,remove,next,crank,road,brake}){
     node.addEventListener('pointermove',move);
     node.addEventListener('pointerup',up);
     node.addEventListener('pointercancel',up);
+    node.addEventListener('lostpointercapture',up);
     // Hold the page still during a drag. A swipe elsewhere still scrolls.
     node.addEventListener('touchstart',e=>{if(held&&e.cancelable)e.preventDefault()},{passive:false});
   }

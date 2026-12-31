@@ -183,7 +183,17 @@ async function run(browser,size){
     assert.equal(await page.locator('.device.working').count(),0);
     await check('#wire-drop','12 V');
     await out();
-    await direct('detective');
+    await click('nav [data-action=challenges]');
+    // The meter takes a different amount of space than the three dials.
+    // The first layout must leave the wire and a focused terminal in place.
+    const stable=await page.evaluate(async()=>{
+      document.querySelector('.challenge[data-id=detective]').click();
+      const wire=document.querySelector('.wire-hit'),pin=document.querySelector('[data-test-pin="2"]');
+      pin.focus({preventScroll:true});
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      return wire.isConnected&&document.activeElement===pin;
+    });
+    assert.ok(stable,'opening the meter must keep the first wire and terminal targets');
     let broken=null;
     for(let round=0;round<2;round++){
       const results=[];

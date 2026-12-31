@@ -1,6 +1,6 @@
-import {bench} from './circuit.js?v=throttle-20261231';
-import {attached} from './bike-model.js?v=throttle-20261231';
-import {setLead,turnPart} from './leads.js?v=throttle-20261231';
+import {bench} from './circuit.js?v=visibility-20261231';
+import {attached} from './bike-model.js?v=visibility-20261231';
+import {setLead,turnPart} from './leads.js?v=visibility-20261231';
 
 const count=(c,r,kind,target)=>c.loads.filter((p,i)=>p.kind===kind&&r.parts[i].running&&
   (target===undefined||Math.abs(r.parts[i].volts-target)<.01)).length;

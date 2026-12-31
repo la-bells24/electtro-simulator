@@ -44,6 +44,7 @@ main{padding-block:var(--space)}
 .working .cone{transform-origin:100px 82px;animation:pump .23s ease-in-out infinite alternate}
 .working .soundwaves{animation:breeze .5s ease-in-out infinite alternate;transform-origin:100px 80px}
 .working .flash{animation:pulse 1.4s ease-in-out infinite}
+.out-of-view *{animation-play-state:paused!important}
 @keyframes rotate{to{transform:rotate(1turn)}}
 @keyframes pump{to{transform:scale(.86)}}
 @keyframes breeze{0%{opacity:.55;transform:translateY(4px)}100%{opacity:1;transform:translateY(-2px)}}
@@ -126,7 +127,7 @@ ol{padding-left:1.4em}ol li{margin-block:7px}ol li::marker{color:var(--accent);f
 .profiles span{justify-content:center;gap:4px}
 .profiles .star{width:18px}.profiles button:nth-of-type(2) .buddy{filter:hue-rotate(-62deg)}.profiles button:nth-of-type(3) .buddy{filter:hue-rotate(190deg)}.profiles button:nth-of-type(4) .buddy{filter:hue-rotate(75deg)}
 .voltage-panel output{display:block;width:fit-content;margin:0 auto 12px;color:#ffb32e;background:#251a12;padding:3px 18px;border-radius:7px;box-shadow:inset 0 2px 3px #0c0603,0 1px #fff;font:600 35px/1.2 var(--round)}
-.range{width:100%;margin:0;height:32px;cursor:pointer;accent-color:#bd4f06;touch-action:none}
+.range{width:100%;margin:0;height:32px;cursor:pointer;accent-color:#bd4f06;touch-action:pan-y pinch-zoom}
 .limits{font-size:13px;color:var(--soft)}
 #voltage-status{margin-top:16px;color:#076b4c;font-size:15px}
 #voltage-status.alert{color:#b34100}
