@@ -564,6 +564,13 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
 }
 .holder:before{content:"";position:absolute;inset:-7px}
 .holder svg{width:80%;height:auto;flex:none}
+/* Point to the other wiring, then bring the Hold tag back for that turn. */
+.modes .try-mode{position:relative;background:#ffdf8b}
+.modes .try-mode:after{
+  content:"";position:absolute;left:50%;top:calc(100% + 4px);translate:-50% 0;
+  border-inline:7px solid transparent;border-bottom:8px solid #ffcf58;
+  filter:drop-shadow(0 1px 2px #180c06);pointer-events:none
+}
 .try-hold .holder{
   width:auto;height:clamp(27px,9.7cqw,35px);aspect-ratio:auto;gap:3px;padding:0 6px;
   border-radius:16px;background:#ffcf58;color:#301b05;font:700 clamp(12px,5cqw,15px) var(--engraved)
@@ -572,6 +579,13 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
 .try-hold .holder:before{inset:-6px -2px -4px -6px}
 .try-hold .holder svg{width:1.3em}
 @container (max-width:150px){.try-hold .holder svg{display:none}}
+.release-fan [data-part=fan]:has(.holder[aria-pressed=true]):after{
+  content:"Let go";position:absolute;top:1%;left:50%;translate:-50% 0;z-index:1;
+  color:#231509;background:#ffdf8b;border-radius:.65em;border:1px solid #51331a;
+  padding:.24em .42em;white-space:nowrap;font:700 clamp(11px,7cqw,20px)/1.1 var(--engraved);
+  box-shadow:0 2px 4px #160c0699;pointer-events:none
+}
+.release-fan [data-part=lamp] [data-quantity=volts]{box-shadow:inset 0 0 0 2px #ffc359}
 .gripped [data-quantity=amps]{box-shadow:inset 0 0 0 2px #8ed9ff}
 .device:is(.working:not(.making),.gripped) .holder{display:flex}
 .device .holder[aria-pressed=true]{background:#ff7a1a;color:#fff;border-color:#fff3d0;transform:none}
@@ -721,6 +735,12 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
   box-shadow:inset 0 0 0 2px #422714,0 2px 1px #200e05,0 4px 5px #200e057d;
   border:clamp(2px,1.4cqw,4px) solid #ffe1a5;
 }
+/* Keep Pip clear of the red lead. Small bulbs have more space on the
+   left, away from the remove button and the negative terminal. */
+.device .pip-key[data-action=mission]{left:88%;top:35%;width:clamp(44px,25cqw,84px)}
+@container (width < 150px){
+  .device .pip-key[data-action=mission]{left:calc(50% - clamp(43px,13vw,52px));top:15%}
+}
 .pip-key b{
   position:absolute;bottom:-.55em;line-height:1.1;padding:1px 5px;color:#fff6e0;background:#2d2117;
   font:700 clamp(10px,6.3cqw,15px)/1.1 var(--engraved);border-radius:.55em;border:1px solid #dfbb7d
@@ -752,13 +772,14 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
   .catch-track{width:3.3em;height:.55em}
   .device .pip-key{left:21%;top:-17%;width:34px}
 }
-/* A shorter clue must not move the next tap under a child's finger. */
-#guide:has(.signal-task) .bubble{min-height:54px}
+/* Keep the fan and dial still when a turn changes the tip, including
+   the short zero-volts message. The two button games need the same space. */
+#guide .bubble:is(:not(.task),.signal-task){min-height:54px}
 @media(max-width:920px) and (min-width:731px){
-  #guide:has(.signal-task) .bubble{min-height:70px}
+  #guide .bubble:is(:not(.task),.signal-task){min-height:70px}
 }
 @media(max-width:370px){
-  #guide:has(.signal-task) .bubble{min-height:65px}
+  #guide .bubble:is(:not(.task),.signal-task){min-height:65px}
 }
 .desk:has(>#guide){flex-basis:auto;min-height:min-content}
 .desk>#guide{
