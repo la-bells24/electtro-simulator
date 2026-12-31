@@ -99,7 +99,7 @@ async function check(browser) {
     assert.equal(await el('.release-fan,.try-mode,.pip-key').count(),0,'an interrupted squeeze does not finish a trial');
     console.log('Interrupted voltage hold, late release and fan grip passed');
     const squeeze=async (amps,volts)=>{
-      if(!await el('.try-hold .holder:focus').count())await el('.try-hold .holder').focus();
+      await el('.try-hold .holder').focus();
       await page.keyboard.down('Space');
       await el('#stage.release-fan').waitFor();
       assert.equal(await el('[data-part=fan]').evaluate(n=>getComputedStyle(n,'::after').content),'"Let go"');

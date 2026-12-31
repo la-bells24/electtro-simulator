@@ -194,13 +194,17 @@ async function check(browser, size, half) {
       const fanItem = '.device[data-part=fan] .item', amps = async () => parseFloat(await page.locator('.device[data-part=fan] [data-quantity=amps]').textContent());
       const says = (part,value) => page.waitForFunction(([k,v])=>document.querySelector('.device[data-part='+k+'] [data-quantity=amps]').textContent===v,[part,value],{timeout:4000});
       await page.waitForTimeout(320);
-      await down(...await middle(fanItem));
+      const fanStart=await middle(fanItem);
+      await down(...fanStart);
       await says('fan','1 A');
       assert.equal(await page.locator('.device.gripped[data-part=fan]').count(),1);
       assert.match(await page.locator('#guide').innerText(),/Let go.*stayed at 12 V/);
+      assert.deepEqual(await middle(fanItem),fanStart,'the fan stays under the finger when the tip changes');
       await snap('hold');
       await up();
       await says('fan','0.25 A');
+      await page.locator('[data-mode=series].try-mode').waitFor();
+      assert.deepEqual(await middle(fanItem),fanStart,'the next step keeps the fan in place');
       assert.equal(await page.locator('.device .item[aria-pressed=false]').count(),0,'holding is not a tap');
       // Its hand tag does the same with a finger or a key.
       await page.waitForTimeout(320);

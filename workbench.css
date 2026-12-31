@@ -773,12 +773,12 @@ main.shell:has(#bench:not([hidden])){padding:0;width:min(100%,2240px)}
   .device .pip-key{left:21%;top:-17%;width:34px}
 }
 /* A shorter clue must not move the next tap under a child's finger. */
-#guide:has(.signal-task) .bubble{min-height:54px}
+#guide :is(.fan-tip,.signal-task){min-height:54px}
 @media(max-width:920px) and (min-width:731px){
-  #guide:has(.signal-task) .bubble{min-height:70px}
+  #guide :is(.fan-tip,.signal-task){min-height:70px}
 }
 @media(max-width:370px){
-  #guide:has(.signal-task) .bubble{min-height:65px}
+  #guide :is(.fan-tip,.signal-task){min-height:65px}
 }
 .desk:has(>#guide){flex-basis:auto;min-height:min-content}
 .desk>#guide{
