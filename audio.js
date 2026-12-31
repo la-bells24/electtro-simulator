@@ -1,6 +1,6 @@
 // The speakers have built-in signal generators. These are continuous physical
 // sound effects. Start on a user gesture and ramp gains to avoid clicks.
-import {PARTS} from './circuit.js?v=visibility-20261231';
+import {PARTS} from './circuit.js?v=signal-20261231';
 
 let context=null, master=null;
 const active=new Map();
@@ -101,6 +101,9 @@ export function playSignal(level,flashing){
     tone.on=flashing;
     tone.gain.gain.setTargetAtTime(flashing ? .17 : 0,t,.009);
   }
+}
+export function stopSignal(){
+  if(active.has('signal'))stop(context.currentTime,'signal');
 }
 
 // Fans whoosh and motors hum, higher as they speed up. The sound is clear

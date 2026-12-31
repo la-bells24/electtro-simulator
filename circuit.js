@@ -1,6 +1,6 @@
-import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=visibility-20261231';
-import {hoistSettings,liftSpeed,parked} from './hoist.js?v=visibility-20261231';
-export {plus,minus,connections,removePart} from './leads.js?v=visibility-20261231';
+import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=signal-20261231';
+import {hoistSettings,liftSpeed,parked} from './hoist.js?v=signal-20261231';
+export {plus,minus,connections,removePart} from './leads.js?v=signal-20261231';
 
 // Steady-state DC equivalents. Each part's resistance is chosen to match its
 // nameplate current. See README for the model's limits.
@@ -36,12 +36,15 @@ export const PARTS = {
   resistor: { name: 'Resistor', type: 'resistor', volts: 48, ohms: 24,
     fact: 'A resistor limits current. Put it in series with a lamp, then change its resistance to dim the lamp.' },
   toggle: { name: 'Switch', type: 'switch', volts: 48,
-    fact: 'Closing a switch joins its two ends. In series this can turn the whole loop on or off.' }
+    fact: 'Closing a switch joins its two ends. In series this can turn the whole loop on or off.' },
+  push: { name: 'Button', type: 'switch', volts: 48,
+    fact: 'Press the red cap to join the two metal contacts. Let go and the spring opens the gap again. Try it in series with a bulb or a buzzer.' }
 };
 export const MAX_PARTS = 4;
 export const MODES = ['parallel', 'series', 'wire'];
 export const clamp = (n,lo,hi) => Math.max(lo,Math.min(n,hi));
-export const part = kind => ({ kind, on: kind !== 'toggle', ...(kind==='lift'&&hoistSettings()) });
+export const isSwitch = kind => PARTS[kind]?.type==='switch';
+export const part = kind => ({ kind, on: !isSwitch(kind), ...(kind==='lift'&&hoistSettings()) });
 export const canBurn = kind => ['bulb','lamp','led'].includes(kind);
 // Fans and motors can also be turned by hand to make electricity, or held back.
 export const canSpin = kind => ['fan','turbo','motor','engine'].includes(kind);
@@ -55,6 +58,13 @@ export function bench(kinds = ['lamp','fan'], voltage = 12, wiring = 'parallel',
 }
 export const resistance = load => load.ohms || PARTS[load.kind].ohms;
 
+// A finger is part of the experiment, never part of the saved circuit.
+// Both the supply and the continuity tester see the same temporary contact.
+function pressedBoard(board, press){
+  if(board.loads[press]?.kind!=='push')return board;
+  return {...board,loads:board.loads.map((p,i)=>i===press?{...p,on:true}:p)};
+}
+
 // Collapse ideal wires and closed switches into equipotential nodes. For
 // connectivity checks, also trace all intact cables or the entire circuit.
 function network(circuit,leads,mode='ideal') {
@@ -65,7 +75,7 @@ function network(circuit,leads,mode='ideal') {
   };
   for(const {a,b,ohms,open} of leads)if(!open&&(mode!=='ideal'||!ohms))join(a,b);
   circuit.loads.forEach((p,i)=>{
-    if(conducts(p)&&(mode==='all'||p.kind==='toggle'))join(plus(i),minus(i));
+    if(conducts(p)&&(mode==='all'||isSwitch(p.kind)))join(plus(i),minus(i));
   });
   return nodes;
 }
@@ -120,7 +130,7 @@ function potentials(circuit,nodes,voltage,leads,positive=0,negative=1) {
     };
     circuit.loads.forEach((p,i)=>{
       const a=nodes[plus(i)], b=nodes[minus(i)];
-      if (!conducts(p) || a===b || p.kind==='toggle') return;
+      if (!conducts(p) || a===b || isSwitch(p.kind)) return;
       const g = active(i)?1/resistance(p):1e-10;
       const drop = active(i)?PARTS[p.kind].drop||0:0;
       row(a,b,g,drop);
@@ -150,6 +160,7 @@ function potentials(circuit,nodes,voltage,leads,positive=0,negative=1) {
 // The meter sees all parallel paths, including resistors and closed switches.
 export function resistanceBetween(circuit,positive,negative,instant){
   if(circuit.power)return null;
+  circuit=pressedBoard(circuit,instant?.press);
   const leads=leadsAt(circuit,instant);
   const nodes=network(circuit,leads);
   if(nodes[positive]===nodes[negative])return 0;
@@ -181,7 +192,7 @@ function wireFlow(circuit, readings, current, leads, pins){
   readings.forEach(({amps},i)=>{
     injected[plus(i)]-=amps;
     injected[minus(i)]+=amps;
-    if(circuit.loads[i].kind==='toggle'&&circuit.loads[i].on)links.push([plus(i),minus(i)]);
+    if(isSwitch(circuit.loads[i].kind)&&circuit.loads[i].on)links.push([plus(i),minus(i)]);
   });
   const visited=new Set(), flow=links.map(()=>0);
   function visit(pin){
@@ -236,6 +247,7 @@ function describe(load, delta) {
 // finger eases off before it pushes any other part over its limit.
 const HELD_OHMS=.25;
 export function solve(board,instant) {
+  board=pressedBoard(board,instant?.press);
   const {index,amount}=instant?.grip||{}, load=board.loads[index];
   const free=solveFree(board,instant);
   if(!(amount>0)||!canSpin(load?.kind)||!board.power||free.trip||!free.parts[index].running)return free;
@@ -346,10 +358,13 @@ export function repairLimit(circuit,index) {
 export function safeVoltage(circuit) {
   // A loose connection may touch fully on the next tick. Never recommend
   // raising the dial to compensate for a bad contact.
-  const configured=Object.keys(circuit.leads||{}).length>0;
+  // Include what happens when a child next pushes a button. The open
+  // circuit alone would recommend 48 V even for a single 6 V bulb.
+  const boards=[circuit];
+  circuit.loads.forEach((p,i)=>{if(p.kind==='push')boards.push(pressedBoard(circuit,i))});
+  if(Object.keys(circuit.leads||{}).length)boards.push(...boards.map(board=>({...board,leads:{}})));
   for(let voltage=48;voltage>0;voltage--){
-    const test={...circuit,power:true,voltage};
-    if(!solve(test).trip&&(!configured||!solve({...test,leads:{}}).trip))return voltage;
+    if(boards.every(board=>!solve({...board,power:true,voltage}).trip))return voltage;
   }
   return 0;
 }
@@ -362,7 +377,7 @@ export function readBench(record) {
   const circuit=bench([],record.voltage,record.wiring,!!record.power);
   for(const load of record.loads) {
     if(!load||typeof load.kind!=='string'||!Object.hasOwn(PARTS,load.kind))return null;
-    const p={kind:load.kind,on:!!load.on};
+    const p={kind:load.kind,on:load.kind!=='push'&&!!load.on};
     if(p.kind==='lift')Object.assign(p,hoistSettings(load));
     if(canBurn(p.kind)&&Number.isFinite(load.burntAt)&&load.burntAt>PARTS[p.kind].volts&&load.burntAt<=48+EPS)
       p.burntAt=load.burntAt;

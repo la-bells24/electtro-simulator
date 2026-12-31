@@ -337,12 +337,15 @@ async function check(browser, size, half) {
       await page.locator('#probe-panel',{hasText:'In your hand'}).waitFor();
       await up();
       await reads('12.00 V');
-      await drag(grip,carry(await spotOf(3)));
+      await glide(grip,carry(await spotOf(3)));
+      // Settle the probe on the dot before lifting the finger. Releasing
+      // at full speed can turn the next tap into a stop-fling gesture.
+      if (touch) await page.waitForTimeout(100);
+      await up();
       await reads('12.00 V');
       await page.locator('#probe-panel',{hasText:'Desk fan 1 −'}).waitFor();
       // Tapping dots still works, and moves the other probe next.
       await page.locator('[data-action=probeTip][data-i="1"][aria-pressed=true]').waitFor();
-      await page.waitForTimeout(320);
       await tap(await spotOf(0));
       await reads('0.00 V');
       await press('[data-action=closeProbes]');

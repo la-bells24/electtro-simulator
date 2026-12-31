@@ -91,17 +91,17 @@ test('A manually wired series-parallel circuit conserves power',()=>{
 });
 
 test('Every part works at its rating, with no output at 0 V or power off',()=>{
-  assert.equal(Object.keys(PARTS).length,16);
+  assert.equal(Object.keys(PARTS).length,17);
   for(const [kind,spec] of Object.entries(PARTS)){
     const c=bench([kind],spec.volts);
     const r=solve(c);
     assert.equal(r.trip,false,kind);
-    if(kind!=='toggle')assert.ok(r.parts[0].running,kind);
+    if(spec.type!=='switch')assert.ok(r.parts[0].running,kind);
     for(const zero of [{...c,voltage:0},{...c,power:false}]){
       const reading=solve(zero);
       assert.equal(reading.power,0,kind);assert.equal(reading.parts[0].running,false,kind);
     }
-    if(kind!=='toggle'&&spec.volts<48){
+    if(spec.type!=='switch'&&spec.volts<48){
       const overloaded=solve({...c,voltage:spec.volts+1});
       assert.equal(overloaded.trip,true,kind);assert.equal(overloaded.power,0,kind);
       assert.equal(safeVoltage(c),spec.volts,kind);
@@ -147,7 +147,7 @@ test('The simulated ride approaches its predicted speed and uses energy',()=>{
 });
 
 test('Every challenge begins unsolved and has its own star',()=>{
-  assert.equal(lessons.length,26);
+  assert.equal(lessons.length,28);
   assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
   for(const lesson of lessons){
     const c=lesson.start();

@@ -1,7 +1,8 @@
 // Real fingers for the Story Lab pictures. This layer sits exactly on top of
 // the drawing. The labelled buttons do the same jobs, so it stays silent for
 // screen readers and out of the way of the keyboard.
-import {grips, snap, wording} from './grips.js?v=visibility-20261231';
+import {grips, snap, wording} from './grips.js?v=signal-20261231';
+import {flashType} from '../signal.js?v=signal-20261231';
 
 const badges = {
   tap: '<circle cx="12" cy="12" r="3.6" fill="currentColor"/><circle cx="12" cy="12" r="8.6" opacity=".55"/>',
@@ -194,13 +195,13 @@ export function touchLayer(windowNode, lab) {
       lab.paint();
       return;
     }
-    const seconds = (e.timeStamp-hold.at)/1000, rate = hold.rate;
+    const duration = e.timeStamp-hold.at, rate = hold.rate;
     const from = hold.from;
     letGo();
     used(grip,node);
     if (grip.hold) {
       lab.state().held = false;
-      lab.flash(seconds < 0.4 ? 'short' : 'long');
+      lab.flash(flashType(duration));
     } else if (!moved) {
       const settings = grip.tap(lab.kit(),lab.state(),from,lab.running());
       const changed = choose(settings);

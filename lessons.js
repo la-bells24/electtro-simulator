@@ -1,6 +1,8 @@
-import {bench} from './circuit.js?v=visibility-20261231';
-import {attached} from './bike-model.js?v=visibility-20261231';
-import {setLead,turnPart} from './leads.js?v=visibility-20261231';
+import {bench,solve} from './circuit.js?v=signal-20261231';
+import {attached} from './bike-model.js?v=signal-20261231';
+import {setLead,turnPart} from './leads.js?v=signal-20261231';
+import {pipCode} from './signal.js?v=signal-20261231';
+import {catchZone,inCatchZone,turnBack} from './hoist.js?v=signal-20261231';
 
 const count=(c,r,kind,target)=>c.loads.filter((p,i)=>p.kind===kind&&r.parts[i].running&&
   (target===undefined||Math.abs(r.parts[i].volts-target)<.01)).length;
@@ -43,6 +45,76 @@ function craneStep(kg,cm,hand=false){
     return ['#dial-display',cm+' cm is set. Try more volts to lift '+kg+' kg.'];
   };
   return {show:(c,r)=>step(c,r)[0],feedback:(c,r)=>step(c,r)[1]};
+}
+// A practice signal counts only a light the button actually turned on.
+// A child may also build this path by hand in Wire it.
+function signalStep(c,r){
+  const index=c.loads.findIndex(p=>p.kind==='lamp'),lamp=c.loads[index];
+  if(!lamp)return ['#quick-parts [data-kind=lamp]','Add a big bulb so Pip can see the flashes.'];
+  if(lamp.burntAt)return ['.caption.repair','Replace the broken bulb.'];
+  if(!lamp.on)return ['.device[data-part=lamp] .item','Tap the big bulb to switch it on.'];
+  if(!c.loads.some(p=>p.kind==='push'))return ['#parts-key','Pick Button from + Parts.'];
+  if(!c.power)return ['#power','Turn the supply back on.'];
+  if(c.voltage!==12)return ['#dial-display','Set the supply to 12 V for the big bulb.'];
+  if(!steady(r))return ['#wire-tools','Fix the wire so the light stays steady while you press.'];
+  if(c.wiring==='parallel'||c.wiring==='wire'&&r.parts[index].running)
+    return ['[data-mode=series]','Tap Series so the button controls the light.'];
+  if(c.wiring==='wire'||c.loads.length>2){
+    const key=c.loads.findIndex((p,press)=>{
+      if(p.kind!=='push')return false;
+      const test=solve(c,{press});
+      return test.parts[press].running&&test.parts[index].running;
+    });
+    if(key>=0)return ['.plunger[data-i="'+key+'"]'];
+    if(c.wiring==='wire')return ['[data-mode=series]','Finish the loop through the bulb and button, or tap Series.'];
+    return ['[data-action=hint]','Try just one big bulb and one button. Hint can start you over.'];
+  }
+  return ['.plunger'];
+}
+// A real stop between marks needs the brake, not the automatic limit switch.
+function catchStep(c,r,zone){
+  const lift=c.loads.findIndex(p=>p.kind==='lift'),load=c.loads[lift];
+  const key=c.loads.findIndex(p=>p.kind==='push');
+  if(!load||key<0)return ['#parts-key','Add the missing '+(load?'button':'crane')+' from + Parts.'];
+  if(!load.on)return ['.device[data-part=lift] .item','Tap the crane tower to turn it back on.'];
+  if(!c.power)return ['#power','Turn the supply on, then hold PUSH.'];
+  if(!steady(r))return ['#wire-tools','Fix the wire so PUSH can run the crane.'];
+  if(c.wiring==='parallel'||r.parts[lift].running)
+    return ['[data-mode=series]','Tap Series so letting go stops the crane.'];
+  if(c.loads.length!==2)return ['[data-action=hint]','Keep just the button and crane. Hint can start you over.'];
+  if(turnBack(load,zone))return ['.hoist',load.height>zone.high?
+    'Too high! Tap the weight to go down, then press again.':
+    'Tap the weight to go up, then hold PUSH.'];
+  const motor=solve(c,{press:key}).parts[lift];
+  if(!motor.running){
+    if(c.voltage>24)return ['#dial-display','Turn the supply down to 12 V.'];
+    if(c.wiring==='wire'&&!motor.volts)return ['[data-mode=series]','Finish the loop or tap Series.'];
+    if(load.kg===3&&load.target>load.height)return ['.device[data-part=lift] .tuner','Try a lighter load, then set the supply to 12 V.'];
+    if(r.leads.some(w=>w.cable)&&c.voltage>=12)return ['#wire-tools','Try a shorter cable to get more volts at the crane.'];
+    return ['#dial-display','Try 12 V to get the weight moving.'];
+  }
+  if(inCatchZone(load.height,zone))return ['.plunger','Give PUSH a quick tap and let go inside the stripe.'];
+  const range=zone.low+'–'+zone.high+' cm.';
+  if(load.height>0)return ['.plunger',motor.cmPerSecond<0?
+    'Tap PUSH to lower the weight to '+range:'Keep lifting. Let go at '+range];
+  return ['.plunger'];
+}
+export function craneCatch(zone=catchZone){
+  const range=zone.low+'–'+zone.high+' cm';
+  return {id:'press-crane',picture:'lift',title:'Crane catch',goal:'Hold PUSH. Let go in the yellow stripe at '+range+'.',
+    catchZone:zone,show:(c,r)=>catchStep(c,r,zone)[0],feedback:(c,r)=>catchStep(c,r,zone)[1],
+    hint:'Hold the red button to move the weight. Let go at '+range+'. Short taps help you get closer. Too high? Tap the weight to reverse, then tap PUSH to lower it.',
+    learned:'The brake held the weight between stops. Tap the weight to try a new stripe.',
+    start:()=>{const c=bench(['lift','push'],12,'series');c.loads[0].kg=2;return c},
+    won:(c,r)=>{
+      const load=c.loads[r.braked];
+      if(load?.kind!=='lift'||!inCatchZone(load.height,zone)||!c.power||
+          c.loads.length!==2||!steady(r)||r.parts[r.braked].amps)return false;
+      const press=c.loads.findIndex(p=>p.kind==='push');
+      if(press<0)return false;
+      const held=solve(c,{press});
+      return held.parts[press].running&&held.parts[r.braked].running;
+    }};
 }
 let previousBreak=-1;
 function mysteryCircuit(){
@@ -191,5 +263,12 @@ export const lessons=[
   {id:'pace',picture:'bike',title:'Steady rider',goal:'Use the orange lever to stay at 13–16 km/h, then 22–27 km/h. Hold each speed for 2 seconds.',
     ...rideCourse([{low:13,high:16,seconds:2},{low:22,high:27,seconds:2}]),
     hint:'On the flat road, lift the lever to 50%. Wait for the green bar to fill, then try 75%. If you miss, slow down and try that speed again.',
-    learned:'The motor speeds you up until its push balances the drag from the air and the road. More power lets you ride faster.'}
+    learned:'The motor speeds you up until its push balances the drag from the air and the road. More power lets you ride faster.'},
+  {id:'pip-signal',picture:'push',title:'Signal to Pip',goal:'Tap Pip to watch. Tap the red button twice, then hold.',
+    show:(c,r)=>signalStep(c,r)[0], feedback:(c,r)=>signalStep(c,r)[1],
+    hint:'Tap Pip to watch the signal again. Tap PUSH for a dot. For a dash, hold until you see “Let go”. Or tap the name Button and choose Short or Long.',
+    learned:'Pip saw you! Letting go opens the loop. Tap Pip for a new signal.',
+    signal:pipCode,start:()=>bench(['lamp','push'],12,'series'),
+    won:(c,r)=>r.flashes===3&&!signalStep(c,r)[1]},
+  craneCatch()
 ];

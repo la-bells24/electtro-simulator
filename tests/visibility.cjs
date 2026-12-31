@@ -39,9 +39,14 @@ async function check(browser) {
   await page.addInitScript(()=>{
     // Count the actual motor hum and looped noise, allowing for fade-outs.
     const voices = new Set();
+    const tones = new Set();
     for (const type of [AudioBufferSourceNode,OscillatorNode]) {
       const start = type.prototype.start;
       type.prototype.start = function(...args) {
+        if(this.type==='sine'){
+          tones.add(this);
+          this.addEventListener('ended',()=>tones.delete(this),{once:true});
+        }
         if(this.loop || this.type==='sawtooth') {
           voices.add(this);
           this.addEventListener('ended',()=>voices.delete(this),{once:true});
@@ -50,6 +55,7 @@ async function check(browser) {
       };
     }
     window.liveSources = ()=>voices.size;
+    window.pipTones = ()=>[...tones].filter(t=>t.frequency.value===690).length;
   });
 
   // A real page swipe, beginning on a control and with some sideways drift.
@@ -108,6 +114,46 @@ async function check(browser) {
     const reading = await el('#wire-amps').innerText();
     await page.waitForFunction(v=>document.querySelector('#wire-amps').textContent!==v,reading);
     console.log('Starter fan, safe voltage scrolling and live wire meter below the desk passed');
+
+    await open('pip-signal','.plunger');
+    const bothVisible=()=>page.waitForFunction(()=>['#guide','.pip-key','.plunger','.signal-track'].every(selector=>{
+      const r=document.querySelector(selector).getBoundingClientRect();
+      return r.top>=-1&&r.bottom<=innerHeight+1;
+    }));
+    await bothVisible();
+    await el('.plunger').tap();
+    await page.setViewportSize({width:390,height:844});
+    await el('.bench-controls #guide').waitFor();await bothVisible();
+    await page.setViewportSize({width:568,height:320});
+    await el('.desk #guide').waitFor();await bothVisible();
+    assert.equal(await el('.signal-track .seen').count(),1,'rotating the phone keeps the first tap');
+    await el('[data-action=hint]').tap();
+    await el('dialog [data-action=mission]').tap();
+    assert.equal(await el('.signal-track .seen').count(),0);
+    await el('#wire-tools').tap();
+    await el('.pip-key').tap();
+    await page.waitForFunction(()=>window.pipTones()===1);
+    await past('#stage');
+    await page.waitForFunction(()=>window.pipTones()===0);
+    assert.equal(await still(()=>el('.pip-key.blinking,.signal-track .demo').count()),0);
+    await back('#stage');
+    await el('[data-action=closeWire]').tap();
+    await swipe('.plunger');
+    assert.equal(await el('.signal-track .seen,.push-case.down').count(),0);
+    await el('#dial-display').tap();
+    await el('[data-v="18"]').tap();
+    await el('.voltage-panel [data-action=dismiss]').tap();
+    await swipe('.plunger');
+    assert.equal(await el('.burnt').count(),0,'a swipe across the button must not pop the lamp');
+    await el('.plunger').tap();
+    await el('.burnt').waitFor();
+    await el('.caption.repair').tap();
+    await el('dialog [data-action=repairVoltage]').tap();
+    await el('dialog [data-action=replace]').tap();
+    assert.equal(await el('#volts').textContent(),'12.0');
+    await el('.plunger').tap();
+    assert.equal(await el('.signal-track .seen').count(),1);
+    console.log('Scrolling over a live push button, deliberate burnout and repair passed');
 
     await open('coast','#throttle');
     const lever = page.getByRole('slider',{name:'Motor power'});
