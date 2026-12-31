@@ -1,6 +1,6 @@
 // The speakers have built-in signal generators. These are continuous physical
 // sound effects. Start on a user gesture and ramp gains to avoid clicks.
-import {PARTS} from './circuit.js?v=hoist-20261230';
+import {PARTS} from './circuit.js?v=throttle-20261231';
 
 let context=null, master=null;
 const active=new Map();
@@ -129,10 +129,11 @@ function spin(key,airy,pace,hz){
   v.gain.gain.setTargetAtTime(level,t,.05);
   v.gain.gain.setTargetAtTime(level*.4,t+.7,.7);
 }
-// The bike motor's note follows the road speed.
+// A freewheeling bike can still be moving fast with the motor off.
 export function rideSound(speed){
   if(!context||document.hidden)return;
   if(speed>.1)spin('ride',false,speed/12,58+speed*19);
+  else if(active.has('ride'))stop(context.currentTime,'ride');
 }
 
 export function playCircuit(circuit,result,audible){

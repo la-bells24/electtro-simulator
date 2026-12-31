@@ -1,10 +1,10 @@
-import {icon} from './icons.js?v=hoist-20261230';
-import {illustration,burstArt,terminals,hub} from './art.js?v=hoist-20261230';
-import {setDisplay} from './instruments.js?v=hoist-20261230';
-import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=hoist-20261230';
-import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=hoist-20261230';
-import {tunable,tuneValue} from './hand-power.js?v=hoist-20261230';
-import {hoistControl,showHoist} from './hoist-view.js?v=hoist-20261230';
+import {icon} from './icons.js?v=throttle-20261231';
+import {illustration,burstArt,terminals,hub} from './art.js?v=throttle-20261231';
+import {setDisplay} from './instruments.js?v=throttle-20261231';
+import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=throttle-20261231';
+import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=throttle-20261231';
+import {tunable,tuneValue} from './hand-power.js?v=throttle-20261231';
+import {hoistControl,showHoist} from './hoist-view.js?v=throttle-20261231';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.

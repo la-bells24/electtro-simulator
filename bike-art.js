@@ -1,4 +1,4 @@
-import {gripMarks} from './bike-touch.js?v=hoist-20261230';
+import {gripMarks} from './bike-touch.js?v=throttle-20261231';
 // The wheel centers, crank, pedals and the road are all in one coordinate
 // system. The rider's two knees follow the crank using two rigid links.
 const many=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
@@ -137,7 +137,35 @@ export function placeStopBox(away){
   box.setAttribute('visibility',near?'visible':'hidden');
   if(near)box.setAttribute('transform',`translate(${away*metre} 0)`);
 }
-export function landscape(){
+// Start a fresh stretch of road when the lever drops to zero. Each mark
+// passes under the front wheel one meter before the next one.
+function coastFinish(metres){
+  return `<g id="coast-finish" visibility="hidden">
+    <g fill="none" stroke-linejoin="round">
+      ${many(metres,i=>`<g transform="translate(${-(i+1)*metre} 438)">
+        <path d="m-5-11 11 11-11 11" stroke="#175269" stroke-width="9"/>
+        <path d="m-5-11 11 11-11 11" stroke="#75ffd3" stroke-width="4"/>
+      </g>`)}
+    </g>
+    <g fill="#fff" stroke="#153252" stroke-width="4" stroke-linejoin="round">
+      <rect x="-17" y="412" width="34" height="57" rx="3"/>
+      <path fill="#153252" stroke="none" d="M-15 414H0v13h-15Zm15 13h15v13H0Zm-15 13H0v13h-15Zm15 13h15v14H0Z"/>
+      <g transform="translate(21 167)">
+        <path d="M0 240V0" stroke-width="8"/>
+        <path fill="#ffbd24" d="M0 7h83v60H0Z"/>
+        <path d="M5 12h72v50H5Z"/>
+        <path fill="#153252" stroke="none" d="M5 12h18v17H5Zm36 0h18v17H41Zm-18 17h18v16H23Zm36 0h18v16H59ZM5 45h18v17H5Zm36 0h18v17H41Z"/>
+        <circle r="8" fill="#ffc634"/>
+      </g>
+    </g>
+  </g>`;
+}
+export function placeFinish(away){
+  const line=document.getElementById('coast-finish');
+  line.setAttribute('visibility',away==null?'hidden':'visible');
+  if(away!=null)line.setAttribute('transform',`translate(${565+away*metre} 0)`);
+}
+export function landscape(coastMetres){
   const mountains=`<path fill="#9ccdef" d="M-1 248 122 128l47 49 72-44 57 59 79-44 105 102 147-111 35 34 82-82 95 157v170H-1Z"/>
     <path fill="#eafdff" d="m68 181 54-53 48 51-32-10-16 17-11-20-19 22Zm625-37 53-53 48 79-36-23-6 9-18-18-18 12-5-12Z"/>
     <path fill="#6eb9d5" d="M0 230q106-96 288-16t341 10q88-46 211 6v155H0Z"/>
@@ -168,6 +196,7 @@ export function landscape(){
     <rect x="-960" y="471" width="2720" height="8" fill="#b5e870"/>
     ${sceneryLayer('pavement',road)}
     ${stopBox}
+    ${coastMetres?coastFinish(coastMetres):''}
     </g>
     ${bikeDrawing()}
   </svg>`;

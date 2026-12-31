@@ -147,7 +147,7 @@ test('The simulated ride approaches its predicted speed and uses energy',()=>{
 });
 
 test('Every challenge begins unsolved and has its own star',()=>{
-  assert.equal(lessons.length,24);
+  assert.equal(lessons.length,26);
   assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
   for(const lesson of lessons){
     const c=lesson.start();

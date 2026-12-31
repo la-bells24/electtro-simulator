@@ -22,10 +22,17 @@
 .bike-kit .wide:disabled{opacity:.55}
 .bike-main{display:flex;flex-direction:column;gap:clamp(12px,1.8vh,20px);min-height:0}
 .bike-track{flex:1;min-height:0;background:#c5e9ff;display:flex;flex-direction:column;overflow:hidden;position:relative}
-.track-drawing{position:relative;overflow:hidden;min-height:0;width:100%;height:100%;flex:1;isolation:isolate}
-.track-top{position:absolute;top:18px;left:20px;right:20px;justify-content:space-between;z-index:1;pointer-events:none}
+.bike-picture{position:relative;flex:1;min-height:0;overflow:hidden}
+.track-drawing{position:absolute;inset:0;overflow:hidden;width:100%;height:100%;isolation:isolate}
+.track-top{position:absolute;top:18px;left:20px;right:20px;justify-content:space-between;align-items:flex-start;z-index:1;pointer-events:none}
 .track-speed,.trip{background:#221913ed;color:#ffeace;border:2px solid #a18769;box-shadow:inset 0 2px 3px #060401,0 1px #fff7;border-radius:9px;font:600 17px/1.2 var(--round);padding:10px 17px}
-.track-speed{display:flex;align-items:baseline;gap:6px}
+.track-speed{white-space:nowrap}
+#course{margin-top:3px;color:#ffce86;font:900 15px var(--font);text-align:center}
+#course progress{display:block;width:100%;min-width:0;height:7px;margin-top:4px;border:0;border-radius:5px;overflow:hidden;appearance:none;background:#735b49}
+#course progress::-webkit-progress-bar{background:#735b49}
+#course progress::-webkit-progress-value{background:#63f9ad}
+#course progress::-moz-progress-bar{background:#63f9ad}
+.track-speed.on-target :is(#speed,#course){color:#73fbb4}
 .track-speed b{font-weight:550}
 #speed{color:#ffb125;font-size:clamp(28px,3.1vw,46px);font-variant-numeric:tabular-nums}
 .trip{display:grid;text-align:right}
@@ -37,7 +44,7 @@
 .track-buttons .primary{min-width:152px}
 .stop{background:#b33212;color:#fff;box-shadow:0 3px #772707}
 .battery-flow{opacity:0}
-.powered.riding .battery-flow{opacity:1;animation:battery 1s linear infinite}
+.driving .battery-flow{opacity:1;animation:battery 1s linear infinite}
 @keyframes battery{to{stroke-dashoffset:24}}
 .bike-stats{min-height:86px;padding:10px;flex:none}
 .bike-stats button{flex:1;gap:13px;justify-content:center;text-align:left}
@@ -94,6 +101,8 @@
  #bike .choices button{font-size:12px;min-height:34px;border-radius:9px}
  .gears h3{font-size:15px}
  .track-top{top:9px;left:10px;right:10px}
+ #course{font-size:12px;margin-top:0}
+ #course progress{height:5px;margin-top:2px}
  .track-speed,.trip{border-radius:12px;padding:5px 9px}
  .track-speed{font-size:12px}#speed{font-size:23px}
  .trip strong{font-size:15px}.trip span{font-size:11px}
@@ -115,6 +124,46 @@
  .kit-heading h2 .icon{display:none}
  #bike .bike-kit .choices{flex:1.48}
  #bike .choices button{font-size:11.5px}
+}
+@media(max-width:480px){
+ /* Keep Hint and Next beside the title, with the full line for the goal. */
+ #bike-guide .task{display:grid;grid-template-columns:1fr auto;row-gap:3px}
+ #bike-guide .task>div:first-child{display:contents}
+ #bike-guide .task-controls{grid-column:2;grid-row:1}
+ #bike-guide .task p{grid-column:1/-1}
+}
+
+/* A sliding grip above the road handle. The native range receives taps,
+   drags and keys across its full width, including the quarter marks. */
+.throttle-control{
+ --grip:32px;--handle:60px;--rim:3px;--slot:16px;
+ --rubber:linear-gradient(#883100,#883100) center 40%/46% 2px no-repeat,linear-gradient(#883100,#883100) center 62%/46% 2px no-repeat,linear-gradient(#ffdf61,#ffa11e 45%,#fa6f0c);
+ position:absolute;right:11%;transform:translateX(50%);top:max(99px,23%);bottom:27%;width:68px;max-height:260px;
+ display:flex;flex-direction:column;align-items:center;gap:4px;user-select:none;-webkit-user-select:none;
+}
+.throttle-control>span{display:flex;align-items:center;justify-content:center;gap:2px;width:100%;padding:3px 0;color:#fff;background:#153252;border:2px solid #ffda72;border-radius:18px;font:900 15px/1.15 var(--font)}
+.throttle-control .icon{color:#ffce2f}
+.lever{position:relative;flex:1;min-height:0;width:100%;filter:drop-shadow(0 2px 1px #15325266)}
+.lever:before,.lever:after{content:'';position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--grip)/2);bottom:calc(var(--grip)/2)}
+.lever:before{
+ --mark:linear-gradient(#153252 0 0);
+ width:62%;background:var(--mark) center top/100% 3px,var(--mark) center 25%/85% 3px,var(--mark) center/100% 3px,var(--mark) center 75%/85% 3px,var(--mark) center bottom/100% 3px;
+ background-repeat:no-repeat;
+}
+.lever:after{width:var(--slot);background:linear-gradient(to top,#58ffc8 var(--power),#f4fcff var(--power));border:var(--rim) solid #153252;border-radius:20px;margin-block:-7px;box-shadow:inset 2px 0 0 #3b79ac65}
+#throttle{position:absolute;inset:0;z-index:1;appearance:none;-webkit-appearance:none;background:transparent;margin:0;padding:0;border:none;height:100%;width:100%;writing-mode:vertical-lr;direction:rtl;cursor:grab;touch-action:none;border-radius:12px}
+#throttle:active{cursor:grabbing}
+#throttle:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 7px #153252}
+#throttle::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:var(--handle);height:var(--grip);border:var(--rim) solid #153252;border-radius:11px;background:var(--rubber);box-shadow:inset 0 2px #fff3aa,inset 0 -3px #db5401}
+#throttle::-moz-range-thumb{box-sizing:border-box;width:var(--handle);height:var(--grip);border:var(--rim) solid #153252;border-radius:11px;background:var(--rubber);box-shadow:inset 0 2px #fff3aa,inset 0 -3px #db5401}
+@media(max-width:880px){
+ .throttle-control{--grip:26px;--handle:50px;--rim:2px;--slot:13px;top:95px;bottom:26%;width:56px}
+ .throttle-control>span{font-size:13px;padding:2px 0}
+}
+@media(max-width:685px){
+ .throttle-control{--grip:23px;--handle:44px;--slot:11px;top:61px;bottom:26%;width:50px;gap:1px}
+ .throttle-control>span{font-size:12px;padding:1px 0;gap:0}
+ .throttle-control .icon{width:12px;height:13px}
 }
 
 /* The parts of the bike picture you can grab. */

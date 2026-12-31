@@ -1,7 +1,7 @@
 // Real fingers for the Story Lab pictures. This layer sits exactly on top of
 // the drawing. The labelled buttons do the same jobs, so it stays silent for
 // screen readers and out of the way of the keyboard.
-import {grips, snap, wording} from './grips.js?v=hoist-20261230';
+import {grips, snap, wording} from './grips.js?v=throttle-20261231';
 
 const badges = {
   tap: '<circle cx="12" cy="12" r="3.6" fill="currentColor"/><circle cx="12" cy="12" r="8.6" opacity=".55"/>',

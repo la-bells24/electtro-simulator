@@ -174,7 +174,7 @@ async function check(browser,size,half){
     // Challenges must leave this electric bike alone.
     await go('bike');
     for(const id of ['motor','battery','controller'])await act('attach','[data-part="'+id+'"]');
-    await go('challenges');assert.equal(await page.locator('.challenge').count(),24);
+    await go('challenges');assert.equal(await page.locator('.challenge').count(),26);
     await act('mission','[data-id=first]');await act('hint');await act('dismiss');
     await act('leaveMission');await go('bench');await starter();await starCount(0);
     await go('challenges');await act('mission','[data-id=first]');
@@ -259,19 +259,59 @@ async function check(browser,size,half){
       await page.keyboard.press('Enter');await page.waitForTimeout(240);
     }
     await next(24);
-    await go('bench');await starter();await starCount(24);
-    await page.reload();await starter();await starCount(24);
-    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),24);
-    await act('mission','[data-id=first]');await click('#power');await starCount(24);await act('leaveMission');
+    // Build up speed and cut power. No animated scenery is needed to play.
+    await act('hint');await act('dismiss','[data-show=step]');
+    await el('#throttle.look-here').waitFor();
+    const lever=el('#throttle');
+    assert.equal(await lever.inputValue(),'0');
+    await lever.press('End');
+    await page.waitForFunction(()=>document.querySelector('#drive-label').textContent==='Pull to 0%');
+    await lever.press('Home');
+    await page.waitForFunction(()=>document.querySelector('#course progress').value>0);
+    assert.equal(await text('#watts'),'5 W');
+    assert.equal(await el('#pavement').getAttribute('transform'),'translate(0 0)');
+    const finish=page.locator('#coast-finish');
+    assert.equal(await finish.getAttribute('visibility'),'hidden');
+    await starCount(24);
+    await el('#bike-guide .task.success').waitFor();
+    assert.equal(await finish.getAttribute('transform'),'translate(565 0)');
+    assert.equal(await text('#target'),'12 / 12 m');
+    await next(25);
+    // Tap the middle mark, then move up one quarter after the first hold.
+    assert.equal(await lever.inputValue(),'0');
+    assert.match(await text('#target'),/13–16/);
+    await click('#throttle');
+    await page.waitForFunction(()=>document.querySelector('#throttle').value==='50');
+    await page.waitForFunction(()=>document.querySelector('#target').textContent.includes('22–27'),null,{timeout:25000});
+    await starCount(25);
+    await act('hint');
+    const pausedAt=await text('#distance');
+    await page.waitForTimeout(450);
+    assert.equal(await text('#distance'),pausedAt);
+    await page.keyboard.press('Escape');
+    await page.locator('dialog').waitFor({state:'hidden'});
+    assert.match(await text('#target'),/22–27/);
+    assert.equal(await lever.inputValue(),'50');
+    for(let i=0;i<5;i++)await lever.press('ArrowUp');
+    assert.equal(await lever.inputValue(),'75');
+    await el('#bike-guide .task.success').waitFor({timeout:25000});
+    assert.equal(await lever.inputValue(),'0');
+    await next(26);
+    await go('bench');await starter();await starCount(26);
+    await page.reload();await starter();await starCount(26);
+    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),26);
+    await act('mission','[data-id=first]');await click('#power');await starCount(26);await act('leaveMission');
     await go('bike');assert.equal(await text('#drive-label'),'Electric');
+    assert.equal(await lever.inputValue(),'0');
+    assert.equal(await page.locator('#course').isVisible(),false);
     await go('bench');await starter();
     // Leaving mid-spin must not try to turn a part on an empty desk.
     await act('clear');await go('challenges');await act('mission','[data-id=hand-crane]');
     await click('.crank');await el('.device.making').waitFor();
     await act('leaveMission');await go('bench');await count(0);
-    await act('undo');await starter();await starCount(24);
+    await act('undo');await starter();await starCount(26);
     assert.deepEqual(errors,[]);
-    console.log(size,'all 24 challenges and saved progress passed');
+    console.log(size,'all 26 challenges and saved progress passed');
   }catch(e){
     if(process.env.QA)await page.screenshot({path:process.env.QA+'/fail-'+half+'-'+size+'.png',fullPage:true});
     console.error(size,errors);throw e;

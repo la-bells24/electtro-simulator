@@ -1,4 +1,4 @@
-import {choices, lever, slider, limit, fixed, pct, degrees, volts, voltLabels} from './controls.js?v=hoist-20261230';
+import {choices, lever, slider, limit, fixed, pct, degrees, volts, voltLabels} from './controls.js?v=throttle-20261231';
 
 // An idealized magnetic circuit. Fixed core and leakage losses are folded
 // into a core factor. A current cutout protects the coil above 2 A.
