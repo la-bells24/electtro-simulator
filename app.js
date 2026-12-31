@@ -483,8 +483,7 @@ function guide(){
   const broken=loads.findIndex(p=>p.burntAt);
   const backward=result.parts.findIndex(p=>p.reversed);
   const crane=loads.findIndex((p,i)=>p.kind==='lift'&&p.on&&(parked(p)||result.parts[i].amps));
-  const starter=!probes&&selectedWire===null&&starterFan();
-  const trial=starter?nextFanStep():null;
+  const trial=!probes&&selectedWire===null&&starterFan()?nextFanStep():null;
   showFanStep(trial?.[0]);
   if(probes&&!result.trip&&broken<0){
     if(probes.mode==='ohms'){
@@ -635,7 +634,7 @@ function guide(){
   if(activeMission&&selectedPin===null&&(!activeMission.complete||!tone||broken>=0)){
     renderMissionGuide();return;
   }
-  $('#guide').innerHTML=buddy(tone?'sad':'happy')+`<div class="bubble ${starter?'fan-tip':tone}"><div><strong>${title}</strong><p>${copy}</p></div>${label?
+  $('#guide').innerHTML=buddy(tone?'sad':'happy')+`<div class="bubble ${tone}"><div><strong>${title}</strong><p>${copy}</p></div>${label?
     `<button class="secondary" data-action="${action}"${game?' data-id="'+game.id+'"':action==='turn'?' data-i="'+backward+'"':broken>=0?' data-i="'+broken+'"':''}>${label}</button>`:
     '<button class="tip-next" data-action="tip" aria-label="Another tip">'+icon('next')+'</button>'}</div>`;
 }

@@ -125,6 +125,10 @@ async function check(browser, size, half) {
       // The dial turns with the finger from where it was. It never jumps.
       const volts = async () => (await saved()).build.voltage;
       const knob = await page.locator('#dial').boundingBox(), [kx,ky] = await middle('#dial'), kr = knob.width*.36;
+      const steadyDial = async () => {
+        const [x,y] = await middle('#dial');
+        assert.ok(Math.hypot(x-kx,y-ky)<1,'the dial stays under the finger as the voltage changes');
+      };
       const around = d => [kx+kr*Math.sin(d*Math.PI/180),ky-kr*Math.cos(d*Math.PI/180)];
       const sweep = async (from,to) => {
         await down(...around(from));
@@ -133,8 +137,10 @@ async function check(browser, size, half) {
       await sweep(90,57); // six volts back, from the far side of the dial
       assert.ok(Math.abs(await volts()-6) <= 1,'turned to '+await volts());
       await up();
+      await steadyDial();
       await sweep(-90,-400); // past the end stop, and straight back up
       assert.equal(await volts(),0);
+      await steadyDial();
       for (let n=1;n<=12;n++) await move(...around(-400+66*n/12));
       assert.ok(Math.abs(await volts()-12) <= 1,'turned back to '+await volts());
       await up();
