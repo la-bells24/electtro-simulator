@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {bench,solve,readBench,resistanceBetween} from '../circuit.js';
 import {setLead,swapParts} from '../leads.js';
 import {tuneStep} from '../hand-power.js';
-import {advanceCranes,advanceHoist,hoistSettings,liftSpeed,loadY,marks,nearestMark,parked} from '../hoist.js';
-import {lessons} from '../lessons.js';
+import {advanceCranes,advanceHoist,hoistSettings,inCatchZone,liftSpeed,loadY,marks,nearestMark,nextCatch,parked,turnBack} from '../hoist.js';
+import {craneCatch,lessons} from '../lessons.js';
 
 test('Five stops line up with the rope and snap to the nearest mark',()=>{
   assert.deepEqual(marks.map(loadY),[129,115.25,101.5,87.75,74]);
@@ -145,6 +145,70 @@ test('Crane hints follow the next move and help recover from a missed stop',()=>
   assert.equal(hand.show(h,solve(h)),'.hoist');
   load.target=25;
   assert.match(hand.show(h,solve(h)),/crank/);
+});
+
+test('Crane catch judges the height shown on the tag, with no automatic stop in the stripe',()=>{
+  assert.deepEqual([34.49,34.5,45.49,45.5].map(cm=>inCatchZone(cm)),[false,true,true,false]);
+  for(const [height,target,reverse] of [[34.49,25,true],[34.5,0,false],[45.49,100,false],[45.5,50,true],
+      [16,25,true],[12,50,false],[54,0,false],[50,50,true],[25,25,true]]){
+    assert.equal(turnBack({height,target}),reverse);
+  }
+  for(const low of [10,35,60,85]){
+    const zone={low,high:low+10},height=low+5;
+    assert.ok(!marks.some(mark=>inCatchZone(mark,zone)));
+    const lesson=craneCatch(zone),c=lesson.start();
+    c.loads[0].height=height;
+    assert.ok(lesson.hint.includes(low+'–'+zone.high+' cm'));
+    assert.ok(lesson.won(c,{...solve(c),braked:0}));
+    for(const target of [0,100]){
+      const next=nextCatch({height,target},zone);
+      assert.notDeepEqual(next,zone);
+      if(target===100&&low>10)assert.ok(next.high<height);
+      if(target===0&&low<85)assert.ok(next.low>height);
+      assert.equal(craneCatch(next).won(c,{...solve(c),braked:0}),false);
+    }
+  }
+});
+
+test('Only cutting power to the moving crane can earn a catch, in either direction',()=>{
+  const lesson=lessons.find(m=>m.id==='press-crane');
+  const c=lesson.start(),load=c.loads[0];
+  const run=seconds=>advanceCranes(c.loads,solve(c,{press:1}).parts,seconds);
+  const release=()=>lesson.won(c,{...solve(c),braked:0});
+  assert.equal(release(),false);
+  run(2.5);
+  assert.equal(load.height,40);
+  assert.equal(lesson.won(c,solve(c)),false);
+  assert.equal(lesson.won(c,{...solve(c,{press:1}),braked:0}),false);
+  assert.equal(lesson.won(c,{...solve(c),braked:1}),false);
+  assert.equal(release(),true);
+  const stops=run(10);
+  assert.equal(load.height,100);
+  assert.equal(lesson.won(c,{...solve(c),stops}),false);
+  assert.equal(release(),false);
+  assert.equal(lesson.show(c,solve(c)),'.hoist');
+  assert.match(lesson.feedback(c,solve(c)),/Too high/);
+  load.target=0;
+  assert.match(lesson.feedback(c,solve(c)),/lower/);
+  run(60/45);
+  assert.equal(load.height,40);
+  assert.equal(release(),true);
+  setLead(c,0,{contact:'open'});
+  assert.equal(lesson.show(c,solve(c)),'#wire-tools');
+  assert.equal(release(),false);
+  setLead(c,0,{contact:'tight'});
+  c.power=false;
+  assert.equal(lesson.show(c,solve(c)),'#power');
+  assert.equal(release(),false);
+  c.power=true;load.on=false;
+  assert.equal(release(),false);
+  load.on=true;c.wiring='wire';
+  assert.equal(lesson.show(c,solve(c)),'[data-mode=series]');
+  assert.equal(release(),false);
+  c.wires=[[0,2],[3,4],[5,1]];
+  assert.equal(release(),true);
+  c.loads.push({kind:'fan',on:true});
+  assert.equal(release(),false);
 });
 
 test('Stars require an actual arrival with the right weight, direction and power source',()=>{

@@ -34,7 +34,7 @@ async function check(browser,size,half){
   };
   const part=async key=>{
     await click('#parts-key');
-    assert.equal(await page.locator('#parts .part-tile').count(),16);
+    assert.equal(await page.locator('#parts .part-tile').count(),17);
     await click('#parts [data-kind="'+key+'"]');
     assert.equal(await el('#parts-key').getAttribute('aria-expanded'),'false');
   };
@@ -174,7 +174,7 @@ async function check(browser,size,half){
     // Challenges must leave this electric bike alone.
     await go('bike');
     for(const id of ['motor','battery','controller'])await act('attach','[data-part="'+id+'"]');
-    await go('challenges');assert.equal(await page.locator('.challenge').count(),26);
+    await go('challenges');assert.equal(await page.locator('.challenge').count(),28);
     await act('mission','[data-id=first]');await act('hint');await act('dismiss');
     await act('leaveMission');await go('bench');await starter();await starCount(0);
     await go('challenges');await act('mission','[data-id=first]');
@@ -297,10 +297,14 @@ async function check(browser,size,half){
     await el('#bike-guide .task.success').waitFor({timeout:25000});
     assert.equal(await lever.inputValue(),'0');
     await next(26);
-    await go('bench');await starter();await starCount(26);
-    await page.reload();await starter();await starCount(26);
-    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),26);
-    await act('mission','[data-id=first]');await click('#power');await starCount(26);await act('leaveMission');
+    await click('.plunger');await click('.plunger');await el('.plunger').press('l');await next(27);
+    await el('.plunger').focus();await page.keyboard.down('Enter');
+    await page.waitForFunction(()=>document.querySelector('.catch-scale.in-zone'));
+    await page.keyboard.up('Enter');await next(28);
+    await go('bench');await starter();await starCount(28);
+    await page.reload();await starter();await starCount(28);
+    await go('challenges');assert.equal(await page.locator('.challenge.won').count(),28);
+    await act('mission','[data-id=first]');await click('#power');await starCount(28);await act('leaveMission');
     await go('bike');assert.equal(await text('#drive-label'),'Electric');
     assert.equal(await lever.inputValue(),'0');
     assert.equal(await page.locator('#course').isVisible(),false);
@@ -309,9 +313,9 @@ async function check(browser,size,half){
     await act('clear');await go('challenges');await act('mission','[data-id=hand-crane]');
     await click('.crank');await el('.device.making').waitFor();
     await act('leaveMission');await go('bench');await count(0);
-    await act('undo');await starter();await starCount(26);
+    await act('undo');await starter();await starCount(28);
     assert.deepEqual(errors,[]);
-    console.log(size,'all 26 challenges and saved progress passed');
+    console.log(size,'all 28 challenges and saved progress passed');
   }catch(e){
     if(process.env.QA)await page.screenshot({path:process.env.QA+'/fail-'+half+'-'+size+'.png',fullPage:true});
     console.error(size,errors);throw e;

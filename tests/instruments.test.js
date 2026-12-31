@@ -22,13 +22,20 @@ test('meter ranges never fall below the displayed reading',()=>{
   }
 });
 
-test('all 16 parts have local artwork, with both posts inside the part',()=>{
-  assert.equal(Object.keys(PARTS).length,16);
+test('all 17 parts have local artwork, with both posts inside the part',()=>{
+  assert.equal(Object.keys(PARTS).length,17);
   for(const kind of Object.keys(PARTS)){
     const [left,y]=terminals(kind);
     assert.ok(left>0&&left<.5&&y>0&&y<1,kind);
     for(const tile of [true,false]){
-      const images=[...illustration(kind,'test',tile).matchAll(/<image [^>]*href="([^"]+)"/g)];
+      const drawing=illustration(kind,'test',tile);
+      if(kind==='push'){
+        assert.match(drawing,/class="push-cap"/);
+        assert.match(drawing,/class="push-rim"/);
+        for(const [,id] of drawing.matchAll(/url\(#([^)]+)\)/g))assert.ok(drawing.includes('id="'+id+'"'),id);
+        continue;
+      }
+      const images=[...drawing.matchAll(/<image [^>]*href="([^"]+)"/g)];
       assert.ok(images.length,kind);
       for(const [,file] of images)assert.ok(existsSync(new URL('../'+file,import.meta.url)),file);
     }

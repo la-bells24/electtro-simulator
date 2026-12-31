@@ -1,4 +1,5 @@
-import {choices, lever, slider, limit, fixed, pct, degrees, volts, voltLabels} from './controls.js?v=visibility-20261231';
+import {pipCode as code} from '../signal.js?v=signal-20261231';
+import {choices, lever, slider, limit, fixed, pct, degrees, volts, voltLabels} from './controls.js?v=signal-20261231';
 
 // An idealized magnetic circuit. Fixed core and leakage losses are folded
 // into a core factor. A current cutout protects the coil above 2 A.
@@ -114,7 +115,6 @@ export const drone = {
 
 // A 12-ohm lamp, a conical beam and a receiver 100 m from the lens.
 // The beam attenuates off axis. Pip must see every flash in full.
-const code = ['short', 'short', 'long'];
 export const lighthouse = {
   go: 'Power on', goal: 'Aim at Pip. Send short, short, long.',
   hint: 'Set 12 V, choose Spot and aim down 18°. Switch on. When Pip can see you, send Short, Short, Long. Tap Clear to try again.',

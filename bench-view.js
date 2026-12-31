@@ -1,10 +1,12 @@
-import {icon} from './icons.js?v=visibility-20261231';
-import {illustration,burstArt,terminals,hub} from './art.js?v=visibility-20261231';
-import {setDisplay} from './instruments.js?v=visibility-20261231';
-import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=visibility-20261231';
-import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=visibility-20261231';
-import {tunable,tuneValue} from './hand-power.js?v=visibility-20261231';
-import {hoistControl,showHoist} from './hoist-view.js?v=visibility-20261231';
+import {icon} from './icons.js?v=signal-20261231';
+import {illustration,burstArt,terminals,hub} from './art.js?v=signal-20261231';
+import {setDisplay} from './instruments.js?v=signal-20261231';
+import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=signal-20261231';
+import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=signal-20261231';
+import {tunable,tuneValue} from './hand-power.js?v=signal-20261231';
+import {hoistControl,showHoist,catchScale} from './hoist-view.js?v=signal-20261231';
+import {pipBadge} from './bay/art.js?v=signal-20261231';
+import {flashMs,longPressMs} from './signal.js?v=signal-20261231';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.
@@ -102,13 +104,91 @@ export function turnRotor(index,radians,angle){
   spin.playbackRate=0;
   spin.currentTime=((Number(spin.currentTime)||0)+radians/2/Math.PI*1000+1e6)%1e6;
 }
-export function drawDevices(circuit){
+// The red cap is a real button. The metal case below it stays draggable.
+function pushControl(i,signal,zone){
+  // Give the base its own tap target. Phones otherwise redirect a touch
+  // on the metal collar to the closest clickable part, the live red cap.
+  return `<button class="item push-case" data-action="details" data-i="${i}" tabindex="-1"
+      aria-label="Button ${i+1} settings" title="Drag the base to move it, or tap for settings.">
+    ${illustration('push','device-'+i)}
+  </button>
+  ${signal?`<span class="signal-track" style="--hold-time:${longPressMs}ms">
+    <i></i><i></i><i></i><b role="status"></b>
+  </span>`:zone?catchScale(zone):''}
+  <button class="plunger" data-action="press" data-i="${i}" aria-pressed="false"
+      aria-label="Push button ${i+1}" aria-describedby="${signal||zone?'button-clue ':''}part-values-${i}"
+      aria-keyshortcuts="S L" title="Hold to close the circuit. S for short, L for long."></button>`;
+}
+export function showSignal({signal,count,complete},press){
+  const boat=$('.pip-key');
+  if(boat){
+    const action=complete?'Again! Ask Pip for a new signal':'Watch Pip’s signal';
+    if(boat.getAttribute('aria-label')!==action){
+      boat.setAttribute('aria-label',action);
+      boat.querySelector('b').textContent=complete?'Again':'Pip';
+    }
+  }
+  for(const track of document.querySelectorAll('.signal-track')){
+    const wantHold=signal[count]==='long';
+    const text=complete?'Sent!':press?.long?(wantHold?'Let go':'Long'):wantHold?'Hold':press?.lit?'Lift':'Tap';
+    const label=track.querySelector('b');
+    if(label.textContent!==text)label.textContent=text;
+    track.classList.toggle('holding',!!press?.lit);
+    track.querySelectorAll('i').forEach((light,i)=>{
+      light.classList.toggle('long',signal[i]==='long');
+      light.classList.toggle('seen',i<count);
+      light.classList.toggle('next',i===count);
+    });
+  }
+}
+
+// Pip demonstrates the pattern with his own bow light. This never drives
+// the circuit, touches the child's score, or blocks a reply mid-signal.
+let pipTimer,pipSound;
+export function stopPip(){
+  if(pipTimer==null)return;
+  clearTimeout(pipTimer);
+  pipTimer=null;
+  pipSound?.(false);
+  pipSound=null;
+  $('.pip-key')?.classList.remove('blinking');
+  for(const track of document.querySelectorAll('.signal-track[data-cue]')){
+    delete track.dataset.cue;
+    track.querySelector('.demo')?.classList.remove('demo');
+  }
+}
+export function playPip(code,sound){
+  stopPip();
+  const boat=$('.pip-key'),tracks=document.querySelectorAll('.signal-track');
+  if(!boat||document.hidden||$('#stage').classList.contains('out-of-view'))return;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function blink(index){
+    if(!reduce){
+      boat.classList.add('blinking');
+      for(const track of tracks){
+        track.dataset.cue=code[index]==='short'?'Tap':'Hold';
+        track.querySelectorAll('i')[index].classList.add('demo');
+      }
+    }
+    pipSound=sound;
+    pipSound?.(true);
+    pipTimer=setTimeout(()=>{
+      stopPip();
+      if(index+1<code.length)pipTimer=setTimeout(()=>blink(index+1),290);
+    },flashMs(code[index]));
+  }
+  blink(0);
+}
+
+export function drawDevices(circuit,mission){
+  const {signal,catchZone}=mission||{};
+  const pipAt=signal?circuit.loads.findIndex(p=>p.kind==='lamp'):-1;
   $('#loads').innerHTML=circuit.loads.map((load,i)=>{
     const {kind,on,burntAt}=load;
     const name=PARTS[kind].name;
     const label=burntAt?'Replace '+name+' '+(i+1):name+' '+(i+1)+' settings and readings';
     const valuesId='part-values-'+i;
-    const item=burntAt?
+    const item=kind==='push'?pushControl(i,signal,catchZone):burntAt?
       `<button class="item" data-action="details" data-i="${i}" aria-label="Inspect burned-out ${name} ${i+1}" aria-describedby="${valuesId}" title="See why it burned out">
          ${illustration(kind,'device-'+i,false,on,true)}
        </button>`:`
@@ -117,8 +197,9 @@ export function drawDevices(circuit){
         <span class="off-marker">${icon('power',15)} Off</span>
       </button>`;
     return `<div class="device${burntAt?' burnt':''}" data-index="${i}" data-part="${kind}">
+      ${i===pipAt?`<button class="pip-key" data-action="pip">${pipBadge('desk-pip')}<b>Pip</b></button>`:''}
       ${item}${crank(kind,i)}${holder(kind,i)}${tuner(load,i)}${turner(load,i)}
-      ${kind==='lift'?hoistControl(i):''}
+      ${kind==='lift'?hoistControl(i,catchZone):''}
       <button class="caption${burntAt?' repair':''}" data-action="${burntAt?'replace':'details'}" data-i="${i}"
         title="${label}">
         <span class="caption-name">${burntAt?icon('reset',16)+'<strong>Replace</strong>':'<strong>'+name+'</strong>'+icon('down',15)}</span>
@@ -177,11 +258,24 @@ function updateRotor(device,rpm){
   }
   state.frame=requestAnimationFrame(coast);
 }
-export function updateDevices(circuit,result){
+export function updateDevices(circuit,result,press){
   $('#stage').classList.toggle('unpowered',!circuit.power);
+  const released=press==null&&$('.push-case.down')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   result.parts.forEach((reading,i)=>{
     const dev=$('.device[data-index="'+i+'"]'), load=circuit.loads[i],spec=PARTS[load.kind];
     const {running,strength,rpm,over}=reading;
+    // A fast tap can begin and end before the next paint. Let the filament
+    // cool from its actual brightness even then. The circuit opens at once.
+    if(load.kind==='lamp'||load.kind==='bulb'){
+      const glass=dev.querySelector('.lit-glass');
+      if(glass&&running&&!dev.classList.contains('working')){
+        for(const fade of glass.getAnimations())if(fade.id==='cool')fade.cancel();
+      }
+      if(glass&&released&&!running&&dev.classList.contains('working')){
+        const opacity=Number(dev.style.getPropertyValue('--glow'));
+        glass.animate([{opacity},{opacity:0}],{id:'cool',duration:190,easing:'ease-out'});
+      }
+    }
     dev.classList.toggle('flipped',!!load.flip);
     dev.classList.toggle('working',running);
     dev.classList.toggle('too-high',over);
@@ -207,6 +301,11 @@ export function updateDevices(circuit,result){
       tag.setAttribute('aria-valuetext',text);
     }
     if(load.burntAt)return;
+    if(load.kind==='push'){
+      button.classList.toggle('down',press===i);
+      dev.querySelector('.plunger').setAttribute('aria-pressed',press===i);
+      return;
+    }
     // Keep the meter probes and other moving parts in place while flipping
     // a switch. Only the rocker needs a new drawing.
     if(load.kind==='toggle'&&button.getAttribute('aria-pressed')!==String(load.on)){

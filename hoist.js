@@ -4,6 +4,28 @@ export const weights=[1,2,3];
 export const marks=[0,25,50,75,100];
 export const parked=load=>load.kind==='lift'&&load.height===load.target;
 
+// The catch lies between two automatic stops. Judge what the height tag
+// actually says, so a child who sees 35 cm can safely let go.
+export const catchZone={low:35,high:45};
+export function inCatchZone(height,zone=catchZone){
+  const cm=Math.round(height);
+  return cm>=zone.low&&cm<=zone.high;
+}
+export function turnBack({height,target},zone=catchZone){
+  const cm=Math.round(height);
+  return cm<zone.low&&target<zone.low||cm>zone.high&&target>zone.high;
+}
+
+// Tap the weight after a catch to try another stripe. Reverse direction
+// whenever possible. All four stripes stay clear of the automatic stops.
+const stripes=[{low:10,high:20},catchZone,{low:60,high:70},{low:85,high:95}];
+export function nextCatch(load,zone){
+  const others=stripes.filter(s=>s.low!==zone.low&&!inCatchZone(load.height,s));
+  const reverse=others.filter(s=>load.target>load.height?s.high<load.height:s.low>load.height);
+  const choices=reverse.length?reverse:others;
+  return choices[Math.floor(Math.random()*choices.length)];
+}
+
 export function hoistSettings(saved){
   return {
     kg:weights.includes(saved?.kg)?saved.kg:1,

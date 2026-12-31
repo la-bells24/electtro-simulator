@@ -53,7 +53,7 @@ function lamp(broken){
   if(broken)return cold+`<path fill="#120f0e" opacity=".87" d="M79 84C72 67 59 61 59 44A40 40 0 0 1 139 44C139 61 126 67 120 84Q101 94 79 84Z"/>
     <path d="M91 75 87 45l7 3-3-6m17 33 4-29-5 3-3-5" stroke="#f9e8ba" stroke-width="1.4" fill="none"/>
     <path d="m96 39-3-6m8 6 4-6m-6 16 1 5" stroke="#f87c20" stroke-width="2"/>`;
-  return cold+`<g style="opacity:var(--glow,1)">${photo('lamp',20,0,160,200)}</g>`;
+  return cold+`<g class="lit-glass" style="opacity:var(--glow,1)">${photo('lamp',20,0,160,200)}</g>`;
 }
 function fan(kind,id,tile){
   const turbo=kind==='turbo';
@@ -102,6 +102,41 @@ function lift(){
       <g class="crane-weight">${cutout('weight',14,67,36,56)}</g></g>
     </svg>`;
 }
+// A spring return button. Only the cap moves inside the polished collar.
+// Keep the face, sleeve and metal contacts on the same 200-unit binding rail.
+function pushButton(id){
+  const finish=(name,stops)=>`<linearGradient id="${id}-${name}">
+    ${stops.map(([at,color])=>`<stop offset="${at}" stop-color="${color}"/>`).join('')}
+  </linearGradient>`;
+  const paint=name=>'url(#'+id+'-'+name+')';
+  return `<defs>
+    ${finish('steel',[[0,'#211e1c'],[.04,'#8b7e6c'],[.09,'#f6e2c4'],[.17,'#7f7773'],[.25,'#453831'],[.36,'#a3a09c'],[.48,'#fff6e4'],[.59,'#beb3a5'],[.72,'#5b4b40'],[.83,'#2b2620'],[.92,'#e1d2b8'],[.98,'#7c6b52'],[1,'#352a21']])}
+    ${finish('rim',[[0,'#1c1714'],[.09,'#534a42'],[.19,'#302b29'],[.59,'#161210'],[.86,'#302a23'],[1,'#0c0a09']])}
+    ${finish('red',[[0,'#5d0904'],[.07,'#bc1206'],[.17,'#f94a23'],[.24,'#df1d07'],[.51,'#ae0c03'],[.85,'#710603'],[.97,'#b71708'],[1,'#590601']])}
+    <radialGradient id="${id}-cap" cx=".39" cy=".24" r=".83">
+      <stop stop-color="#ff6d45"/><stop offset=".4" stop-color="#fb3213"/>
+      <stop offset=".8" stop-color="#d01806"/><stop offset=".97" stop-color="#a60b04"/><stop offset="1" stop-color="#e7250f"/>
+    </radialGradient>
+    <linearGradient id="${id}-shine" x2="0" y2="1">
+      <stop stop-color="#fff3dc" stop-opacity=".88"/><stop offset="1" stop-color="#ffe6d8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M54 123h92v32q-46 11-92 0Z" fill="${paint('steel')}" stroke="#251f1a" stroke-width="2"/>
+  <path d="M34 94h132v34c0 34-132 34-132 0Z" fill="${paint('rim')}" stroke="#150e0a" stroke-width="2"/>
+  <path d="M34 112c0 37 132 37 132 0v9c0 37-132 37-132 0Z" fill="${paint('steel')}"/>
+  <ellipse cx="100" cy="94" rx="66" ry="31" fill="${paint('steel')}" stroke="#302217" stroke-width="2"/>
+  <ellipse cx="100" cy="94" rx="61" ry="27" fill="#25201e" stroke="#eee0cb" stroke-width="1.5"/>
+  <ellipse class="push-rim" cx="100" cy="94" rx="57" ry="24" fill="#150c06" stroke="#65594b" stroke-width="3"/>
+  <g class="push-cap">
+    <path d="M49 66h102v24c0 32-102 32-102 0Z" fill="${paint('red')}" stroke="#5f0903" stroke-width="1.5"/>
+    <ellipse cx="100" cy="66" rx="51" ry="25" fill="${paint('cap')}" stroke="#681004" stroke-width="1.3"/>
+    <ellipse cx="100" cy="65" rx="48" ry="22" fill="none" stroke="#ff9a62" opacity=".55"/>
+    <path d="M59 61Q70 42 112 46Q75 50 59 61" fill="${paint('shine')}"/>
+    <path d="M122 48q16 4 21 12l-10-4Z" fill="#ffb696" opacity=".42"/>
+    <text x="100" y="74" fill="#fff9db" stroke="#8c1607" stroke-width="2.3" paint-order="stroke"
+      text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="bold">PUSH</text>
+  </g>`;
+}
 function emitter(kind,broken){
   if(kind==='led'){
     const body=cutout('led',66,13,68,147);
@@ -126,6 +161,7 @@ export function illustration(kind,id,tile=false,on=true,broken=false){
     case 'horn':body=cutout(kind,4,15,192,146);break;
     case 'lift':body=lift();break;
     case 'resistor':body=cutout(kind,16,62,168,104);break;
+    case 'push':body=pushButton(id);break;
     case 'toggle':body=`<g class="rocker${on?' closed':''}">${cutout(kind,56,12,88,149)}</g>`;break;
     default:body=emitter(kind,broken);
   }

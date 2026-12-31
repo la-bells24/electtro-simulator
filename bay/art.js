@@ -1,10 +1,10 @@
-import {at, duck, edge, gleam, lightDefs, many, pip, rocks, sky, tower} from './scenery.js?v=visibility-20261231';
-import {energyArt} from './energy-art.js?v=visibility-20261231';
-import {harborArt} from './harbor-art.js?v=visibility-20261231';
-import {towerArt} from './tower-art.js?v=visibility-20261231';
-import {pierScene, letterScene} from './book-art.js?v=visibility-20261231';
-import {models, trial} from './simulation.js?v=visibility-20261231';
-import {readKit} from './controls.js?v=visibility-20261231';
+import {at, duck, edge, gleam, lightDefs, many, pip, rocks, sky, tower} from './scenery.js?v=signal-20261231';
+import {energyArt} from './energy-art.js?v=signal-20261231';
+import {harborArt} from './harbor-art.js?v=signal-20261231';
+import {towerArt} from './tower-art.js?v=signal-20261231';
+import {pierScene, letterScene} from './book-art.js?v=signal-20261231';
+import {models, trial} from './simulation.js?v=signal-20261231';
+import {readKit} from './controls.js?v=signal-20261231';
 
 const scenes = {...energyArt, ...harborArt, ...towerArt};
 
@@ -20,6 +20,9 @@ export function artwork(id, kind = 'stage') {
 }
 export function storyArt(kind = 'opening') {
   return svg(kind === 'letter' ? letterScene() : pierScene(), '0 0 900 420', 'story-' + kind, 'bay-drawing');
+}
+export function pipBadge(prefix) {
+  return svg(pip(0,0,1,true), '-138 -200 280 230', prefix, 'pip-badge');
 }
 
 // Cache nodes once per scene. The simulation never replaces a focused button,

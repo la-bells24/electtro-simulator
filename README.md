@@ -1,10 +1,10 @@
 # Spark Lab
 
-[Play Bring Pip Home](https://la-bells24.github.io/electtro-simulator/#story) · [Open the workbench](https://la-bells24.github.io/electtro-simulator/) · [Fix a flickering bulb](https://la-bells24.github.io/electtro-simulator/#loose-wire) · [Play Wire Detective](https://la-bells24.github.io/electtro-simulator/#detective) · [Play Bulb Rescue](https://la-bells24.github.io/electtro-simulator/#bulb-rescue)
+[Play Bring Pip Home](https://la-bells24.github.io/electtro-simulator/#story) · [Open the workbench](https://la-bells24.github.io/electtro-simulator/) · [Signal to Pip](https://la-bells24.github.io/electtro-simulator/#pip-signal) · [Crane catch](https://la-bells24.github.io/electtro-simulator/#press-crane) · [Fix a flickering bulb](https://la-bells24.github.io/electtro-simulator/#loose-wire) · [Play Wire Detective](https://la-bells24.github.io/electtro-simulator/#detective) · [Play Bulb Rescue](https://la-bells24.github.io/electtro-simulator/#bulb-rescue)
 
 Build a circuit, turn the dial, and watch the parts respond. This is a screen-only playground for children. Ask an adult for help with real electronics.
 
-Use the four quick keys for bulbs, a motor or a fan. Tap **+ Parts** to open the drawer with all 16 parts. Tap a part to add it, or drag it onto the mat. Dropping a new part onto one on the desk replaces it. Press Escape to close the drawer.
+Use the four quick keys for bulbs, a motor or a fan. Tap **+ Parts** to open the drawer with all 17 parts. Tap a part to add it, or drag it onto the mat. Dropping a new part onto one on the desk replaces it. Press Escape to close the drawer.
 
 ## Pick things up
 
@@ -18,10 +18,21 @@ Everything on the desk can be handled directly with a finger or a mouse.
 - **Drag the tag** on a speaker up and down to play a tune, or on a resistor to change its strength. A tap goes up one step.
 - **Drag the crane weight** to a new height. Tap it to go to the top or bottom. Drag the kg tag to make the load heavier or lighter.
 - **Tap a part** to switch it off and on, or tap a wire to see its connection up close.
+- **Press the red button** to close a circuit. Try it in series with a bulb or a buzzer. Let go to switch it off. Drag its metal base to move it.
 
 The buttons and keyboard controls do the same jobs.
 
 Switching tabs releases anything you are holding on the desk, including the **+** and **−** voltage buttons. A part you were carrying stays where you picked it up.
+
+## Signal to Pip
+
+Open [Signal to Pip](https://la-bells24.github.io/electtro-simulator/#pip-signal) from Challenges or the blue shortcut in **+ Parts**.
+
+1. Tap the little boat to see and hear Pip’s greeting. The dots mean quick taps. A dash means hold.
+2. Tap **PUSH** twice. Hold it down the third time until the sign says **Let go**. Watch the bulb and the meters as you press. Take as long as you like between flashes.
+3. Pip blinks back when you get it right. Tap the boat again to try a different pattern. Practice rounds keep the same star. With reduced motion, read the pattern in words.
+
+On a keyboard, focus **PUSH** and hold **Space** or **Enter**. For a fixed length, press **S** or **L**, or tap the name **Button** and choose **Short** or **Long**. A press becomes long at 0.4 seconds, just like the lamp in Lighthouse Lab.
 
 ## Make your own electricity
 
@@ -38,6 +49,12 @@ This works with the desk fan, turbo fan and both motors. A tap or the Enter key 
 2. Set the supply to 18 V. The weight rises. At 50 cm a switch opens and the current falls to zero. The brake holds the weight there.
 3. Tap the weight to go to the top or bottom. Try changing the kg tag and comparing speeds. With a keyboard, use the arrow keys on the weight or tag. You can also tap **Crane** to pick a weight and one of five heights.
 4. In [Wind up the crane](https://la-bells24.github.io/electtro-simulator/#hand-crane), leave the supply off and spin the fan. Each turn lifts the weight a little farther. The brake holds between spins.
+
+## Crane catch
+
+1. Open [Crane catch](https://la-bells24.github.io/electtro-simulator/#press-crane). Hold **PUSH** to lift the weight. When the pointer reaches the yellow stripe at 35–45 cm, let go. The brake catches the weight.
+2. If you go too high, tap the weight to reverse. Lower it a little at a time with short taps. You can also use **Space** or **Enter** on the button, or press **S** and **L** for short and long steps.
+3. After a catch, tap the weight or press **Enter** on it to try a different height. The next round starts where you stopped. Each challenge earns one star, however many times you play.
 
 ## Hold it still
 
@@ -140,11 +157,11 @@ Reading a hint or a part description pauses a moving bike. Closing it continues 
 
 ## Explore
 
-- **Workbench** has a 0–48 V DC supply, 16 parts, and room for four parts at a time. Tap parts to add them. Motors hum and fans whoosh as they speed up. Use automatic series or parallel wiring, or join the terminals by hand in **Wire it**.
+- **Workbench** has a 0–48 V DC supply, 17 parts, and room for four parts at a time. Tap parts to add them. Motors hum and fans whoosh as they speed up. Use automatic series or parallel wiring, or join the terminals by hand in **Wire it**.
 - Tap the voltage display to use presets and a slider. The black dial also works with the arrow keys. Tap a part’s name or its numbers for details and adjustments.
 - **Bike Lab** lets you pedal by hand or drag a motor kit onto the bike. Move the power lever, change gears or pull the road up to make a hill. Watch the speed, watts and battery range change.
 - **Story Labs** has nine machines to try on Lantern Night. You can hear Pip’s radio signal and the lighthouse flashes. All the clues are also visible with sound off.
-- **Challenges** offers 26 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
+- **Challenges** offers 28 experiments with hints and stars. Close a hint and the next thing to touch glows. Challenge circuits are separate from the main workbench.
 - Each of four players can keep eight saved builds, a current workbench, bike settings, story progress, and stars in this browser. Nothing is sent to an account. The sound button mutes the sound parts, motors and short effects, and stops the small buzzes on phones that vibrate.
 
 ## Model and limits
@@ -175,7 +192,7 @@ Distances, times and battery sizes are chosen for short experiments. Each chapte
 
 The site runs directly from static files. Run `npm start` with Python 3 installed, then open <http://127.0.0.1:4173/>.
 
-Run `npm test` with a current Node.js release for the circuit, bike, challenge and Story Lab checks. With Playwright and Chromium available, run `npm run test:browser` while the local server is running. Run `node tests/bay.cjs` for just the nine-lab playthrough, `node tests/touch.cjs` to play its pictures by hand (`LABS=boat,drone` picks some), or `node tests/hands.cjs` to handle the workbench and bike. The play and hands suites each run in two halves side by side, and `PART` picks one. Set `URL` to test a published page or `SIZES=320x568,1024x768` to check other screen sizes.
+Run `npm test` with a current Node.js release for the circuit, bike, challenge, signal and Story Lab checks. With Playwright and Chromium available, run `npm run test:browser` while the local server is running. Run `node tests/bay.cjs` for just the nine-lab playthrough, `node tests/touch.cjs` to play its pictures by hand (`LABS=boat,drone` picks some), or `node tests/hands.cjs` to handle the workbench and bike. `node tests/signal.cjs` checks the Button, Signal to Pip and Crane catch with mouse, touch and keyboard input. The play and hands suites each run in two halves side by side, and `PART` picks one. Set `URL` to test a published page or `SIZES=320x568,1024x768` to check other screen sizes.
 
 `node tests/visibility.cjs` uses a short phone in landscape to check touch scrolling, off-screen pauses, reduced motion, sound and resuming a challenge. It runs as part of `npm run test:browser`.
 
