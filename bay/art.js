@@ -1,10 +1,10 @@
-import {at, duck, edge, gleam, lightDefs, many, pip, rocks, sky, tower} from './scenery.js?v=fan-pip-20261231';
-import {energyArt} from './energy-art.js?v=fan-pip-20261231';
-import {harborArt} from './harbor-art.js?v=fan-pip-20261231';
-import {towerArt} from './tower-art.js?v=fan-pip-20261231';
-import {pierScene, letterScene} from './book-art.js?v=fan-pip-20261231';
-import {models, trial} from './simulation.js?v=fan-pip-20261231';
-import {readKit} from './controls.js?v=fan-pip-20261231';
+import {at, duck, edge, gleam, lightDefs, many, pip, rocks, sky, tower} from './scenery.js?v=batteries-20270101';
+import {energyArt} from './energy-art.js?v=batteries-20270101';
+import {harborArt} from './harbor-art.js?v=batteries-20270101';
+import {towerArt} from './tower-art.js?v=batteries-20270101';
+import {pierScene, letterScene} from './book-art.js?v=batteries-20270101';
+import {models, trial} from './simulation.js?v=batteries-20270101';
+import {readKit} from './controls.js?v=batteries-20270101';
 
 const scenes = {...energyArt, ...harborArt, ...towerArt};
 

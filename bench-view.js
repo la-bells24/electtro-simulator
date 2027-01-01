@@ -1,12 +1,14 @@
-import {icon} from './icons.js?v=fan-pip-20261231';
-import {illustration,burstArt,terminals,hub} from './art.js?v=fan-pip-20261231';
-import {setDisplay} from './instruments.js?v=fan-pip-20261231';
-import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=fan-pip-20261231';
-import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=fan-pip-20261231';
-import {tunable,tuneValue} from './hand-power.js?v=fan-pip-20261231';
-import {hoistControl,showHoist,catchScale} from './hoist-view.js?v=fan-pip-20261231';
-import {pipBadge} from './bay/art.js?v=fan-pip-20261231';
-import {flashMs,longPressMs} from './signal.js?v=fan-pip-20261231';
+import {icon} from './icons.js?v=batteries-20270101';
+import {illustration,burstArt,terminals,hub} from './art.js?v=batteries-20270101';
+import {setDisplay} from './instruments.js?v=batteries-20270101';
+import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=batteries-20270101';
+import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=batteries-20270101';
+import {tunable,tuneValue} from './hand-power.js?v=batteries-20270101';
+import {hoistControl,showHoist,catchScale} from './hoist-view.js?v=batteries-20270101';
+import {pipBadge} from './bay/art.js?v=batteries-20270101';
+import {flashMs,longPressMs} from './signal.js?v=batteries-20270101';
+import {MAX_CELLS,sourceName} from './battery.js?v=batteries-20270101';
+import {batteryBox,updateBatteryBox} from './battery-view.js?v=batteries-20270101';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.
@@ -30,13 +32,15 @@ export function powerStation(){
       <div class="case-bottom">0 – 48 V DC</div>
       <button class="nudge" data-action="lower" aria-label="Decrease voltage">${icon('minus')}</button>
       <button class="nudge" data-action="raise" aria-label="Increase voltage">${icon('plus')}</button>
+      ${batteryBox()}
     </div>`;
 }
-export function updateSupply(circuit,result){
-  const {voltage,power}=circuit;
-  $('#power').setAttribute('aria-label','DC power '+(power?'ON':'OFF'));
+export function updateSupply(circuit,result,fixed=false){
+  const {voltage,power,battery}=circuit;
+  updateBatteryBox(circuit,fixed);
+  $('#power').setAttribute('aria-label',(battery?'Battery power ':'DC power ')+(power?'ON':'OFF'));
   setDisplay($('#volts'),voltage.toFixed(1));
-  $('#dial-display').setAttribute('aria-label',voltage.toFixed(1)+'V, choose a voltage');
+  $('#dial-display').setAttribute('aria-label',voltage.toFixed(1)+'V, choose '+(battery?'batteries':'a voltage'));
   $('#dial').setAttribute('aria-valuenow',voltage);
   $('#dial').setAttribute('aria-valuetext',voltage+' volts');
   $('.knob').style.setProperty('--angle',-132+voltage*5.5+'deg');
@@ -44,8 +48,12 @@ export function updateSupply(circuit,result){
   $('#power b').textContent=power?'ON':'OFF';
   $('#power span').textContent=power?'I':'O';
   $('#supply').classList.toggle('tripped',result.trip);
-  $('.nudge[data-action=lower]').disabled=voltage===0;
-  $('.nudge[data-action=raise]').disabled=voltage===48;
+  for(const [action,end,turn,swap] of [['lower',battery?battery.count===0:voltage===0,'Decrease voltage','Take a battery out'],
+    ['raise',battery?battery.count===MAX_CELLS:voltage===48,'Increase voltage','Put a battery in']]){
+    const button=$('.nudge[data-action='+action+']');
+    button.disabled=end;
+    button.setAttribute('aria-label',battery?swap:turn);
+  }
 }
 // Turn this ring with a finger while the supply is off.
 function crank(kind,i){
@@ -536,7 +544,7 @@ function manual(geo,circuit,width){
     return cable(path,color,width,i,[],reverse);
   }).join('');
 }
-export const pinName=(circuit,i)=>(i<=1?'Supply':PARTS[circuit.loads[Math.floor(i/2)-1].kind].name+' '+Math.floor(i/2))+(i%2?' negative':' positive');
+export const pinName=(circuit,i)=>(i<=1?sourceName(circuit):PARTS[circuit.loads[Math.floor(i/2)-1].kind].name+' '+Math.floor(i/2))+(i%2?' negative':' positive');
 export function drawCircuit(circuit,result,selected=null,selectedWire=null,conceal=false){
   if(!$('#stage').clientWidth)return;
   const geo=layout(circuit);

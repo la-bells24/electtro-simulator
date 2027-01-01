@@ -821,3 +821,63 @@ dialog .choices.pulse-length{grid-template-columns:repeat(2,1fr);margin-bottom:1
   #parts .pip-game strong{white-space:normal;line-height:1.1}
   #parts .pip-game small{display:none}
 }
+
+/* Batteries can take the place of the DC supply. Spare ones stand on the lid.
+   The box opens where the dial and its display used to be. */
+.cell-art{display:block;overflow:visible}
+.spares{left:5%;right:5%;bottom:82.5%;display:flex;align-items:flex-end;justify-content:space-between}
+.spare{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.6cqw;
+  flex:1 1 0;min-width:0;padding:3cqw 0 1cqw;background:none;border:0;box-shadow:none;border-radius:6px;color:#fff3dc;
+  cursor:grab;touch-action:none;
+}
+.spare .cell-art{width:calc(var(--w)*.168cqw);height:auto;filter:drop-shadow(-.6cqw .8cqw .5cqw #120804b0)}
+.spare span{
+  font:700 max(10px,3.3cqw)/1.15 var(--engraved);white-space:nowrap;padding:.2cqw 1.2cqw;border-radius:1cqw;background:#21150ee0;
+}
+.spare.lifted .cell-art{opacity:.25}
+#supply.fixed .spares,#supply:not(.battery) :is(.cells,.to-supply),#supply.battery :is(.dial,.case-top,.case-bottom){display:none}
+.cells{
+  left:25.3%;top:28.5%;width:42%;height:38.5%;display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw;padding:1.6cqw 1.5cqw;
+  border-radius:1.8cqw;border:.5cqw solid #17100c;
+  background:linear-gradient(#16110e,#2c241f 30%,#211a16);
+  box-shadow:inset 0 1.2cqw 1.8cqw #000d,0 .4cqw .1cqw #ffddbd,0 -1px 1px #412f25;
+}
+.cell{
+  position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:0;box-shadow:none;color:#d9b98f;
+  border-radius:1cqw;background:linear-gradient(90deg,#0b0806,#39302a 50%,#0b0806);
+}
+/* A spring at one end and a flat contact at the other. */
+.cell:before,.cell:after{content:'';position:absolute;left:26%;right:26%;height:1.1cqw;border-radius:.4cqw;background:linear-gradient(#f5dfb5,#8c6a3e)}
+.cell:before{top:0}
+.cell:after{bottom:0;height:1.9cqw;background:repeating-linear-gradient(#e9d5b2 0 .35cqw,#4a3825 .35cqw .7cqw)}
+/* An empty slot is bridged, so the other batteries keep working. */
+.cell:not(.full){background:linear-gradient(90deg,#0000 47%,#b06c37 47% 53%,#0000 53%),linear-gradient(90deg,#0b0806,#39302a 50%,#0b0806)}
+.cell .icon{width:7cqw;height:7cqw;padding:.8cqw;border-radius:50%;background:#2c211b;border:.35cqw solid #b98d5f;stroke-width:3;position:relative}
+.cell .cell-art{position:absolute;inset:1cqw 0 1.5cqw;margin:auto;max-width:96%;width:100%;height:calc(100% - 2.5cqw);z-index:1}
+.cell.full{cursor:grab;touch-action:none}
+.cell.upside-down{rotate:180deg}
+.fit-here .case{outline:3px dashed #ffc23d;outline-offset:-3px;border-radius:3cqw}
+#supply.battery #dial-display{left:69.5%;top:29.5%;width:23%;height:14.5%;padding:1.6cqw .6cqw;gap:.5cqw;font-size:3.7cqw}
+.to-supply{
+  left:69.5%;top:47%;width:23%;height:20%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqw;padding:.5cqw;
+  color:#211711;border:.4cqw solid #483221;border-radius:1.6cqw;background:var(--cream);box-shadow:0 .6cqw #2b1a10;
+}
+.to-supply svg{width:10cqw;height:10cqw;flex:none}
+.to-supply b{font:700 max(9px,3.2cqw)/1 var(--engraved);white-space:nowrap}
+.loose-cell{width:auto}
+.loose-cell .cell-art{height:100%;width:auto}
+.battery-row{display:grid;grid-template-columns:50px 64px 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #9073534d}
+.battery-row>span{height:46px;display:grid;place-items:center}
+.battery-row .cell-art{height:46px;width:auto;max-width:50px}
+.battery-row strong{line-height:1.15}
+.battery-row small{display:block;font-size:12px;font-weight:600;white-space:nowrap}
+.battery-row .choices{margin:0;gap:6px}
+.battery-row .choices button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;min-height:44px;padding:3px 1px;line-height:1.1}
+@media(max-width:360px){.battery-row{grid-template-columns:38px 58px 1fr;gap:6px}.battery-row .cell-art{max-width:38px}}
+@media(hover:hover){.spare:hover .cell-art,.cell.full:hover .cell-art,.to-supply:hover{filter:brightness(1.18)}}
+@media(prefers-reduced-motion:no-preference){
+  .cell.fresh .cell-art{animation:cell-in .28s cubic-bezier(.3,.7,.3,1.3)}
+  .spare:active .cell-art{translate:0 -3px}
+}
+@keyframes cell-in{from{transform:translateY(-45%);opacity:.2}}

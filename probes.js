@@ -1,6 +1,7 @@
-import {icon} from './icons.js?v=fan-pip-20261231';
-import {PARTS,resistanceBetween,clamp} from './circuit.js?v=fan-pip-20261231';
-import {POS_RAIL,NEG_RAIL} from './leads.js?v=fan-pip-20261231';
+import {icon} from './icons.js?v=batteries-20270101';
+import {PARTS,resistanceBetween,clamp} from './circuit.js?v=batteries-20270101';
+import {sourceName} from './battery.js?v=batteries-20270101';
+import {POS_RAIL,NEG_RAIL} from './leads.js?v=batteries-20270101';
 
 const $=s=>document.querySelector(s);
 export const meterIcon=`<svg class="meter-art" viewBox="0 0 60 60" aria-hidden="true" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
@@ -17,7 +18,7 @@ export const newMeter=(mode='volts')=>({mode,pins:[0,1],next:0,beep:false});
 const socketName=(c,n)=>{
   if(n===POS_RAIL||n===NEG_RAIL)return 'Shared '+(n===POS_RAIL?'+':'−');
   const k=Math.floor(n/2);
-  return (k?PARTS[c.loads[k-1].kind].name+' '+k:'Supply')+(n%2?' −':' +');
+  return (k?PARTS[c.loads[k-1].kind].name+' '+k:sourceName(c))+(n%2?' −':' +');
 };
 export function showProbes(circuit,probe){
   const panel=$('#probe-panel');
@@ -78,7 +79,7 @@ export function readProbes(circuit,result,probe,instant,beep){
   $('#test-value').classList.toggle('compact',text.length>7);
   $('.test-screen').classList.toggle('beep',pass);
   $('.test-screen').classList.toggle('blocked',v===null);
-  $('#probe-hint').textContent=v===null?'Switch off the supply to test resistance.':points?'Both tips touch the same dot.':
+  $('#probe-hint').textContent=v===null?'Switch off the power to test resistance.':points?'Both tips touch the same dot.':
     gap?'OL means there is no path.':ohms?(pass?'Connected. A low-resistance path.':'Above 2 Ω. No beep.'):
     'Drag a probe to a dot, or tap a dot to move the '+(probe.next?'black':'red')+' one.';
   if(pass&&!probe.beep)beep();

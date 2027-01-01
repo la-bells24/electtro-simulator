@@ -15,6 +15,7 @@ Everything on the desk can be handled directly with a finger or a mouse.
 - **Pull a wire** to unplug it. The parts on that path stop while it is still in your hand. Pull it again to plug it in.
 - In **Wire it**, drag from one metal dot to another. The end jumps to the nearest dot. Pull a wire’s end onto a different dot to move it, or drop it on the desk to take it off.
 - **Turn the dial** from wherever you touch it. It clicks once for each volt. Tap a mark to jump there.
+- **Drag a battery** from the top of the supply into the box to use it instead of the dial. Pull one out to take it away.
 - **Drag the tag** on a speaker up and down to play a tune, or on a resistor to change its strength. A tap goes up one step.
 - **Drag the crane weight** to a new height. Tap it to go to the top or bottom. Drag the kg tag to make the load heavier or lighter.
 - **Tap a part** to switch it off and on, or tap a wire to see its connection up close.
@@ -23,6 +24,27 @@ Everything on the desk can be handled directly with a finger or a mouse.
 The buttons and keyboard controls do the same jobs.
 
 Switching tabs releases anything you are holding on the desk, including the **+** and **−** voltage buttons. A part you were carrying stays where you picked it up.
+
+## Swap the supply for batteries
+
+Spare batteries stand on top of the DC supply.
+
+| Battery | One | Two | Three |
+| --- | --- | --- | --- |
+| AAA | 1.5 V | 3 V | 4.5 V |
+| AA | 1.5 V | 3 V | 4.5 V |
+| 3.7 V | 3.7 V | 7.4 V | 11.1 V |
+| 9 V | 9 V | 18 V | 27 V |
+| 12 V | 12 V | 24 V | 36 V |
+
+1. Drag an AA battery into the supply, or tap it. The front opens into a battery box that gives 1.5 V.
+2. Add a second and a third. They sit in a row, so their volts add up. **+** and **−** also move one battery at a time.
+3. Pull a battery out. The volts fall while it is still in your hand. Drop it back in, or let go to take it out. An empty slot is bridged, so the rest keep working.
+4. Drag in another type to replace them all. Batteries in a row must match.
+5. Tap the voltage display to pick any type and number at once. It also estimates how long new batteries could run your circuit.
+6. Tap **DC dial** to go back. The dial returns to its old setting, or lower if your parts need less.
+
+Too many volts still trip the power or pop a light. The tip then offers to take batteries out. Challenges always use the DC supply. With a keyboard, press **Enter** on a battery to add it or take it out.
 
 ## Signal to Pip
 
@@ -157,7 +179,7 @@ Reading a hint or a part description pauses a moving bike. Closing it continues 
 
 ## Explore
 
-- **Workbench** has a 0–48 V DC supply, 17 parts, and room for four parts at a time. Tap parts to add them. Motors hum and fans whoosh as they speed up. Use automatic series or parallel wiring, or join the terminals by hand in **Wire it**.
+- **Workbench** has a 0–48 V DC supply, five types of battery, 17 parts, and room for four parts at a time. Tap parts to add them. Motors hum and fans whoosh as they speed up. Use automatic series or parallel wiring, or join the terminals by hand in **Wire it**.
 - Tap the voltage display to use presets and a slider. The black dial also works with the arrow keys. Tap a part’s name or its numbers for details and adjustments.
 - **Bike Lab** lets you pedal by hand or drag a motor kit onto the bike. Move the power lever, change gears or pull the road up to make a hill. Watch the speed, watts and battery range change.
 - **Story Labs** has nine machines to try on Lantern Night. You can hear Pip’s radio signal and the lighthouse flashes. All the clues are also visible with sound off.
@@ -171,6 +193,8 @@ The DC solver uses nodal analysis with fixed load resistances, ideal closed swit
 When a fan or motor is turned by hand, its volts follow the turning speed, up to 12 V or the part’s own rating. Pretend gears make an easy finger speed enough to light a bulb. The hand always eases off before a part would burn out. A real motor needs to turn much faster and pushes back harder.
 
 Holding a fan or motor lowers its resistance to as little as a quarter, so a stopped one takes up to four times the current at the same volts. The hand eases off before another part would burn out. A real stalled motor can take even more, and overheats.
+
+Batteries are ideal. They hold their full voltage at any current and never run flat, and the box cuts the power when a part gets too much, just like the supply. Running times are rough estimates from typical capacities of new batteries: 1.1 Ah for AAA, 2.5 Ah for AA, 2.6 Ah for 3.7 V, 0.55 Ah for 9 V and 1.3 Ah for 12 V. Real batteries sag, last less at high current and get very hot in a short circuit.
 
 The workbench crane uses a simplified geared motor. Lifting needs more than 4 V per kilogram at the crane. Lowering needs more than 3 V to release the brake. Its direction control works with either supply polarity. When it reaches the chosen mark, the limit switch opens its path. In series this also stops the other parts. Saved builds keep the weight, current height and destination.
 
@@ -194,6 +218,6 @@ The site runs directly from static files. Run `npm start` with Python 3 installe
 
 Run `npm test` with a current Node.js release for the circuit, bike, challenge, signal and Story Lab checks. With Playwright and Chromium available, run `npm run test:browser` while the local server is running. Run `node tests/bay.cjs` for just the nine-lab playthrough, `node tests/touch.cjs` to play its pictures by hand (`LABS=boat,drone` picks some), or `node tests/hands.cjs` to handle the workbench and bike. `node tests/signal.cjs` checks the Button, Signal to Pip and Crane catch with mouse, touch and keyboard input. The play and hands suites each run in two halves side by side, and `PART` picks one. Set `URL` to test a published page or `SIZES=320x568,1024x768` to check other screen sizes.
 
-`node tests/visibility.cjs` uses a short phone in landscape to check touch scrolling, off-screen pauses, reduced motion, sound and resuming a challenge. It runs as part of `npm run test:browser`.
+`node tests/battery.cjs` swaps the supply for batteries by mouse, touch and keyboard at four screen sizes. `node tests/visibility.cjs` uses a short phone in landscape to check touch scrolling, off-screen pauses, reduced motion, sound and resuming a challenge. It runs as part of `npm run test:browser`.
 
 GitHub Pages publishes the root of the `main` branch of [la-bells24/electtro-simulator](https://github.com/la-bells24/electtro-simulator).

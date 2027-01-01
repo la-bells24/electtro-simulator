@@ -1,6 +1,7 @@
-import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=fan-pip-20261231';
-import {hoistSettings,liftSpeed,parked} from './hoist.js?v=fan-pip-20261231';
-export {plus,minus,connections,removePart} from './leads.js?v=fan-pip-20261231';
+import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=batteries-20270101';
+import {hoistSettings,liftSpeed,parked} from './hoist.js?v=batteries-20270101';
+import {readBattery,packVolts} from './battery.js?v=batteries-20270101';
+export {plus,minus,connections,removePart} from './leads.js?v=batteries-20270101';
 
 // Steady-state DC equivalents. Each part's resistance is chosen to match its
 // nameplate current. See README for the model's limits.
@@ -348,14 +349,19 @@ export function applyPower(circuit,instant) {
 // Check the voltage with the filament intact. In series this can be higher
 // than the rating of one bulb because the supply voltage is shared.
 export function repairLimit(circuit,index) {
-  const loads=circuit.loads.map((load,i)=>i===index?renew(load):load);
-  const limit=safeVoltage({...circuit,loads});
-  if(!loads.some(p=>p.burntAt))return limit;
-  const all=loads.map(p=>p.burntAt?renew(p):p);
-  return Math.min(limit,safeVoltage({...circuit,loads:all}));
+  return Math.min(...repairBoards(circuit,index).map(safeVoltage));
 }
+function repairBoards(circuit,index){
+  const loads=circuit.loads.map((load,i)=>i===index?renew(load):load);
+  const boards=[{...circuit,loads}];
+  if(loads.some(p=>p.burntAt))boards.push({...circuit,loads:loads.map(p=>p.burntAt?renew(p):p)});
+  return boards;
+}
+// Batteries have fixed volts that fall between the marks on the dial.
+export const repairSafeAt=(circuit,index,voltage)=>repairBoards(circuit,index).every(board=>safeAt(board,voltage));
+export const safeAt=(circuit,voltage)=>touches(circuit).every(board=>!solve({...board,power:true,voltage}).trip);
 
-export function safeVoltage(circuit) {
+function touches(circuit) {
   // A loose connection may touch fully on the next tick. Never recommend
   // raising the dial to compensate for a bad contact.
   // Include what happens when a child next pushes a button. The open
@@ -363,6 +369,10 @@ export function safeVoltage(circuit) {
   const boards=[circuit];
   circuit.loads.forEach((p,i)=>{if(p.kind==='push')boards.push(pressedBoard(circuit,i))});
   if(Object.keys(circuit.leads||{}).length)boards.push(...boards.map(board=>({...board,leads:{}})));
+  return boards;
+}
+export function safeVoltage(circuit) {
+  const boards=touches(circuit);
   for(let voltage=48;voltage>0;voltage--){
     if(boards.every(board=>!solve({...board,power:true,voltage}).trip))return voltage;
   }
@@ -371,10 +381,14 @@ export function safeVoltage(circuit) {
 
 // Only recognized, bounded fields can come back from a saved project.
 export function readBench(record) {
-  if(!record||!MODES.includes(record.wiring)||!Number.isInteger(record.voltage)||
-    record.voltage<0||record.voltage>48||!Array.isArray(record.loads)||
+  const battery=record?.battery==null?null:readBattery(record.battery);
+  // The batteries decide their own total. Ignore any other saved number.
+  const voltage=battery?packVolts(battery):record?.voltage;
+  if(!record||!MODES.includes(record.wiring)||(record.battery!=null&&!battery)||
+    (!battery&&!Number.isInteger(voltage))||voltage<0||voltage>48||!Array.isArray(record.loads)||
     record.loads.length>MAX_PARTS||!Array.isArray(record.wires))return null;
-  const circuit=bench([],record.voltage,record.wiring,!!record.power);
+  const circuit=bench([],voltage,record.wiring,!!record.power);
+  if(battery)circuit.battery=battery;
   for(const load of record.loads) {
     if(!load||typeof load.kind!=='string'||!Object.hasOwn(PARTS,load.kind))return null;
     const p={kind:load.kind,on:load.kind!=='push'&&!!load.on};
