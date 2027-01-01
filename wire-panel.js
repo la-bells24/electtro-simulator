@@ -1,6 +1,7 @@
-import {icon} from './icons.js?v=fan-pip-20261231';
-import {PARTS} from './circuit.js?v=fan-pip-20261231';
-import {lengths,areas,cableOhms,POS_RAIL} from './leads.js?v=fan-pip-20261231';
+import {icon} from './icons.js?v=batteries-20270101';
+import {PARTS} from './circuit.js?v=batteries-20270101';
+import {sourceName} from './battery.js?v=batteries-20270101';
+import {lengths,areas,cableOhms,POS_RAIL} from './leads.js?v=batteries-20270101';
 
 const $=s=>document.querySelector(s);
 const num=(v,d=2)=>Number(v.toFixed(d));
@@ -9,13 +10,13 @@ const resistance=ohms=>ohms===Infinity?'Gap':num(ohms,3)+' Ω';
 const watts=w=>w>0&&w<.01?num(w*1000,1)+' mW':num(w)+' W';
 const volts=v=>v>0&&v<.01?num(v*1000,1)+' mV':num(v)+' V';
 const pinLabel=(c,n)=>{
-  const part=n<2?'Supply':PARTS[c.loads[Math.floor(n/2)-1].kind].name+' '+Math.floor(n/2);
+  const part=n<2?sourceName(c):PARTS[c.loads[Math.floor(n/2)-1].kind].name+' '+Math.floor(n/2);
   return part+' '+(n%2?'−':'+');
 };
 export function wireTitle(c,w){
-  if(w.from>=POS_RAIL||w.to>=POS_RAIL)return w.from===0?'Supply + to all':'All to supply −';
+  if(w.from>=POS_RAIL||w.to>=POS_RAIL)return w.from===0?sourceName(c)+' + to all':'All to '+sourceName(c).toLowerCase()+' −';
   if(w.from<2||w.to<2){
-    if(w.from<2&&w.to<2)return 'Supply + to −';
+    if(w.from<2&&w.to<2)return sourceName(c)+' + to −';
     const terminal=w.from<2?w.to:w.from;
     if(c.wiring!=='wire')return pinLabel(c,terminal);
   }

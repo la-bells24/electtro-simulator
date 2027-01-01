@@ -1,11 +1,11 @@
-import {icon, buddy} from './icons.js?v=fan-pip-20261231';
-import {story, chapters, chapterById} from './bay/story.js?v=fan-pip-20261231';
-import {models, trial, advance, nextLab} from './bay/simulation.js?v=fan-pip-20261231';
-import {readKit, startingKit} from './bay/controls.js?v=fan-pip-20261231';
-import {artwork, storyArt, painter, paintPreview, cover} from './bay/art.js?v=fan-pip-20261231';
-import {touchLayer} from './bay/touch.js?v=fan-pip-20261231';
+import {icon, buddy} from './icons.js?v=batteries-20270101';
+import {story, chapters, chapterById} from './bay/story.js?v=batteries-20270101';
+import {models, trial, advance, nextLab} from './bay/simulation.js?v=batteries-20270101';
+import {readKit, startingKit} from './bay/controls.js?v=batteries-20270101';
+import {artwork, storyArt, painter, paintPreview, cover} from './bay/art.js?v=batteries-20270101';
+import {touchLayer} from './bay/touch.js?v=batteries-20270101';
 
-import {flyPrize, watchPicture} from './feel.js?v=fan-pip-20261231';
+import {flyPrize, watchPicture} from './feel.js?v=batteries-20270101';
 
 const root = document.getElementById('bay');
 const $ = selector => root.querySelector(selector);

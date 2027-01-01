@@ -1,16 +1,18 @@
-import { PARTS, bench, solve, applyPower, isSwitch, canBurn, canSpin, canTurn, renew, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit } from './circuit.js?v=fan-pip-20261231';
-import {flashType, flashMs, longPressMs, nextFlash, newSignal, signalWords} from './signal.js?v=fan-pip-20261231';
-import {pipBadge} from './bay/art.js?v=fan-pip-20261231';
-import { illustration } from './art.js?v=fan-pip-20261231';
-import { icon, star, buddy } from './icons.js?v=fan-pip-20261231';
-import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=fan-pip-20261231';
-import { setLead, removeLead, moveEnd, hasWire, swapParts, turnPart, contactAt, STEP_MS } from './leads.js?v=fan-pip-20261231';
-import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=fan-pip-20261231';
+import { PARTS, bench, solve, applyPower, isSwitch, canBurn, canSpin, canTurn, renew, MAX_PARTS, part, readBench, removePart, resistance, clamp, safeVoltage, repairLimit, safeAt, repairSafeAt } from './circuit.js?v=batteries-20270101';
+import {CELLS,MAX_CELLS,fitPack,removePack,saferPack,packVolts,packName,packLabel,runningTime,sourceName} from './battery.js?v=batteries-20270101';
+import {cellArt,setSlot} from './battery-view.js?v=batteries-20270101';
+import {flashType, flashMs, longPressMs, nextFlash, newSignal, signalWords} from './signal.js?v=batteries-20270101';
+import {pipBadge} from './bay/art.js?v=batteries-20270101';
+import { illustration } from './art.js?v=batteries-20270101';
+import { icon, star, buddy } from './icons.js?v=batteries-20270101';
+import {meterIcon,newMeter,showProbes,drawProbes,readProbes} from './probes.js?v=batteries-20270101';
+import { setLead, removeLead, moveEnd, hasWire, swapParts, turnPart, contactAt, STEP_MS } from './leads.js?v=batteries-20270101';
+import { showInspector, updateInspector, wireListContent, updateList, cableContent, showCableDraft, sampleScope, wireTitle, terminalArt } from './wire-panel.js?v=batteries-20270101';
 
-import {newSpin,advanceSpin,spinDone,handVolts,FLICK,newGrip,advanceGrip,gripDone,tunable,tuneStep} from './hand-power.js?v=fan-pip-20261231';
-import {buildMeters,updateMeters} from './instruments.js?v=fan-pip-20261231';
-import {advanceCranes,loadY,marks,nearestMark,parked,weights,inCatchZone,turnBack,nextCatch} from './hoist.js?v=fan-pip-20261231';
-import {aimHoist,positionHoist,showCatch} from './hoist-view.js?v=fan-pip-20261231';
+import {newSpin,advanceSpin,spinDone,handVolts,FLICK,newGrip,advanceGrip,gripDone,tunable,tuneStep} from './hand-power.js?v=batteries-20270101';
+import {buildMeters,updateMeters} from './instruments.js?v=batteries-20270101';
+import {advanceCranes,loadY,marks,nearestMark,parked,weights,inCatchZone,turnBack,nextCatch} from './hoist.js?v=batteries-20270101';
+import {aimHoist,positionHoist,showCatch} from './hoist-view.js?v=batteries-20270101';
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -65,7 +67,7 @@ function setup(){
   $('#score').innerHTML=star+'<span>0</span>';
   $('#sound').innerHTML=icon('audio');
 }
-import { powerStation, updateSupply, drawDevices, updateDevices, showFanStep, showSignal, playPip, stopPip, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, pullPreview, showBurst, showReplacement, showLanding, glideHome, turnRotor, twist, settleTwist } from './bench-view.js?v=fan-pip-20261231';
+import { powerStation, updateSupply, drawDevices, updateDevices, showFanStep, showSignal, playPip, stopPip, partReadings, drawCircuit, updateWireReadings, pinName, previewWire, pullPreview, showBurst, showReplacement, showLanding, glideHome, turnRotor, twist, settleTwist } from './bench-view.js?v=batteries-20270101';
 
 let selectedPin=null, selectedWire=null, cableDraft=null, probes=null;
 let simulationStep=0, simulationTimer=null, scopeTimer=null, wiggleTimer=null, wireWiggle=null;
@@ -185,9 +187,9 @@ function spinStory(){
   const others=circuit.loads.length>1,name=PARTS[circuit.loads[spinning.index].kind].name.toLowerCase();
   if(result.short)return ['Too hard to push!','A bare path joins both ends of the '+name+'. Give the current a part to work on.'];
   if(result.current>1e-6)return ['You’re making electricity!',spinning.rate<0?'Backwards works too, but the current flows the other way.':
-    'Spin faster for more volts. The '+name+' is your power supply now.'];
+    'Spin faster for more volts. The '+name+' is your power source now.'];
   if(!others)return ['Whoosh! Nothing to power yet','Add a bulb, then spin the '+name+' again.'];
-  if(circuit.wiring==='series')return ['There’s a gap at the supply','With the supply off, this loop is open. Tap Parallel and spin again.'];
+  if(circuit.wiring==='series')return ['There’s a gap at the '+(circuit.battery?'battery box':'supply'),'With the power off, this loop is open. Tap Parallel and spin again.'];
   if(result.parts.some(p=>p.reversed))return ['Try the other way','That part only lets current through one way. Spin the '+name+' the other way, or turn that part around.'];
   return ['Keep spinning','Go faster, or check that a wire joins the '+name+' to another part.'];
 }
@@ -198,7 +200,7 @@ let grip=null,gripFrame=0;
 // Only the two ways of wiring the starter fan count towards this comparison.
 const fanTrials=new Set();
 function starterFan(){
-  return !activeMission&&circuit.power&&circuit.voltage===12&&circuit.wiring!=='wire'&&circuit.loads.length===2&&
+  return !activeMission&&!circuit.battery&&circuit.power&&circuit.voltage===12&&circuit.wiring!=='wire'&&circuit.loads.length===2&&
     circuit.loads.some(p=>p.kind==='lamp')&&circuit.loads.some(p=>p.kind==='fan')&&
     result.parts.every(r=>r.running||r.grip)&&!result.leads.some(w=>w.cable||fault(w));
 }
@@ -410,7 +412,7 @@ function render(full=true,tick=false){
   updateDevices(circuit,result,press?.index);
   if(activeMission?.signal)showSignal(activeMission,press);
   if(activeMission?.catchZone)catchReading();
-  updateSupply(circuit,result);
+  updateSupply(circuit,result,!!activeMission);
   const redraw=!tick||applied.burnt.length>0;
   if(redraw){
     showInspector(circuit,result.leads[selectedWire]);
@@ -444,8 +446,8 @@ function render(full=true,tick=false){
   }
   scheduleSimulation();
 }
-import {enableAudio,playCircuit,playSignal,stopSignal,rideSound,silence,clickSound,tickSound,winSound,popSound,continuityBeep} from './audio.js?v=fan-pip-20261231';
-import {buzz,flyPrize,pointAt,watchPicture,protectSliders} from './feel.js?v=fan-pip-20261231';
+import {enableAudio,playCircuit,playSignal,stopSignal,rideSound,silence,clickSound,tickSound,winSound,popSound,continuityBeep} from './audio.js?v=batteries-20270101';
+import {buzz,flyPrize,pointAt,watchPicture,protectSliders} from './feel.js?v=batteries-20270101';
 const dialog=$('dialog');
 // A click you can hear, and feel on phones that vibrate.
 function feel(on){
@@ -466,6 +468,7 @@ const hints=[
   'Choose Parallel to give every part the full voltage.',
   'Tap the green power button to stop everything at once.',
   'Tap the voltage display to jump straight to a number.',
+  'Drag a battery from the top of the power supply into the box. Can two AA batteries light an LED?',
   'Try Wire it to build a loop yourself. Drag from one metal dot to another.',
   'In Wire it, pull the end of a wire and drop it on a different dot.',
   'Try a speaker. Drag its Hz tag up and down to play a tune.',
@@ -488,7 +491,7 @@ function guide(){
   if(probes&&!result.trip&&broken<0){
     if(probes.mode==='ohms'){
       title='Continuity test';
-      copy=circuit.power?'Turn off the supply first. The meter has its own tiny test battery.':
+      copy=circuit.power?'Turn off the power first. The meter has its own tiny test battery.':
         'Test both ends of a wire. A beep means the path has 2 Ω or less.';
       action=circuit.power?'power':'closeProbes';label=circuit.power?'Power off':'Done';
     }else{
@@ -497,21 +500,21 @@ function guide(){
     }
   }else if(broken>=0&&!result.short&&selectedPin===null){
     const load=loads[broken],spec=PARTS[load.kind];
-    const limit=repairLimit(circuit,broken);
-    const high=volts>limit;
+    const safer=saferPower(broken);
     const plural=loads.filter(p=>p.burntAt).length;
     title=plural>1?plural+' lights burned out!':spec.name+' burned out!';
     copy='It got '+failureVolts(load)+'. Its limit is '+voltage(spec.volts)+'.';
     if(plural>1)copy='Tap Replace on each broken light.';
     if(result.trip)copy+=' Power paused.';
     tone='warning burn-note';
-    action=high?'repairVoltage':'replace';
-    label=high?'Use '+voltage(limit):'Replace';
+    action=safer?'repairVoltage':'replace';
+    label=safer?safer.label:'Replace';
   }else if(result.trip){
     tone='warning';
     if(result.short){
       title='Short circuit! Power paused.';
       copy=wiring==='wire'?'The wires join + to − without a load. Check the last wire.':'An empty path joins + to −. Put a part in series with the switch.';
+      if(circuit.battery)copy+=' Real batteries get very hot this way.';
       if(press){
         copy='Let go of the button. Put a bulb or motor in the same loop before you try again.';
       }else{
@@ -521,8 +524,8 @@ function guide(){
     }else{
       const spec=PARTS[loads[result.overload].kind];
       title='Too much voltage! Power paused.';
-      copy='The '+spec.name.toLowerCase()+' can take up to '+voltage(spec.volts)+'. Turn the dial down.';
-      action='safe'; label='Use '+voltage(safeVoltage(circuit));
+      copy='The '+spec.name.toLowerCase()+' can take up to '+voltage(spec.volts)+'. '+(circuit.battery?'Use fewer volts.':'Turn the dial down.');
+      action='safe'; label=saferPower()?.label||'';
     }
   }else if(selectedPin!==null){
     title='Pick the other end';
@@ -547,6 +550,9 @@ function guide(){
     title='Power is off';copy=rotor?'Spin the '+PARTS[rotor.kind].name.toLowerCase()+' with your finger to make your own electricity!':
       'The switch has opened the loop. Turn the power on to let current flow.';
     action='power';label='Power on';
+  }else if(!volts&&circuit.battery){
+    title='The battery box is empty';copy='Drag a battery into the box. Its push gets the current moving.';
+    action='raise';label='Add '+CELLS[circuit.battery.kind].name;
   }else if(!volts){
     title='No push at zero volts';copy='Turn the dial up to get current moving.';
     action='raise';label='+1 V';
@@ -616,6 +622,13 @@ function guide(){
     copy='One gap stops every part in series. Try closing the '+PARTS[loads[off].kind].name.toLowerCase()+'.';action='closeLoop';label='Close gap';
   }else if(!sound&&result.parts.some((r,i)=>r.running&&PARTS[loads[i].kind].type==='sound')){
     title='The sound is muted';copy='Your circuit is working. Turn sound on to hear it.';action='sound';label='Sound on';
+  }else if(circuit.battery&&tipIndex===0&&result.current>1e-6){
+    const {kind,count}=circuit.battery,{name,volts:each}=CELLS[kind];
+    title=count===1?'One '+name+' battery':count+' batteries in a row';
+    copy=count===1?'It gives '+voltage(each)+'. Drag in another '+name+' to add its push.':
+      Array(count).fill(each).join(' + ')+' = '+voltage(volts)+'. '+
+      (count<MAX_CELLS?'Add one more, or pull one out. What changes?':'Pull one out of the box. What changes?');
+    action='voltage';label='Batteries';
   }else if(wiring==='wire'){
     title='You made a circuit!';copy='White dots show the direction of current. Tap a wire to check its connection.';action='wireList';label='Wires';
   }else if(wiring==='series'&&loads.length>1){
@@ -624,7 +637,7 @@ function guide(){
       'The same current flows through every part. They share '+voltage(volts)+' between them.';
     action='meter';label='See volts';
   }else if(result.current<1e-6){
-    title='No current is flowing';copy=off>=0?'Tap a part to turn it back on.':'Try raising the voltage. An LED needs enough push to light up.';
+    title='No current is flowing';copy=off>=0?'Tap a part to turn it back on.':(circuit.battery?'Try adding a battery.':'Try raising the voltage.')+' An LED needs enough push to light up.';
     if(off>=0){action='closeLoop';label='Switch on'}
   }else if(tipIndex===0&&loads.some(p=>p.kind==='lamp')&&loads.some(p=>p.kind==='fan')){
     action='looseDemo';label='Fix a wire';
@@ -710,11 +723,64 @@ function undo(redo=false){
 }
 function setVoltage(v,snapshot=true){
   v=clamp(Math.round(v),0,48);
-  if(circuit.voltage===v)return;
+  if(circuit.battery||circuit.voltage===v)return;
   if(snapshot)checkpoint();
   circuit.voltage=v;changed(false);
   if(sound){tickSound();buzz(4)}
   if(dialog.open&&$('#set-volts'))updateVoltagePanel();
+}
+// The same two buttons turn the dial or move one battery.
+function stepPower(by,snapshot=true){
+  const {battery}=circuit;
+  if(battery)usePack(battery.kind,battery.count+by,snapshot);
+  else setVoltage(circuit.voltage+by,snapshot);
+}
+function usePack(kind,count,snapshot=true){
+  count=clamp(count,0,MAX_CELLS);
+  if(circuit.battery?.kind===kind&&circuit.battery.count===count)return false;
+  if(snapshot)checkpoint();
+  const added=!circuit.battery||circuit.battery.kind!==kind||count>circuit.battery.count;
+  fitPack(circuit,kind,count);
+  changed(false);
+  feel(added);
+  if(dialog.open&&$('#set-volts'))updateBatteryPanel();
+  return true;
+}
+function addCell(kind,slot){
+  const old=circuit.battery,{name}=CELLS[kind];
+  if(old?.kind===kind){
+    if(slot!=null)setSlot(slot,true);
+    if(!usePack(kind,old.count+1))notify('The box holds three batteries.');
+    return;
+  }
+  usePack(kind,1);
+  if(old?.count)notify('One '+name+' battery in. Batteries in a row must match.');
+}
+function takeCell(slot){
+  setSlot(slot,false);
+  usePack(circuit.battery.kind,circuit.battery.count-1);
+}
+// The dial returns to its old mark, or lower if a new part needs that.
+function useSupply(){
+  if(!circuit.battery)return;
+  const safe=safeVoltage(circuit);
+  edit(()=>removePack(circuit,safe||48),false);
+  feel(true);
+  notify('DC supply set to '+voltage(circuit.voltage)+'.');
+}
+// What would stop this circuit from tripping or popping the light at `index`?
+// Returns nothing when the present volts are fine.
+function saferPower(index){
+  const ok=v=>index==null?safeAt(circuit,v):repairSafeAt(circuit,index,v);
+  if(ok(circuit.voltage))return null;
+  const {battery}=circuit;
+  if(!battery){
+    const volts=index==null?safeVoltage(circuit):repairLimit(circuit,index);
+    return {label:'Use '+voltage(volts),apply:()=>setVoltage(volts)};
+  }
+  const pack=saferPack(battery,ok);
+  return {label:pack.kind===battery.kind?'Take out '+(battery.count-pack.count):'Use '+packName(pack),
+    apply:()=>usePack(pack.kind,pack.count)};
 }
 // Drag a part's tag to change its pitch, weight or resistance. Every step is heard
 // and felt, and the whole drag is one step for Undo.
@@ -732,13 +798,41 @@ function setHoist(index,target){
   edit(()=>{load.target=target},false);
   feel(target>load.height);
 }
+// One tap picks the kind and the number. Each row shows how the volts add up.
+function chooseBatteries(){
+  dialogBox('Choose batteries',`<div class="voltage-panel battery-panel">
+    <output id="set-volts"></output>
+    ${Object.entries(CELLS).map(([kind,{name,volts}])=>`<div class="battery-row" role="group" aria-label="${name} batteries">
+      <span>${cellArt(kind)}</span><strong>${name}<small>${/V$/.test(name)?'':volts+' V '}each</small></strong>
+      <div class="choices">${[1,2,3].map(count=>`<button data-action="pack" data-cell="${kind}" data-count="${count}" aria-label="${packLabel({kind,count})}, ${packVolts({kind,count})} V">${count}<small>${packVolts({kind,count})} V</small></button>`).join('')}</div></div>`).join('')}
+    <p id="voltage-status"></p>
+    <div class="button-row"><button class="secondary" data-action="dcSupply">DC supply</button><button class="primary" data-action="dismiss">Done ${icon('check')}</button></div>
+    </div>`);
+  updateBatteryPanel();
+}
+function updateBatteryPanel(){
+  const {battery}=circuit;
+  $('#set-volts').textContent=voltage(circuit.voltage);
+  $$('[data-count][data-cell]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cell===battery?.kind&&Number(b.dataset.count)===battery.count));
+  const safer=circuit.loads.length&&!result.short?saferPower():null;
+  const time=battery&&runningTime(battery.kind,result.current);
+  $('#voltage-status').textContent=result.short?'There is a short circuit. Change the wires.':
+    !battery?'Pick a battery to use instead of the DC supply.':
+    circuit.loads.some(p=>p.burntAt)?'A light burned out. Close this box and tap Replace.':
+    safer?'That is too much push for this circuit. Try fewer volts.':
+    time?'New batteries could run this circuit for about '+time+'.':
+    'AA and AAA have the same volts. An AA is bigger and lasts longer.';
+  $('#voltage-status').classList.toggle('alert',!!safer);
+}
 function chooseVoltage(){
+  if(circuit.battery){chooseBatteries();return}
   dialogBox('Set the voltage',`<div class="voltage-panel">
     <output id="set-volts" for="voltage-range"></output>
     <input class="range" aria-label="Set voltage" type="range" id="voltage-range" min="0" max="48" step="1" value="${circuit.voltage}">
     <div class="limits"><span>0 V</span><span>24 V</span><span>48 V</span></div>
     <div class="choices volts">${[0,3,6,9,12,18,24,36,48].map(v=>`<button data-action="preset" data-v="${v}">${v} V</button>`).join('')}</div>
-    <p id="voltage-status"></p><button class="primary wide" data-action="dismiss">Done ${icon('check')}</button>
+    <p id="voltage-status"></p>${activeMission?'':'<button class="secondary wide" data-action="batteries">Use batteries instead</button>'}
+    <button class="primary wide" data-action="dismiss">Done ${icon('check')}</button>
     </div>`);
   updateVoltagePanel();
 }
@@ -759,30 +853,28 @@ function updateVoltagePanel(){
 }
 function repairVoltage(i){
   if(!circuit.loads[i]?.burntAt)return;
-  const limit=repairLimit(circuit,i);
-  if(circuit.voltage>limit)setVoltage(limit);
+  saferPower(i)?.apply();
   if(dialog.open)repairPrompt(i);
 }
 function repairPrompt(i){
   const p=circuit.loads[i],spec=PARTS[p.kind];
-  const limit=repairLimit(circuit,i);
-  const high=circuit.voltage>limit;
+  const high=saferPower(i),{battery}=circuit;
   const name=p.kind==='led'?'LED':'bulb';
-  dialogBox(high?'Turn down the voltage':'Fit a new '+name,`
+  dialogBox(high?(battery?'Use fewer volts':'Turn down the voltage'):'Fit a new '+name,`
     <div class="repair-parts">${illustration(p.kind,'old',true,true,true)}
       ${icon('next',32)}${illustration(p.kind,'new',true)}</div>
     <p>This <b>${voltage(spec.volts)} ${name}</b> got <b>${failureVolts(p)}</b>.
     ${p.kind==='led'?'The LED got too hot and stopped working.':'The tiny wire inside got too hot and broke.'}
     The gap stops current, so this light now uses 0 W.</p>
-    <p>${high?'Lower the supply to protect the new '+name+'.':'The supply is set to '+voltage(circuit.voltage)+'. Your wires can stay in place.'}</p>
+    <p>${high?'Lower the '+(battery?'volts':'supply')+' to protect the new '+name+'.':(battery?'The batteries give ':'The supply is set to ')+voltage(circuit.voltage)+'. Your wires can stay in place.'}</p>
     <button class="primary wide" data-action="${high?'repairVoltage':'replace'}" data-i="${i}">
-      ${icon(high?'bolt':'reset',20)} ${high?'Set to '+voltage(limit):'Replace '+name}
+      ${icon(high?'bolt':'reset',20)} ${high?(battery?high.label:high.label.replace('Use','Set to')):'Replace '+name}
     </button>`);
 }
 function replaceLight(i){
   const p=circuit.loads[i];
   if(!p?.burntAt)return;
-  if(circuit.voltage>repairLimit(circuit,i)){repairPrompt(i);return}
+  if(saferPower(i)){repairPrompt(i);return}
   closeDialog();
   // Replacement is a fresh physical part. Do not keep a pre-replacement
   // snapshot that could bring the burnt filament back with Undo.
@@ -810,7 +902,8 @@ function insert(kind,slot){
       notify('The '+PARTS[kind].name.toLowerCase()+' goes in series to control the loop.');
     }
     // Bulbs get the voltage the child chose, even when dropped onto a live board.
-    if(canBurn(kind)||circuit.wiring==='wire')return;
+    // Nobody can turn a battery down, so those keep their volts too.
+    if(canBurn(kind)||circuit.wiring==='wire'||circuit.battery)return;
     if(circuit.loads.length===1&&circuit.voltage>0&&!isSwitch(kind)&&kind!=='resistor'){
       circuit.voltage=PARTS[kind].volts;
     }else if(solve({...circuit,power:true}).overload>=0){
@@ -889,7 +982,7 @@ function updatePartDetails(){
   const live=$('#live-part');
   const i=Number(live.dataset.index),p=circuit.loads[i],r=result.parts[i],spec=PARTS[p.kind];
   const rotor=spec.rpm?`<div class="reading">${icon('reset')} ${r.rpm?Math.abs(r.rpm)+' rpm · '+(r.rpm<0?'Reverse':'Forward'):'Stopped'}</div>`:'';
-  const note=r.over?'Too much voltage. The supply cut the power.':r.reversed?'Turn it around. This part only works one way.':
+  const note=r.over?'Too much voltage. The '+(circuit.battery?'battery box':'supply')+' cut the power.':r.reversed?'Turn it around. This part only works one way.':
     parked(p)?'Brake on at '+p.height+' cm. The switch is open.':
     r.cmPerSecond?'Moving to '+p.target+' cm':
     !p.on?'The open switch stops current.':r.running?'Working':r.amps?'Needs more voltage to start.':'No current';
@@ -899,7 +992,7 @@ function updatePartDetails(){
 }
 function meterInfo(i=0){
   const info=[
-    ['Voltage','Volts (V) tell us how hard the supply pushes charge. A poor connection can use up some of the voltage before it reaches a part.'],
+    ['Voltage','Volts (V) tell us how hard the supply or batteries push charge. A poor connection can use up some of the voltage before it reaches a part.'],
     ['Current','Amps (A) tell us how much charge flows each second. Try a loose connection. When the two ends lose contact, the current through that wire falls to zero.'],
     ['Power','Watts (W) tell us how fast a part uses energy. Multiply its volts by its amps to find watts. A loose wire can turn some power into heat.']
   ];
@@ -916,7 +1009,7 @@ function updateMeterTable(){
   const i=Number(table.dataset.meter);
   const rows=circuit.loads.map((p,j)=>[PARTS[p.kind].name,...partReadings(result.parts[j])]);
   for(const w of result.leads)if(w.cable||fault(w)&&!findingBreak())rows.push(['Wire '+(w.index+1)+' · '+wireTitle(circuit,w),...partReadings(w)]);
-  rows.push(['Supply',...supplyReadings()]);
+  rows.push([sourceName(circuit),...supplyReadings()]);
   table.innerHTML=rows.map(row=>'<tr>'+row.map((x,j)=>`<td class="${i+1===j?'highlight':''}">${x}</td>`).join('')+'</tr>').join('');
 }
 
@@ -1032,7 +1125,7 @@ function myBuilds(){
     <button class="primary wide" data-action="saveNew" ${saved.length>=8||!circuit.loads.length?'disabled':''}>${icon('save')} Save this circuit</button>
     <div class="list builds">${saved.map((build,i)=>`<div>
       <button data-action="load" data-i="${i}"><span class="mini-parts">${build.loads.map((p,j)=>illustration(p.kind,'saved-'+i+'-'+j,true,p.on,!!p.burntAt)).join('')}</span>
-      <span>Build ${i+1}<small>${voltage(build.voltage)} · ${build.wiring==='wire'?'Hand wired':build.wiring}</small></span>${icon('next',17)}</button>
+      <span>Build ${i+1}<small>${build.battery?packName(build.battery)+' · ':''}${voltage(build.voltage)} · ${build.wiring==='wire'?'Hand wired':build.wiring}</small></span>${icon('next',17)}</button>
       <button data-action="askDelete" data-i="${i}" aria-label="Remove build ${i+1}">${icon('trash',18)}</button></div>`).join('')}</div>
     <button class="secondary wide" data-action="starter">${icon('reset')} Load the starter circuit</button>`);
 }
@@ -1041,6 +1134,7 @@ function help(){
     <ul class="steps">
     <li>${icon('plus')}<span><b>Pick a part.</b> Tap + Parts to see all ${Object.keys(PARTS).length} parts. Tap a part to add it or drag it onto the desk. You can use four at once.</span></li>
     <li>${icon('bolt')}<span><b>Change the voltage.</b> Turn the dial, tap + and −, or tap the big number for the slider.</span></li>
+    <li>${icon('energy')}<span><b>Use batteries.</b> Drag one from the top of the supply into the box. Fit up to three of a kind and their volts add up. Pull one out to take it away. Tap <b>DC dial</b> to go back.</span></li>
     <li>${icon('reset')}<span><b>POP!</b> A bulb or LED burns out above its limit. Turn down the voltage and tap <b>Replace</b> to fit a new one.</span></li>
     <li>${icon('power')}<span><b>Tap a part</b> to turn it on or off. Tap its name to change a setting, or drag the tag on a speaker or resistor. Drag it onto another part to swap them, or off the desk to put it away.</span></li>
     <li>${icon('hand')}<span><b>Hold a button.</b> Put Button in series with a bulb. Press its red cap to light the bulb. Let go to switch it off. Tap its name for a short or long press.</span></li>
@@ -1198,7 +1292,15 @@ function dispatch(btn,event){
     case 'ohms':
       edit(()=>{circuit.loads[i].ohms=Number(btn.dataset.r)},false);
       if(dialog.open)details(i);break;
-    case 'lower':case 'raise':setVoltage(circuit.voltage+(action==='raise'?1:-1));break;
+    case 'lower':case 'raise':stepPower(action==='raise'?1:-1);break;
+    case 'addCell':addCell(btn.dataset.cell,btn.dataset.slot);break;
+    case 'takeCell':takeCell(Number(btn.dataset.slot));break;
+    case 'pack':usePack(btn.dataset.cell,Number(btn.dataset.count));break;
+    case 'batteries':chooseBatteries();break;
+    case 'dcSupply':
+      closeDialog();useSupply();
+      if(event.detail===0)$('#dial').focus({preventScroll:true});
+      break;
     case 'voltage':chooseVoltage();break;
     case 'preset':setVoltage(Number(btn.dataset.v));break;
     case 'pin':{
@@ -1265,7 +1367,7 @@ function dispatch(btn,event){
       if(circuit.loads.every(p=>isSwitch(p.kind)))openSwitch();
       else changeMode('series');break;
     case 'closeLoop':togglePart(circuit.loads.findIndex(p=>!p.on&&p.kind!=='push'));break;
-    case 'safe':setVoltage(safeVoltage(circuit));break;
+    case 'safe':saferPower()?.apply();break;
     case 'meter':meterInfo(i||0);break;
     case 'tip':tipIndex=(tipIndex+1)%hints.length;guide();break;
     case 'help':help();break;
@@ -1333,7 +1435,7 @@ function pointerDown(e){
   if(press||nextPulse)pushUp();
   if(scene==='bench')audio();
   ignoreClickUntil=0;
-  const target=e.target.closest('#dial,.plunger,.crank,.holder,.hoist,.tuner,.turner,.probe-grip,[data-pin],[data-kind].part-tile,.nudge,.wire-cutaway,.device .item,.wire-hit');
+  const target=e.target.closest('#dial,.plunger,.crank,.holder,.hoist,.tuner,.turner,.probe-grip,[data-pin],[data-kind].part-tile,.nudge,.spare,.cell,.wire-cutaway,.device .item,.wire-hit');
   if(!target)return;
   const box=target.getBoundingClientRect();
   const {pin,kind,action}=target.dataset;
@@ -1402,6 +1504,9 @@ function pointerDown(e){
     }
     g.type='part';g.kind=kind;
     target.setPointerCapture(e.pointerId);
+  }else if(target.matches('.spare,.cell')){
+    if(action!=='addCell'&&action!=='takeCell'||target.matches('.cell:not(.full)')){gesture=null;return}
+    Object.assign(g,{type:'battery',cell:target.dataset.cell,slot:target.dataset.slot});
   }else if(target.matches('.item')){
     if(probes||findingBreak()){gesture=null;return}
     g.type='move';g.index=Number(target.dataset.i);
@@ -1419,7 +1524,7 @@ function pointerDown(e){
     function step(){
       if(gesture!==g)return;
       const before=circuit.voltage;
-      setVoltage(before+(action==='lower'?-1:1),!g.changed);
+      stepPower(action==='lower'?-1:1,!g.changed);
       if(circuit.voltage!==before)g.changed=true;
       holdTimer=setTimeout(step,120);
     }
@@ -1453,6 +1558,45 @@ function movePlaced(g,e){
     if(near)g.swap=index;
     other.classList.toggle('swap-here',near);
   }
+}
+// Carry a battery by hand. Pulling one out of the box takes its volts away at
+// once. A spare one joins the circuit when it is dropped into the box.
+function moveBattery(g,e){
+  if(!g.ghost){
+    $('#stage').setPointerCapture(e.pointerId);g.held=true;
+    g.ghost=document.createElement('div');g.ghost.className='dragging loose-cell';
+    g.ghost.style.height=clamp($('#supply').clientHeight*.3,62,130)+'px';
+    g.ghost.innerHTML=cellArt(g.cell);
+    document.body.appendChild(g.ghost);
+    g.target.classList.add('lifted');
+    feel(true);
+  }
+  g.ghost.style.left=e.clientX+'px';g.ghost.style.top=e.clientY+'px';
+  const box=$('#supply').getBoundingClientRect();
+  // The spares stand on the lid. Only the front of the box takes a battery.
+  const inside=e.clientX>box.left&&e.clientX<box.right&&e.clientY>box.top+box.height*.24&&e.clientY<box.bottom;
+  if(inside===g.inside)return;
+  g.inside=inside;
+  $('#supply').classList.toggle('fit-here',inside);
+  if(g.slot!=null)holdCell(g,!inside);
+}
+function holdCell(g,out){
+  if(out===!!g.out||circuit.battery?.kind!==g.cell)return;
+  g.out=out;
+  if(out){takeCell(Number(g.slot));return}
+  history.pop();
+  setSlot(g.slot,true);
+  usePack(g.cell,circuit.battery.count+1,false);
+}
+function dropBattery(g,cancelled){
+  g.target.classList.remove('lifted');
+  $('#supply').classList.remove('fit-here');
+  if(!g.moved)return;
+  ignoreClickUntil=performance.now()+300;
+  if(g.slot!=null){
+    if(cancelled)holdCell(g,false);
+    else if(g.out)notify('Battery out. '+voltage(circuit.voltage)+' left in the box.');
+  }else if(g.inside&&!cancelled)addCell(g.cell);
 }
 // The end nearest the finger comes loose. The other end stays plugged in.
 function fixedEnd(path,e){
@@ -1666,6 +1810,7 @@ function pointerMove(e){
   }
   if(g.type==='move')movePlaced(g,e);
   if(g.type==='pull')pullWire(g,e);
+  if(g.type==='battery')moveBattery(g,e);
   if(g.type==='part'){
     if(!g.ghost){
       if(g.target.closest('#toolbox'))$('#toolbox').classList.add('drag-out');
@@ -1687,6 +1832,7 @@ function pointerUp(e){
   $('#loose-wire')?.remove();
   for(const node of $$('.snap,.swap-here'))node.classList.remove('snap','swap-here');
   if(g.type==='move'||g.type==='pull'){letGo(g,e.type==='pointercancel');if(homeward)glideHome(g.ghost,g.index);return}
+  if(g.type==='battery'){dropBattery(g,e.type==='pointercancel');return}
   if(g.type==='probe'||g.type==='turn'){
     if(!g.moved)return;
     ignoreClickUntil=performance.now()+300;
@@ -1918,9 +2064,9 @@ function init(){
 }
 
 
-import {buildBike,handleBike as bikeAction,stopBike as bikeStop,pauseBike,resumeBike} from './bike.js?v=fan-pip-20261231';
-import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=fan-pip-20261231';
-import {isLab,readBay} from './bay/simulation.js?v=fan-pip-20261231';
+import {buildBike,handleBike as bikeAction,stopBike as bikeStop,pauseBike,resumeBike} from './bike.js?v=batteries-20270101';
+import {buildBay,handleBay as bayAction,stopBay} from './bay.js?v=batteries-20270101';
+import {isLab,readBay} from './bay/simulation.js?v=batteries-20270101';
 function bikeLab(){
   buildBike(activeMission?activeMission.kit:profiles[player].bike,{
     save:settings=>{
@@ -1942,8 +2088,8 @@ function bayLab(labId){
   },labId);
 }
 
-import {lessons,craneCatch} from './lessons.js?v=fan-pip-20261231';
-import {bikeSettings} from './bike-model.js?v=fan-pip-20261231';
+import {lessons,craneCatch} from './lessons.js?v=batteries-20270101';
+import {bikeSettings} from './bike-model.js?v=batteries-20270101';
 
 let workBeforeMission=null;
 function challenges(){
