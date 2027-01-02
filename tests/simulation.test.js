@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PARTS, bench, part, solve, applyPower, safeVoltage, repairLimit, readBench, removePart, renew} from '../circuit.js';
+import {PARTS, isSwitch, canBurn, bench, part, solve, applyPower, safeVoltage, repairLimit, readBench, removePart, renew} from '../circuit.js';
 import {turnPart} from '../leads.js';
 import {partReadings} from '../bench-view.js';
 import {advance, attached, bikeSettings, estimate, slowed} from '../bike-model.js';
@@ -194,9 +194,9 @@ test('The healthy parallel branch keeps running after a bulb fails',()=>{
   assert.equal(repairLimit(c,0),6);
   c.voltage=48;
   const fault=applyPower(c);
-  assert.deepEqual(fault.burnt,[1]);
-  assert.equal(fault.result.trip,true,'the fan still gets its safety cutoff');
-  assert.equal(c.loads[2].burntAt,undefined);
+  assert.deepEqual(fault.burnt,[1,2]);
+  assert.equal(fault.result.trip,false,'every overloaded path is now open');
+  assert.equal(c.loads[2].burntAt,48);
   assert.equal(repairLimit(c,1),6);
 });
 
@@ -234,6 +234,7 @@ test('Power off, an open switch, a short, or an unconnected lamp cannot cause a 
   c.wiring='parallel';c.loads[1].on=true;
   assert.equal(applyPower(c).result.short,true);
   assert.equal(c.loads[0].burntAt,undefined);
+  delete c.blown;c.power=true;
   c.wiring='wire';c.wires=[[0,2]];
   assert.deepEqual(applyPower(c).burnt,[]);
   c.wires.push([3,1]);
@@ -256,10 +257,72 @@ test('Reverse polarity protects an LED, but a filament can burn either way',()=>
   assert.deepEqual(lamp.wires,wires);
 });
 
-test('Saved damage is bounded and applies only to lights that can burn',()=>{
-  const c=bench(['bulb','lamp','fan','led']);
+test('Saved damage is bounded and applies only to parts that can burn',()=>{
+  const c=bench(['bulb','lamp','flood','led']);
   [6,49,19,'12'].forEach((v,i)=>c.loads[i].burntAt=v);
   assert.deepEqual(readBench(c).loads,c.loads.map(p=>part(p.kind)));
+  const fan=bench(['fan'],19);applyPower(fan);
+  assert.equal(readBench(JSON.parse(JSON.stringify(fan))).loads[0].burntAt,19);
+});
+
+test('Every part rated below 48 V burns out just above its rating and not at it',()=>{
+  for(const [kind,{volts}] of Object.entries(PARTS)){
+    const c=bench([kind],volts);
+    if(kind==='lift')c.loads[0].target=100;
+    if(isSwitch(kind)){assert.equal(canBurn(kind),false);continue}
+    assert.deepEqual(applyPower(c).burnt,[],kind+' survives its rating');
+    if(volts===48){assert.equal(canBurn(kind),false);continue}
+    c.voltage=volts+1;
+    solve(c);assert.equal(c.loads[0].burntAt,undefined,'a preview is harmless');
+    const {result,burnt}=applyPower(c);
+    assert.deepEqual(burnt,[0],kind);
+    assert.equal(result.trip,false);near(result.current,0);
+    assert.equal(result.parts[0].running,false);
+    c.voltage=volts;
+    near(applyPower(c).result.current,0);
+    c.loads[0]=renew(c.loads[0]);
+    assert.ok(applyPower(c).result.current>0,kind+' works again');
+  }
+});
+
+test('A new part keeps the settings of the one that burned out',()=>{
+  const speaker={...part('speaker'),pitch:660,wave:'square',burntAt:24};
+  assert.deepEqual(renew(speaker),{...part('speaker'),pitch:660,wave:'square'});
+  assert.equal(speaker.burntAt,24);
+  const crane={...part('lift'),kg:3,height:40,target:80,burntAt:36};
+  assert.deepEqual(renew(crane),{...part('lift'),kg:3,height:40,target:80});
+});
+
+test('A parked crane still limits the voltage, because it will move again',()=>{
+  const c=bench(['lift'],12);
+  Object.assign(c.loads[0],{height:60,target:60});
+  assert.equal(safeVoltage(c),PARTS.lift.volts);
+});
+
+test('A burned-out motor cannot make power by hand',()=>{
+  const c=bench(['lamp','fan'],12,'parallel',false);c.loads[1].burntAt=20;
+  const r=solve(c,{hand:{index:1,volts:6}});
+  assert.equal(r.hand,false);near(r.current,0);
+});
+
+test('A short destroys the supply until somebody fits a new one',()=>{
+  const c=bench(['lamp','toggle'],12);c.loads[1].on=true;
+  assert.ok(solve(c).trip);assert.equal(c.blown,undefined,'a preview is harmless');
+  const {result,blown,burnt}=applyPower(c);
+  assert.equal(blown,true);assert.deepEqual(burnt,[]);
+  assert.deepEqual([c.blown,c.power,result.current],[true,false,0]);
+  assert.equal(applyPower(c).blown,false,'it goes off once');
+  const saved=readBench(JSON.parse(JSON.stringify({...c,power:true})));
+  assert.deepEqual([saved.blown,saved.power],[true,false]);
+  assert.equal(readBench({...c,blown:'yes'}).blown,undefined);
+  c.wiring='series';delete c.blown;c.power=true;
+  assert.ok(applyPower(c).result.parts[0].running);
+});
+
+test('Turning a fan by hand into a short does not hurt the supply',()=>{
+  const c=bench(['fan','toggle'],12,'parallel',false);c.loads[1].on=true;
+  assert.equal(applyPower(c,{hand:{index:0,volts:12}}).blown,false);
+  assert.equal(c.blown,undefined);
 });
 
 test('A fan turned by hand powers the other parts while the supply is off',()=>{

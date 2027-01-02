@@ -21,12 +21,12 @@ async function check(browser,size){
     const b=await node.boundingBox();
     return {x:b.x+b.width/2,y:b.y+b.height/2};
   };
-  const down=async()=>{
+  const down=async(stays=true)=>{
     await cap.scrollIntoViewIfNeeded();
     const {x,y}=await center(cap);
     if(touch)await send('touchStart',[{x,y}]);
     else{await page.mouse.move(x,y);await page.mouse.down()}
-    await el('.plunger[aria-pressed=true]').waitFor();
+    if(stays)await el('.plunger[aria-pressed=true]').waitFor();
     return {x,y};
   };
   const up=()=>touch?send('touchEnd'):page.mouse.up();
@@ -78,9 +78,11 @@ async function check(browser,size){
     assert.match(await el('#guide').innerText(),/switch it on/);
     await tap('[data-part=lamp] .item');
     await tap('[data-mode=parallel]');
-    await down();assert.equal(await el('#supply.tripped').count(),1);
+    // A finger has to stay down before it can set off a short.
+    await down(false);await el('#supply.blown').waitFor();
     await up();
-    await el('#supply.tripped').waitFor({state:'detached'});
+    await tap('#guide [data-action=fixSource]');
+    await el('#supply.blown').waitFor({state:'detached'});
     assert.equal(await el('.signal-track .seen').count(),0);
     await tap('[data-mode=series]');
     // A lost touch, release outside the cap or focus change cannot stick.

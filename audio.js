@@ -1,6 +1,6 @@
 // The speakers have built-in signal generators. These are continuous physical
 // sound effects. Start on a user gesture and ramp gains to avoid clicks.
-import {PARTS} from './circuit.js?v=batteries-20270101';
+import {PARTS} from './circuit.js?v=burnouts-20270102';
 
 let context=null, master=null;
 const active=new Map();
@@ -232,6 +232,54 @@ export function popSound(){
   tone.start(now);tone.stop(now+.18);source.start(now,Math.random()*.5);source.stop(now+duration);
   tone.onended=()=>hit.disconnect();
   source.onended=()=>shush.disconnect();
+}
+
+// A crackle that dies away, for a motor or a small circuit that burns out.
+export function fizzSound(){
+  if(!context||document.hidden)return;
+  const now=context.currentTime,length=.62;
+  const source=noiseSource(),filter=context.createBiquadFilter(),gain=context.createGain();
+  filter.type='bandpass';filter.Q.value=1.1;
+  filter.frequency.setValueAtTime(3600,now);
+  filter.frequency.exponentialRampToValueAtTime(700,now+length);
+  gain.gain.setValueAtTime(0,now);
+  for(let t=0;t<length-.05;t+=.022+Math.random()*.035)
+    gain.gain.setValueAtTime((Math.random()>.35?.75:.08)*(1-t/length),now+t);
+  gain.gain.linearRampToValueAtTime(0,now+length);
+  source.connect(filter).connect(gain).connect(master);
+  const tone=context.createOscillator(),hum=context.createGain();
+  tone.type='sawtooth';
+  tone.frequency.setValueAtTime(190,now);
+  tone.frequency.exponentialRampToValueAtTime(38,now+.5);
+  hum.gain.setValueAtTime(.24,now);
+  hum.gain.exponentialRampToValueAtTime(.001,now+.5);
+  tone.connect(hum).connect(master);
+  tone.start(now);tone.stop(now+.52);
+  source.start(now,Math.random()*.5);source.stop(now+length);
+  tone.onended=()=>hum.disconnect();
+  source.onended=()=>gain.disconnect();
+}
+// A deep thump with a long rumble, for a supply or a battery that blows up.
+export function boomSound(){
+  if(!context||document.hidden)return;
+  const now=context.currentTime,length=1.15;
+  const source=noiseSource(),filter=context.createBiquadFilter(),gain=context.createGain();
+  filter.type='lowpass';
+  filter.frequency.setValueAtTime(4200,now);
+  filter.frequency.exponentialRampToValueAtTime(90,now+length);
+  gain.gain.setValueAtTime(.8,now);
+  gain.gain.exponentialRampToValueAtTime(.001,now+length);
+  source.connect(filter).connect(gain).connect(master);
+  const tone=context.createOscillator(),hit=context.createGain();
+  tone.frequency.setValueAtTime(150,now);
+  tone.frequency.exponentialRampToValueAtTime(30,now+.5);
+  hit.gain.setValueAtTime(.9,now);
+  hit.gain.exponentialRampToValueAtTime(.001,now+.62);
+  tone.connect(hit).connect(master);
+  tone.start(now);tone.stop(now+.64);
+  source.start(now,Math.random()*.5);source.stop(now+length);
+  tone.onended=()=>hit.disconnect();
+  source.onended=()=>gain.disconnect();
 }
 
 // A short tester chirp only when a low-resistance path is first detected.

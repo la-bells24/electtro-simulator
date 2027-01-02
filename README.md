@@ -44,7 +44,7 @@ Spare batteries stand on top of the DC supply.
 5. Tap the voltage display to pick any type and number at once. It also estimates how long new batteries could run your circuit.
 6. Tap **DC dial** to go back. The dial returns to its old setting, or lower if your parts need less.
 
-Too many volts still trip the power or pop a light. The tip then offers to take batteries out. Challenges always use the DC supply. With a keyboard, press **Enter** on a battery to add it or take it out.
+Too many volts still burn out a part. The tip then offers to take batteries out. Join + straight to − and the batteries burst. Challenges always use the DC supply. With a keyboard, press **Enter** on a battery to add it or take it out.
 
 ## Signal to Pip
 
@@ -166,6 +166,14 @@ Tap **Probes** on the workbench. Drag the red and black probes onto metal dots a
 
 Try the same two **small** bulbs in series at 12 V on the workbench. Each gets 6 V, so both stay lit.
 
+## Burn it out safely
+
+1. Turn the dial past a part’s limit. A light goes **POP!** A motor, fan, speaker, buzzer, horn, siren, beacon or crane goes **FZZT!** and turns black. Tap **Replace** to lower the voltage and fit a new one. It keeps the old one’s settings.
+2. In **Wire it**, join + straight to −. The DC supply goes **BOOM!** Batteries go **BANG!** and split open. The power stays off, even after a reload.
+3. Tap **Undo wire**, **Use series** or **Open switch** to remove the short. Then tap **New supply** or **New cells** on the picture.
+
+The floodlight, resistor and switches are rated for 48 V, the most the supply can give, so they never burn out. Only try this on the screen. Real batteries can burn you or catch fire.
+
 ## Ride the electric bike
 
 1. Open [Bike Lab](https://la-bells24.github.io/electtro-simulator/#bike). Turn the pedals by hand, then tap the three glowing circles to fit a motor, battery and controller. Tap a fitted part to change its size or pull it off to remove it.
@@ -194,7 +202,7 @@ When a fan or motor is turned by hand, its volts follow the turning speed, up to
 
 Holding a fan or motor lowers its resistance to as little as a quarter, so a stopped one takes up to four times the current at the same volts. The hand eases off before another part would burn out. A real stalled motor can take even more, and overheats.
 
-Batteries are ideal. They hold their full voltage at any current and never run flat, and the box cuts the power when a part gets too much, just like the supply. Running times are rough estimates from typical capacities of new batteries: 1.1 Ah for AAA, 2.5 Ah for AA, 2.6 Ah for 3.7 V, 0.55 Ah for 9 V and 1.3 Ah for 12 V. Real batteries sag, last less at high current and get very hot in a short circuit.
+Batteries are ideal. They hold their full voltage at any current and never run flat, and a short circuit bursts them at once. Running times are rough estimates from typical capacities of new batteries: 1.1 Ah for AAA, 2.5 Ah for AA, 2.6 Ah for 3.7 V, 0.55 Ah for 9 V and 1.3 Ah for 12 V. Real batteries sag, last less at high current and get very hot in a short circuit.
 
 The workbench crane uses a simplified geared motor. Lifting needs more than 4 V per kilogram at the crane. Lowering needs more than 3 V to release the brake. Its direction control works with either supply polarity. When it reaches the chosen mark, the limit switch opens its path. In series this also stops the other parts. Saved builds keep the weight, current height and destination.
 
@@ -202,7 +210,7 @@ Loose contacts alternate between several resistances and open gaps. The pattern 
 
 Motor speed and light intensity are estimated from terminal voltage. The LED has a forward voltage drop and a built-in resistor. The sound parts have built-in tone generators. These are simplified teaching models.
 
-The 3 V LED, 6 V small bulb, and 12 V big bulb fail immediately above their ratings in this simulation. The burst is a cartoon effect. Real lights do not all fail instantly or explode. A failed light opens its path. The solver then recalculates current in the remaining paths. Lowering the voltage, switching power, and reopening a saved build cannot repair it. Shorts and excess voltage on other devices pause the simulated supply until the fault clears.
+Every part rated below 48 V fails immediately above its rating in this simulation. The burst is a cartoon effect. Real parts can often take a little extra for a while, and most do not explode. A failed part opens its path. The solver then recalculates current in the remaining paths. Lowering the voltage, switching power, and reopening a saved build cannot repair it. A short circuit destroys the supply or the batteries until they are replaced. Real lab supplies usually limit the current or blow a fuse instead. Real batteries get very hot, and some can leak, burst or catch fire.
 
 Bike Lab estimates acceleration, hill resistance and battery use. At rest the estimates assume full power. While riding, **Battery use** shows the watts drawn right now. **Cruise speed** and **Battery range** predict a steady ride at the chosen lever setting with a full 10 Ah pack. At 0% the motor rests and only the controller draws 5 W. The bike rolls on until air, the road or the brake slows it to a stop.
 

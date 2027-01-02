@@ -1,8 +1,8 @@
-import {bench,solve} from './circuit.js?v=batteries-20270101';
-import {attached} from './bike-model.js?v=batteries-20270101';
-import {setLead,turnPart} from './leads.js?v=batteries-20270101';
-import {pipCode} from './signal.js?v=batteries-20270101';
-import {catchZone,inCatchZone,turnBack} from './hoist.js?v=batteries-20270101';
+import {bench,solve} from './circuit.js?v=burnouts-20270102';
+import {attached} from './bike-model.js?v=burnouts-20270102';
+import {setLead,turnPart} from './leads.js?v=burnouts-20270102';
+import {pipCode} from './signal.js?v=burnouts-20270102';
+import {catchZone,inCatchZone,turnBack} from './hoist.js?v=burnouts-20270102';
 
 const count=(c,r,kind,target)=>c.loads.filter((p,i)=>p.kind===kind&&r.parts[i].running&&
   (target===undefined||Math.abs(r.parts[i].volts-target)<.01)).length;

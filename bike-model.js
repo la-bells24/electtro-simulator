@@ -1,6 +1,6 @@
 // An illustrative single-speed drive with interchangeable reductions,
 // a 10 Ah pack, a 15 A controller and a 65 kg bicycle + rider.
-import {clamp} from './circuit.js?v=batteries-20270101';
+import {clamp} from './circuit.js?v=burnouts-20270102';
 
 export const gearRatio={climb:1.55,cruise:1,fast:.72};
 export const kitOptions={motor:[250,500,750],battery:[24,36,48],controller:[50,75,100]};

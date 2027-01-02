@@ -1,5 +1,5 @@
-import {CELLS,MAX_CELLS,packVolts,packLabel} from './battery.js?v=batteries-20270101';
-import {icon} from './icons.js?v=batteries-20270101';
+import {CELLS,MAX_CELLS,packVolts,packLabel} from './battery.js?v=burnouts-20270102';
+import {icon} from './icons.js?v=burnouts-20270102';
 const $=s=>document.querySelector(s);
 
 // Width, height, sleeve and the color of the band around the positive end.
@@ -11,7 +11,7 @@ const looks={
   twelve:[72,86,['#2c2f31','#6b7073','#1c1e1f'],'#f0ddb6']
 };
 let drawings=0;
-export function cellArt(kind){
+export function cellArt(kind,burst=false){
   const [w,h,[dark,light,edge],band]=looks[kind],id='cell-'+kind+'-'+(++drawings);
   const block=kind==='nine'||kind==='twelve',top=block?11:7;
   const metal=`fill="url(#${id}-m)" stroke="#4b3826" stroke-width="1"`;
@@ -22,7 +22,7 @@ export function cellArt(kind){
   const marks=block?`<path d="M${w*.28-5} 21h10m-5-5v10M${w*.7-5} 21h10" stroke="#fff3dc" stroke-width="2.8"/>`:
     `<path d="M${w/2-5} ${top+12}h10m-5-5v10" stroke="#201409" stroke-width="2.8"/><path d="M${w/2-5} ${h-11}h10" stroke="#fff3dc" stroke-width="2.8"/>`;
   const name=CELLS[kind].name.replace(' ','');
-  return `<svg class="cell-art" viewBox="0 0 ${w} ${h}" style="--w:${w};--h:${h}" aria-hidden="true">
+  return `<svg class="cell-art" viewBox="0 0 ${w} ${h}" ${burst?'data-burst':''} style="--w:${w};--h:${h}" aria-hidden="true">
     <defs>${shade('m',[[0,'#6f5d49'],[.3,'#fff7e2'],[.6,'#b9a78d'],[1,'#5d4935']])}
     ${shade('b',[[0,dark],[.3,light],[.55,dark],[1,edge]])}
     ${shade('s',[[0,'#0006'],[.27,'#fff6'],[.45,'#fff0'],[1,'#0009']])}</defs>
@@ -34,6 +34,10 @@ export function cellArt(kind){
     ${marks}
     <text ${block?`x="${w/2}" y="${h*.63}" fill="#24160c" font-size="${kind==='nine'?21:23}" text-anchor="middle"`:
       `transform="translate(${w/2+w*.17} ${h*.56+3}) rotate(-90)" fill="#fff3dc" font-size="${w*.53}" text-anchor="middle"`} font-family="Arial,Helvetica,sans-serif" font-weight="700">${name}</text>
+    ${burst?`<g transform="translate(${w/2} ${h*.42}) scale(${w/40} ${h/100})" stroke-linejoin="round">
+      <path d="m-19-22 12 7 4-17 8 15 13-9-5 18 7 10-12 4 3 19-12-10-9 15-3-17-9-2 7-12Z" fill="#0b0706" stroke="#f0d9b0" stroke-width="2.5"/>
+      <path d="m-8-9 7 3 3-9 4 11 6 1-7 6 1 10-7-7-6 6 1-10Z" fill="#ff8a24"/>
+      <path d="M2 24q-5 12 1 19t-3 14" fill="none" stroke="#9fc46a" stroke-width="5" stroke-linecap="round"/></g>`:''}
   </svg>`;
 }
 
@@ -49,15 +53,16 @@ export function batteryBox(){
 
 // Only the number of batteries matters to the circuit. Remember which slot a
 // child emptied, so the other batteries stay where they are.
-let filled=[],shown='',shownKind;
+let filled=[],shown='',shownKind,shownBurst=false;
 export const setSlot=(slot,on)=>{filled[slot]=on};
 export function updateBatteryBox(circuit,fixed){
-  const {battery}=circuit,box=$('#supply');
+  const {battery}=circuit,box=$('#supply'),burst=!!circuit.blown;
   box.classList.toggle('battery',!!battery);
   box.classList.toggle('fixed',fixed);
-  const state=()=>(battery?battery.kind+battery.count:'supply')+filled.join();
+  const state=()=>(battery?battery.kind+battery.count:'supply')+burst+filled.join();
   if(state()===shown)return;
-  const first=!shown,changed=shownKind!==battery?.kind;
+  const first=!shown,swapped=burst!==shownBurst,changed=shownKind!==battery?.kind;
+  shownBurst=burst;
   shownKind=battery?.kind;
   if(changed)filled=[];
   const before=[...filled];
@@ -77,17 +82,17 @@ export function updateBatteryBox(circuit,fixed){
     const {name}=CELLS[battery.kind];
     box.querySelectorAll('.cell').forEach((slot,i)=>{
       const on=filled[i];
-      if(changed||on!==slot.classList.contains('full')){
-        slot.innerHTML=on?cellArt(battery.kind):icon('plus',20);
+      if(changed||swapped||on!==slot.classList.contains('full')){
+        slot.innerHTML=on?cellArt(battery.kind,burst):icon('plus',20);
         // Animate a new battery, but not the ones from a saved build.
-        slot.classList.toggle('fresh',on&&!first&&!before[i]);
+        slot.classList.toggle('fresh',on&&!first&&!burst&&(swapped||!before[i]));
       }
       slot.classList.toggle('full',on);
       // Neighbors face opposite ways, like they do in a real battery box.
       slot.classList.toggle('upside-down',i===1&&!['nine','twelve'].includes(battery.kind));
-      slot.dataset.action=on?'takeCell':'addCell';
+      slot.dataset.action=burst?'fixSource':on?'takeCell':'addCell';
       slot.dataset.cell=battery.kind;
-      const label=on?'Take out '+name+' battery '+(i+1):'Put '+(/^A/.test(name)?'an ':'a ')+name+' battery in slot '+(i+1);
+      const label=burst?'Fit new batteries':on?'Take out '+name+' battery '+(i+1):'Put '+(/^A/.test(name)?'an ':'a ')+name+' battery in slot '+(i+1);
       slot.setAttribute('aria-label',label);slot.title=label;
     });
     $('.cells').setAttribute('aria-label','Battery box, '+(battery.count?packLabel(battery)+', '+packVolts(battery)+' V':'empty'));

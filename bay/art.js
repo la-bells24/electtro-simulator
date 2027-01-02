@@ -1,10 +1,10 @@
-import {at, duck, edge, gleam, lightDefs, many, pip, rocks, sky, tower} from './scenery.js?v=batteries-20270101';
-import {energyArt} from './energy-art.js?v=batteries-20270101';
-import {harborArt} from './harbor-art.js?v=batteries-20270101';
-import {towerArt} from './tower-art.js?v=batteries-20270101';
-import {pierScene, letterScene} from './book-art.js?v=batteries-20270101';
-import {models, trial} from './simulation.js?v=batteries-20270101';
-import {readKit} from './controls.js?v=batteries-20270101';
+import {at, duck, edge, gleam, lightDefs, many, pip, rocks, sky, tower} from './scenery.js?v=burnouts-20270102';
+import {energyArt} from './energy-art.js?v=burnouts-20270102';
+import {harborArt} from './harbor-art.js?v=burnouts-20270102';
+import {towerArt} from './tower-art.js?v=burnouts-20270102';
+import {pierScene, letterScene} from './book-art.js?v=burnouts-20270102';
+import {models, trial} from './simulation.js?v=burnouts-20270102';
+import {readKit} from './controls.js?v=burnouts-20270102';
 
 const scenes = {...energyArt, ...harborArt, ...towerArt};
 

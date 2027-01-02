@@ -1,14 +1,14 @@
-import {icon} from './icons.js?v=batteries-20270101';
-import {illustration,burstArt,terminals,hub} from './art.js?v=batteries-20270101';
-import {setDisplay} from './instruments.js?v=batteries-20270101';
-import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=batteries-20270101';
-import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=batteries-20270101';
-import {tunable,tuneValue} from './hand-power.js?v=batteries-20270101';
-import {hoistControl,showHoist,catchScale} from './hoist-view.js?v=batteries-20270101';
-import {pipBadge} from './bay/art.js?v=batteries-20270101';
-import {flashMs,longPressMs} from './signal.js?v=batteries-20270101';
-import {MAX_CELLS,sourceName} from './battery.js?v=batteries-20270101';
-import {batteryBox,updateBatteryBox} from './battery-view.js?v=batteries-20270101';
+import {icon} from './icons.js?v=burnouts-20270102';
+import {illustration,burstArt,burstKind,wisps,terminals,hub} from './art.js?v=burnouts-20270102';
+import {setDisplay} from './instruments.js?v=burnouts-20270102';
+import {connections, PARTS, plus, minus, clamp, canSpin, canTurn} from './circuit.js?v=burnouts-20270102';
+import {POS_RAIL,NEG_RAIL,leftPin,rightPin} from './leads.js?v=burnouts-20270102';
+import {tunable,tuneValue} from './hand-power.js?v=burnouts-20270102';
+import {hoistControl,showHoist,catchScale} from './hoist-view.js?v=burnouts-20270102';
+import {pipBadge} from './bay/art.js?v=burnouts-20270102';
+import {flashMs,longPressMs} from './signal.js?v=burnouts-20270102';
+import {MAX_CELLS,sourceName} from './battery.js?v=burnouts-20270102';
+import {batteryBox,updateBatteryBox} from './battery-view.js?v=burnouts-20270102';
 const $=s=>document.querySelector(s);
 
 // The power station is made from native controls with a physical dial.
@@ -33,12 +33,20 @@ export function powerStation(){
       <button class="nudge" data-action="lower" aria-label="Decrease voltage">${icon('minus')}</button>
       <button class="nudge" data-action="raise" aria-label="Increase voltage">${icon('plus')}</button>
       ${batteryBox()}
-    </div>`;
+      <svg class="soot" viewBox="0 0 200 185" aria-hidden="true">
+        <defs><radialGradient id="supply-soot"><stop stop-color="#050302" stop-opacity=".96"/><stop offset=".5" stop-color="#0c0806" stop-opacity=".7"/><stop offset="1" stop-color="#1a100a" stop-opacity="0"/></radialGradient></defs>
+        <ellipse cx="96" cy="94" rx="104" ry="62" fill="url(#supply-soot)"/>
+        <path d="m112 42-9 17 13 8-16 13 9 9M92 126l-8 11 9 8-7 12M58 74l-17 5-7-8-13 7" fill="none" stroke="#060302" stroke-width="5"/>
+        <path d="m112 42-9 17 13 8-16 13 9 9M92 126l-8 11 9 8-7 12M58 74l-17 5-7-8-13 7" fill="none" stroke="#ff7b24" stroke-width="1.700"/>
+        ${wisps(100,38)}
+      </svg>
+    </div>
+    <button class="fix-source" data-action="fixSource" hidden>${icon('reset',17)}<b></b></button>`;
 }
 export function updateSupply(circuit,result,fixed=false){
-  const {voltage,power,battery}=circuit;
+  const {voltage,power,battery,blown}=circuit;
   updateBatteryBox(circuit,fixed);
-  $('#power').setAttribute('aria-label',(battery?'Battery power ':'DC power ')+(power?'ON':'OFF'));
+  $('#power').setAttribute('aria-label',(battery?'Battery power ':'DC power ')+(blown?'broken. Fit a new one':power?'ON':'OFF'));
   setDisplay($('#volts'),voltage.toFixed(1));
   $('#dial-display').setAttribute('aria-label',voltage.toFixed(1)+'V, choose '+(battery?'batteries':'a voltage'));
   $('#dial').setAttribute('aria-valuenow',voltage);
@@ -47,7 +55,11 @@ export function updateSupply(circuit,result,fixed=false){
   $('#power').setAttribute('aria-checked',String(power));
   $('#power b').textContent=power?'ON':'OFF';
   $('#power span').textContent=power?'I':'O';
-  $('#supply').classList.toggle('tripped',result.trip);
+  $('#supply').classList.toggle('blown',!!blown);
+  const fix=$('.fix-source');
+  fix.hidden=!blown;
+  fix.querySelector('b').textContent=battery?'New cells':'New supply';
+  fix.setAttribute('aria-label',battery?'Fit new batteries':'Fit a new power supply');
   for(const [action,end,turn,swap] of [['lower',battery?battery.count===0:voltage===0,'Decrease voltage','Take a battery out'],
     ['raise',battery?battery.count===MAX_CELLS:voltage===48,'Increase voltage','Put a battery in']]){
     const button=$('.nudge[data-action='+action+']');
@@ -56,8 +68,8 @@ export function updateSupply(circuit,result,fixed=false){
   }
 }
 // Turn this ring with a finger while the supply is off.
-function crank(kind,i){
-  if(!canSpin(kind))return '';
+function crank({kind,burntAt},i){
+  if(!canSpin(kind)||burntAt)return '';
   const [x,y]=hub(kind);
   return `<button class="crank" data-action="spin" data-i="${i}" style="--hub:${x*100}%;top:${y*100}%"
     aria-label="Spin ${PARTS[kind].name} ${i+1} by hand" title="Spin it round and round">
@@ -65,8 +77,8 @@ function crank(kind,i){
     <path class="tips" d="m36-20 1-17-16 9ZM-36 20l-1 17 16-9Z"/><circle class="knob-end" cy="-40" r="9"/></svg></button>`;
 }
 // While it runs, press and hold this tag, or the part itself, to slow it down.
-function holder(kind,i){
-  if(!canSpin(kind))return '';
+function holder({kind,burntAt},i){
+  if(!canSpin(kind)||burntAt)return '';
   const [x,y]=hub(kind),name=PARTS[kind].name;
   return `<svg class="squeeze" viewBox="-50 -50 100 100" style="--hub:${x*100}%;top:${y*100}%" aria-hidden="true"><circle r="42"/><circle class="how-hard" r="42" pathLength="100" transform="rotate(-90)"/></svg>
     <button class="holder" data-action="holdStill" data-i="${i}" aria-pressed="false" title="Press and hold to slow it down" aria-label="Hold ${name} ${i+1} still">${icon('hand',17)}</button>`;
@@ -96,7 +108,7 @@ export function settleTwist(index,angle){
 // Drag this tag up or down to change a part without opening its panel.
 function tuner(load,i){
   const tune=tunable[load.kind];
-  if(!tune)return '';
+  if(!tune||load.burntAt)return '';
   return `<div class="tuner" tabindex="0" role="slider" data-tune="${i}" aria-orientation="vertical" title="Drag up or down"
     aria-label="${tune.name} of ${PARTS[load.kind].name} ${i+1}" aria-valuemin="${tune.steps[0]}" aria-valuemax="${tune.steps.at(-1)}">
     <svg viewBox="0 0 12 20" aria-hidden="true"><path d="m2 7 4-5 4 5M2 13l4 5 4-5"/></svg><b></b></div>`;
@@ -223,7 +235,7 @@ export function drawDevices(circuit,mission){
       </button>`;
     return `<div class="device${burntAt?' burnt':''}" data-index="${i}" data-part="${kind}">
       ${i===pipAt?boatKey():''}
-      ${item}${crank(kind,i)}${holder(kind,i)}${tuner(load,i)}${turner(load,i)}
+      ${item}${crank(load,i)}${holder(load,i)}${tuner(load,i)}${turner(load,i)}
       ${kind==='lift'?hoistControl(i,catchZone):''}
       <button class="caption${burntAt?' repair':''}" data-action="${burntAt?'replace':'details'}" data-i="${i}"
         title="${label}">
@@ -636,9 +648,23 @@ export function showBurst(index) {
   const box=device.getBoundingClientRect();
   if(box.top<12||box.bottom>innerHeight-12)
     device.scrollIntoView({block:'center',behavior:'instant'});
-  device.insertAdjacentHTML('beforeend',burstArt());
+  device.insertAdjacentHTML('beforeend',burstArt(burstKind(device.dataset.part)));
   const burst=device.querySelector('.burn-burst');
   setTimeout(()=>burst.remove(),1550);
+}
+
+// The source goes off over the whole desk, above the wires and the parts.
+export function showBlast(battery) {
+  const stage=$('#stage'),supply=$('#supply'),box=supply.getBoundingClientRect();
+  if(box.top<12||box.bottom>innerHeight-12)
+    supply.scrollIntoView({block:'center',behavior:'instant'});
+  const layer=document.createElement('div'),{style}=supply;
+  layer.className='blast';
+  Object.assign(layer.style,{left:style.left,top:style.top,width:style.width,height:style.height});
+  layer.innerHTML=burstArt(battery?'bang':'boom');
+  stage.append(layer);
+  stage.classList.remove('quake');void stage.offsetWidth;stage.classList.add('quake');
+  setTimeout(()=>{layer.remove();stage.classList.remove('quake')},1850);
 }
 
 export function showReplacement(index) {

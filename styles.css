@@ -214,7 +214,7 @@ tr:last-child td{font-weight:950}
  .mission-text strong{font-size:17px}.mission-text>span{font-size:13px}
 }
 
-/* A single pop leaves a broken, non-conducting bulb in the same socket. */
+/* A single burst leaves a broken, non-conducting part in the same place. */
 .burnt .item .drawing{filter:drop-shadow(0 5px 0 #1224441f)}
 .device .repair{background:#fff1d4;border:2px solid #ffb43f;color:#983b00;box-shadow:0 3px #f0ba68}
 .device .repair svg{color:#b34900;stroke-width:2.65}
@@ -225,6 +225,12 @@ tr:last-child td{font-weight:950}
 .burn-burst .ember{animation:scatter .72s cubic-bezier(.15,.65,.28,.98) var(--lag) both}
 .burn-burst .smoke{animation:floatUp .78s ease-out calc(.4s + var(--lag)) both}
 .fitted .part-body{transform-origin:100px 153px;animation:fitBulb .5s cubic-bezier(.24,.67,.24,1.22) both}
+@media(prefers-reduced-motion:no-preference){
+  .wisps path{animation:wisp 1.9s ease-out var(--lag) 4 both}
+  #stage.quake>:not(.blast){animation:quake .55s linear}
+}
+@keyframes wisp{from{opacity:0;transform:translateY(16px)}35%{opacity:.55}to{opacity:0;transform:translateY(-22px)}}
+@keyframes quake{0%,100%{translate:0}15%{translate:-7px 4px}30%{translate:6px -4px}48%{translate:-5px -2px}66%{translate:4px 3px}84%{translate:-2px -1px}}
 @keyframes popFade{0%,88%{opacity:1}100%{opacity:0}}
 @keyframes shockwave{
   from{opacity:.94;transform:scale(.26)}

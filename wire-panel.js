@@ -1,7 +1,7 @@
-import {icon} from './icons.js?v=batteries-20270101';
-import {PARTS} from './circuit.js?v=batteries-20270101';
-import {sourceName} from './battery.js?v=batteries-20270101';
-import {lengths,areas,cableOhms,POS_RAIL} from './leads.js?v=batteries-20270101';
+import {icon} from './icons.js?v=burnouts-20270102';
+import {PARTS} from './circuit.js?v=burnouts-20270102';
+import {sourceName} from './battery.js?v=burnouts-20270102';
+import {lengths,areas,cableOhms,POS_RAIL} from './leads.js?v=burnouts-20270102';
 
 const $=s=>document.querySelector(s);
 const num=(v,d=2)=>Number(v.toFixed(d));
