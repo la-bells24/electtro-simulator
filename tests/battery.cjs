@@ -112,10 +112,10 @@ async function check(browser, size) {
     assert.ok(box.x>=0&&box.x+box.width<=width,'picker fits');
     assert.equal(await page.locator('dialog').evaluate(d=>d.scrollWidth<=d.clientWidth),true);
     assert.deepEqual(await page.locator('.battery-row button').evaluateAll(all=>all.filter(b=>b.scrollWidth>b.clientWidth+1).length),0);
-    // Too much push pops the 12 V bulb and closes the picker, like the slider does.
+    // Too much push burns out the 12 V bulb and fan, and closes the picker, like the slider does.
     await press('[data-cell=nine][data-count="2"]');
     await volts('18.0');
-    assert.equal(await page.locator('.device.burnt').count(),1);
+    assert.equal(await page.locator('.device.burnt').count(),2);
     assert.equal(await page.locator('dialog[open]').count(),0);
     await snap('burnt');
 
@@ -124,7 +124,29 @@ async function check(browser, size) {
     await broken.first().click();
     await volts('9.0');
     await page.locator('#guide [data-action=replace]').click();
+    await page.waitForFunction(()=>document.querySelectorAll('.device.burnt').length===1);
+    await page.locator('#guide [data-action=replace]').click();
     await page.waitForFunction(()=>!document.querySelector('.device.burnt'));
+
+    // A switch alone in its own path shorts the pack, and it bursts.
+    await page.evaluate(()=>document.querySelector('[data-mode=parallel]').scrollIntoView({block:'center'}));
+    await page.locator('#parts-key').click();
+    await page.locator('#parts [data-kind=toggle]').click();
+    await page.locator('.device[data-part=toggle] .item').click();
+    await page.locator('[data-mode=parallel]').click();
+    await page.locator('#supply.blown.battery').waitFor();
+    assert.equal(await page.locator('.cell [data-burst]').count(),1);
+    await page.waitForTimeout(260);
+    await snap('bang');
+    await page.waitForTimeout(1800);
+    await snap('burst');
+    await page.locator('#guide [data-action=fixShort]').click();
+    await page.locator('.cell.full').click();
+    await page.locator('#supply.blown').waitFor({state:'detached'});
+    assert.equal(await page.locator('.cell [data-burst]').count(),0);
+    await volts('9.0');
+    await page.locator('.device[data-part=toggle] .caption').first().click();
+    await page.locator('dialog [data-action=remove]').click();
 
     // Batteries stay after a reload.
     await page.reload(); await page.waitForSelector('.device'); await volts('9.0');

@@ -1,8 +1,8 @@
-import {landscape,bikePainter,placeStopBox,placeFinish,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=batteries-20270101';
-import {bikeSettings,attached,drive,estimate,advance,slowed,kitOptions} from './bike-model.js?v=batteries-20270101';
-import {bikeTouch,nearestSlope} from './bike-touch.js?v=batteries-20270101';
-import {icon,buddy} from './icons.js?v=batteries-20270101';
-import {watchPicture} from './feel.js?v=batteries-20270101';
+import {landscape,bikePainter,placeStopBox,placeFinish,motorUnit,controllerUnit,batteryPack} from './bike-art.js?v=burnouts-20270102';
+import {bikeSettings,attached,drive,estimate,advance,slowed,kitOptions} from './bike-model.js?v=burnouts-20270102';
+import {bikeTouch,nearestSlope} from './bike-touch.js?v=burnouts-20270102';
+import {icon,buddy} from './icons.js?v=burnouts-20270102';
+import {watchPicture} from './feel.js?v=burnouts-20270102';
 
 const $=s=>document.querySelector(s);
 const kitLabels={motor:'Motor',battery:'Battery',controller:'Controller'};

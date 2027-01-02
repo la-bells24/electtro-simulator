@@ -1,4 +1,4 @@
-import {icon} from './icons.js?v=batteries-20270101';
+import {icon} from './icons.js?v=burnouts-20270102';
 // Everything you can grab in the bike picture: the kit parts, the pedals, the
 // front wheel and the road. Positions use the drawing's own coordinates, which tilt with it.
 const spots={

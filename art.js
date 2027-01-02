@@ -150,6 +150,30 @@ function emitter(kind,broken){
   if(kind==='beacon'||kind==='siren')return cutout(kind,22,5,156,156);
   return '';
 }
+// Soot, a crack and the last glowing edges on a part that got too much.
+// The middle of each patch follows the photographed part, not its frame.
+const wounds={
+  motor:[88,103,46],engine:[92,98,50],fan:[99,102,58],turbo:[99,104,62],speaker:[100,84,56],
+  buzzer:[100,84,42],horn:[92,80,50],siren:[100,86,54],beacon:[100,82,52],lift:[78,84,52]
+};
+function charred(kind,id,body){
+  const wound=wounds[kind];
+  if(!wound)return body;
+  const [x,y,r]=wound;
+  return `<defs><radialGradient id="${id}-soot"><stop stop-color="#070504" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#0d0907" stop-opacity=".72"/><stop offset="1" stop-color="#1a120c" stop-opacity="0"/></radialGradient></defs>
+    <g style="filter:grayscale(.75) brightness(.5) contrast(1.1)">${body}</g>
+    <g transform="translate(${x} ${y}) scale(${r/50})">
+      <ellipse rx="52" ry="44" fill="url(#${id}-soot)"/>
+      <path d="m-8-37 9 15-12 9 15 13-10 12 13 10-5 14" fill="none" stroke="#060403" stroke-width="7" stroke-linejoin="round"/>
+      <path d="m-8-37 9 15-12 9 15 13-10 12 13 10-5 14" fill="none" stroke="#ff7b24" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="m4 0 17-7 7 8 12-5M-6 12l-16 1-6 9" fill="none" stroke="#e2541a" stroke-width="1.8"/>
+      <path d="M-26-16q-8-9 1-14t4-13M24 20q10 4 7 13t8 12" fill="none" stroke="#d98a4c" stroke-width="2.6" stroke-linecap="round"/>
+    </g>`;
+}
+// Thin smoke keeps rising for a few seconds after something burns out.
+export const wisps=(x=100,y=50)=>`<g class="wisps" fill="none" stroke="#d9d2c8" stroke-width="7" stroke-linecap="round">
+  ${[-16,2,19].map((dx,i)=>`<path style="--lag:${i*.55}s" d="M${x+dx} ${y}q-9-11 0-22t0-22"/>`).join('')}</g>`;
 export function illustration(kind,id,tile=false,on=true,broken=false){
   let body;
   switch(kind){
@@ -165,10 +189,11 @@ export function illustration(kind,id,tile=false,on=true,broken=false){
     case 'toggle':body=`<g class="rocker${on?' closed':''}">${cutout(kind,56,12,88,149)}</g>`;break;
     default:body=emitter(kind,broken);
   }
-  if(['horn','speaker','buzzer','siren'].includes(kind)){
+  if(!broken&&['horn','speaker','buzzer','siren'].includes(kind)){
     body+=`<g class="soundwaves" fill="none" stroke="#ffdb88" stroke-width="3" stroke-linecap="round" style="opacity:var(--moving,0)">
       <path d="M14 62Q6 78 14 94M5 52Q-8 78 5 104M186 62Q194 78 186 94M195 52Q208 78 195 104"/></g>`;
   }
+  if(broken)body=charred(kind,id,body)+(tile?'':wisps(wounds[kind]?.[0],wounds[kind]?Math.max(34,wounds[kind][1]-38):30));
   const ownBase=lamps.has(kind)||fans.has(kind);
   const scale=sizeOf(kind);
   const y=tile&&!ownBase?19:200*(1-scale);
@@ -184,7 +209,14 @@ export function illustration(kind,id,tile=false,on=true,broken=false){
   </svg>`;
 }
 
-// Burst particles for a burned-out light.
+// Burst particles. Each kind of failure has its own word and colors.
+const bursts={
+  pop:['POP!',51,['#ff5b27','#ffdd38','#fffbc3'],5],
+  fizz:['FZZT!',43,['#4d5a78','#9fd2ff','#f2fbff'],8],
+  bang:['BANG!',41,['#e02b12','#ff9a1f','#fff3a8'],9],
+  boom:['BOOM!',40,['#e02b12','#ff9a1f','#fff3a8'],9]
+};
+export const burstKind=kind=>['bulb','lamp','led'].includes(kind)?'pop':'fizz';
 const ink="#3c2518";
 const repeated=(n,fn)=>Array.from({length:n},(_,i)=>fn(i,i*360/n)).join('');
 const group=(what,attr='')=>`<g ${attr}>${what}</g>`;
@@ -193,7 +225,8 @@ const path=(d,c='none',w)=>`<path d="${d}" ${fill(c,w)}/>`;
 const rect=(x,y,w,h,r,c,s)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${fill(c,s)}/>`;
 const circle=(x,y,r,c,s)=>`<circle cx="${x}" cy="${y}" r="${r}" ${fill(c,s)}/>`;
 const tilt=(body,degrees,x=100,y=100)=>group(body,`transform="rotate(${degrees} ${x} ${y})"`);
-export function burstArt(){
+export function burstArt(kind='pop'){
+  const [word,size,[outer,middle,core],puffs]=bursts[kind];
   const blast='M0 -99 16 -64 48 -86 43 -50 94 -62 66 -27 105 -10 77 10 100 41 61 39 69 84 35 62 18 100 -3 69 -32 99 -42 59 -80 80 -69 39 -107 33 -79 6 -105 -27 -65 -28 -81 -77 -33 -57 -23 -95 -9 -63Z';
   const specks=repeated(16,(i,angle)=>{
     const travel=119+i%5*10;
@@ -202,18 +235,18 @@ export function burstArt(){
       i%3===1?circle(0,0,4+i%3,color,2.1):rect(-3,-10,6,22,3,color,2);
     return tilt(group(shape,`class="ember" style="--reach:-${travel}px;--lag:${i%4*16}ms"`),angle,0,0);
   });
-  const clouds=repeated(5,i=>group(
+  const clouds=repeated(puffs,i=>group(
     circle(0,0,12+i*2,'#8494a8',0)+circle(-7,-4,7+i,'#b1c1d0',0),
     `class="smoke" style="--drift:${i%2===0?-1:1};--lag:${i*90}ms"`));
-  return `<svg class="burn-burst" viewBox="-110 -110 220 220" aria-hidden="true" stroke="${ink}" stroke-width="5" stroke-linejoin="round">
+  return `<svg class="burn-burst ${kind}" viewBox="-110 -110 220 220" aria-hidden="true" stroke="${ink}" stroke-width="5" stroke-linejoin="round">
       <circle class="shockwave" r="96" fill="none" stroke="#ffb326" stroke-width="10"/>
       ${clouds}${specks}
       <g class="boom">
-       ${path(blast,'#ff5b27',5)}
-       <g transform="scale(.8)">${path(blast,'#ffdd38',0)}</g>
-       <g transform="scale(.60)">${path(blast,'#fffbc3',0)}</g>
-       <g transform="rotate(-10)" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="51" stroke-width="9" paint-order="stroke">
-         <text fill="#13325b" y="21">POP!</text><text y="15" fill="#fff">POP!</text>
+       ${path(blast,outer,5)}
+       <g transform="scale(.8)">${path(blast,middle,0)}</g>
+       <g transform="scale(.60)">${path(blast,core,0)}</g>
+       <g transform="rotate(-10)" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="${size}" stroke-width="9" paint-order="stroke">
+         <text fill="#13325b" y="21">${word}</text><text y="15" fill="#fff">${word}</text>
        </g>
       </g>
     </svg>`;

@@ -1,7 +1,7 @@
-import {icon} from './icons.js?v=batteries-20270101';
-import {PARTS,resistanceBetween,clamp} from './circuit.js?v=batteries-20270101';
-import {sourceName} from './battery.js?v=batteries-20270101';
-import {POS_RAIL,NEG_RAIL} from './leads.js?v=batteries-20270101';
+import {icon} from './icons.js?v=burnouts-20270102';
+import {PARTS,resistanceBetween,clamp} from './circuit.js?v=burnouts-20270102';
+import {sourceName} from './battery.js?v=burnouts-20270102';
+import {POS_RAIL,NEG_RAIL} from './leads.js?v=burnouts-20270102';
 
 const $=s=>document.querySelector(s);
 export const meterIcon=`<svg class="meter-art" viewBox="0 0 60 60" aria-hidden="true" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">

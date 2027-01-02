@@ -1,7 +1,7 @@
-import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=batteries-20270101';
-import {hoistSettings,liftSpeed,parked} from './hoist.js?v=batteries-20270101';
-import {readBattery,packVolts} from './battery.js?v=batteries-20270101';
-export {plus,minus,connections,removePart} from './leads.js?v=batteries-20270101';
+import {plus,minus,connections,leadsAt,readLeads} from './leads.js?v=burnouts-20270102';
+import {hoistSettings,liftSpeed,parked} from './hoist.js?v=burnouts-20270102';
+import {readBattery,packVolts} from './battery.js?v=burnouts-20270102';
+export {plus,minus,connections,removePart} from './leads.js?v=burnouts-20270102';
 
 // Steady-state DC equivalents. Each part's resistance is chosen to match its
 // nameplate current. See README for the model's limits.
@@ -46,13 +46,14 @@ export const MODES = ['parallel', 'series', 'wire'];
 export const clamp = (n,lo,hi) => Math.max(lo,Math.min(n,hi));
 export const isSwitch = kind => PARTS[kind]?.type==='switch';
 export const part = kind => ({ kind, on: !isSwitch(kind), ...(kind==='lift'&&hoistSettings()) });
-export const canBurn = kind => ['bulb','lamp','led'].includes(kind);
+// The supply stops at 48 V, so a part rated for 48 V can never get too much.
+export const canBurn = kind => PARTS[kind].volts<48;
 // Fans and motors can also be turned by hand to make electricity, or held back.
 export const canSpin = kind => ['fan','turbo','motor','engine'].includes(kind);
 // Which way round these parts sit makes a difference.
 export const canTurn = kind => !!PARTS[kind].polar || canSpin(kind);
-// A new part of the same kind, facing the same way.
-export const renew = load => ({...part(load.kind),...(load.flip&&{flip:true})});
+// A new part of the same kind, facing the same way and with the same settings.
+export const renew = ({burntAt,...settings}) => ({...settings,on:part(settings.kind).on});
 const conducts = p => p.on && !p.burntAt && !parked(p);
 export function bench(kinds = ['lamp','fan'], voltage = 12, wiring = 'parallel', power = true) {
   return {voltage, power, wiring, loads:kinds.map(part), wires:[], leads:{}};
@@ -267,7 +268,7 @@ export function solve(board,instant) {
 // the source. Its volts are negative when it turns backwards.
 function solveFree(board,instant) {
   const spun=board.loads[instant?.hand?.index];
-  const hand=!board.power&&spun?.on&&canSpin(spun.kind)&&instant.hand.volts?instant.hand:null;
+  const hand=!board.power&&spun?.on&&!spun.burntAt&&canSpin(spun.kind)&&instant.hand.volts?instant.hand:null;
   // The turning part pushes current instead of using it.
   const circuit=hand?{...board,loads:board.loads.map(p=>p===spun?{...p,on:false}:p)}:board;
   let source=[0,1];
@@ -330,7 +331,7 @@ function solveFree(board,instant) {
 }
 
 // Only an actual change on the workbench can damage a part. Previews, the
-// voltage picker and safety checks use the pure solver above. A burnt lamp
+// voltage picker and safety checks use the pure solver above. A burnt part
 // is an open circuit. Re-solve because the remaining paths may share power
 // differently. Every pass opens at least one previously intact branch.
 export function applyPower(circuit,instant) {
@@ -343,8 +344,17 @@ export function applyPower(circuit,instant) {
     }
     result = solve(circuit,instant);
   }
-  return {result,burnt};
+  // A short circuit destroys the source itself. It stays dead, with its power
+  // off, until somebody fits a new one.
+  const blown=result.trip&&result.short;
+  if (blown) {
+    circuit.blown = true;
+    circuit.power = false;
+    result = solve(circuit,instant);
+  }
+  return {result,burnt,blown};
 }
+const pushes = circuit => circuit.loads.flatMap((p,i)=>p.kind==='push'?[pressedBoard(circuit,i)]:[]);
 
 // Check the voltage with the filament intact. In series this can be higher
 // than the rating of one bulb because the supply voltage is shared.
@@ -366,8 +376,12 @@ function touches(circuit) {
   // raising the dial to compensate for a bad contact.
   // Include what happens when a child next pushes a button. The open
   // circuit alone would recommend 48 V even for a single 6 V bulb.
-  const boards=[circuit];
-  circuit.loads.forEach((p,i)=>{if(p.kind==='push')boards.push(pressedBoard(circuit,i))});
+  const boards=[circuit,...pushes(circuit)];
+  // A parked crane draws nothing, but it will the next time its weight moves.
+  if(circuit.loads.some(parked)){
+    const moving=p=>parked(p)?{...p,height:p.target?0:100}:p;
+    boards.push(...boards.map(board=>({...board,loads:board.loads.map(moving)})));
+  }
   if(Object.keys(circuit.leads||{}).length)boards.push(...boards.map(board=>({...board,leads:{}})));
   return boards;
 }
@@ -389,6 +403,7 @@ export function readBench(record) {
     record.loads.length>MAX_PARTS||!Array.isArray(record.wires))return null;
   const circuit=bench([],voltage,record.wiring,!!record.power);
   if(battery)circuit.battery=battery;
+  if(record.blown===true)Object.assign(circuit,{blown:true,power:false});
   for(const load of record.loads) {
     if(!load||typeof load.kind!=='string'||!Object.hasOwn(PARTS,load.kind))return null;
     const p={kind:load.kind,on:load.kind!=='push'&&!!load.on};
